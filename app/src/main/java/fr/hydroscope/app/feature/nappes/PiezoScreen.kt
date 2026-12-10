@@ -37,7 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryScrollableTabRow
+import fr.hydroscope.app.ui.SwipeTabs
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -121,23 +121,29 @@ fun PiezoScreen(bssId: String, readingMode: ReadingMode, onToggleReadingMode: ()
     if (tab >= tabs.size) tab = 0
     Column(Modifier.fillMaxSize().background(bg)) {
         PiezoHeader(p, s, followed, expert, bg, onBack, vm::toggleFollow, onToggleReadingMode)
-        PrimaryScrollableTabRow(selectedTabIndex = tab, containerColor = bg, edgePadding = 12.dp) {
-            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t, style = MaterialTheme.typography.titleSmall) }) }
-        }
-        s.loading?.let {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        SwipeTabs(
+            titles = tabs,
+            selected = tab,
+            onSelected = { tab = it },
+            background = bg,
+            between = {
+                s.loading?.let {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+                s.error?.let {
+                    Text(it, color = EtatColors.Basses, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+                }
+            },
+        ) { page ->
+            when (tabs.getOrNull(page)) {
+                "Situation" -> SituationTab(vm, s, expert)
+                "Chronique", "Évolution" -> ChroniqueTab(vm, p, s, expert)
+                "Statistiques" -> PiezoStatsTab(s)
+                else -> PiezoInfoTab(p)
             }
-        }
-        s.error?.let {
-            Text(it, color = EtatColors.Basses, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-        }
-        when (tabs[tab]) {
-            "Situation" -> SituationTab(vm, s, expert)
-            "Chronique", "Évolution" -> ChroniqueTab(vm, p, s, expert)
-            "Statistiques" -> PiezoStatsTab(s)
-            else -> PiezoInfoTab(p)
         }
     }
 }

@@ -19,6 +19,15 @@ Phase 3, première partie : nappes (fiche reprise de Débits Doubs-Loue).
   (bandes colorées très bas → très haut), années superposées, chronique zoomable, statistiques
   (records, battement, IPS mensuel sur 24 mois, années les plus basses), infos et lien ADES.
 
+Retours sur test8 (10/12/2026).
+
+- Couche « Assecs » : corrigée sur téléphone. L'API Écoulement renvoie l'adresse de la page
+  suivante en « http », refusée par Android ; toutes les pages Hub'Eau passent en « https ».
+- Onglets des fiches station et nappe : on peut glisser le doigt pour changer d'onglet
+  (sur un graphique, le glissement reste la lecture des valeurs).
+- Favoris (étoile) sur les fiches température et ONDE ; section « Températures et assecs » à l'accueil.
+- « Mes stations » rangées par cours d'eau, de l'amont vers l'aval (ordre du code hydrographique).
+
 Corrections du 10/12/2026 (retours sur test6).
 
 - Partage d'un graphique : plantage sur téléphone corrigé (image « matérielle » copiée avant dessin).

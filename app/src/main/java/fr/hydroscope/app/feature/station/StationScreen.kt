@@ -19,7 +19,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
+import fr.hydroscope.app.ui.SwipeTabs
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,16 +106,13 @@ fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMo
             onRefresh = vm::refresh,
         )
         if (expert) {
-            PrimaryScrollableTabRow(selectedTabIndex = tab, containerColor = bg, edgePadding = 12.dp) {
-                TABS.forEachIndexed { i, t ->
-                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t, style = MaterialTheme.typography.titleSmall) })
+            SwipeTabs(TABS, tab, { tab = it }, bg) { page ->
+                when (page) {
+                    0 -> DirectTab(vm, state, ref)
+                    1 -> HistoryTab(vm, state)
+                    2 -> StatsTab(vm, state, flowState)
+                    else -> InfoTab(state, stats)
                 }
-            }
-            when (tab) {
-                0 -> DirectTab(vm, state, ref)
-                1 -> HistoryTab(vm, state)
-                2 -> StatsTab(vm, state, flowState)
-                else -> InfoTab(state, stats)
             }
         } else {
             PublicStationPage(vm, state, stats, ref, flowState)

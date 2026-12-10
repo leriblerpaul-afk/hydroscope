@@ -126,6 +126,8 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                 HomeScreen(
                     onOpenStation = { nav.navigate(StationRoute(it)) },
                     onOpenPiezo = { nav.navigate(PiezoRoute(it)) },
+                    onOpenTemperature = { nav.navigate(TemperatureRoute(it)) },
+                    onOpenOnde = { nav.navigate(OndeRoute(it)) },
                     onSearch = { nav.navigate(SearchRoute()) },
                 )
             }

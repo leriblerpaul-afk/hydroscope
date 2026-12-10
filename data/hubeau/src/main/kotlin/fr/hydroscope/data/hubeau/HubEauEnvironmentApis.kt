@@ -96,6 +96,21 @@ class HubEauTemperatureApi(private val http: JsonHttp, private val baseUrl: Stri
         maxPages,
     )
 
+    /** Les [n] dernières mesures publiées d'une station (accueil : valeur récente sans tout télécharger). */
+    suspend fun latest(code: String, n: Int = 24): List<TempMesureDto> = page(
+        buildUrl(
+            baseUrl, "chronique",
+            mapOf(
+                "format" to "json",
+                "code_station" to code,
+                "size" to n.toString(),
+                "sort" to "desc",
+                "fields" to "code_station,date_mesure_temp,heure_mesure_temp,resultat,code_qualification",
+            ),
+        ),
+        HubEauPage.serializer(TempMesureDto.serializer()),
+    ).data
+
     /**
      * Codes des stations ayant au moins une mesure publiée le jour [day] (toutes stations, champ
      * code_station seul). Sert à repérer les stations encore en service : d'après la fiche de

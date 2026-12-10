@@ -54,7 +54,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.env.EnvFavorite
+import fr.hydroscope.app.env.EnvKind
 import fr.hydroscope.app.env.OndeObs
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import fr.hydroscope.app.env.TempStation
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.app.util.imageColors
@@ -133,7 +140,15 @@ fun OndeLegend(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun EnvHeader(title: String, subtitle: String?, bg: Color, onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun EnvHeader(
+    title: String,
+    subtitle: String?,
+    bg: Color,
+    onBack: () -> Unit,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     WaveHeader(background = bg, waveHeight = 22.dp) {
         Column(Modifier.statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 34.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,6 +156,13 @@ private fun EnvHeader(title: String, subtitle: String?, bg: Color, onBack: () ->
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        contentDescription = if (favorite) "Retirer des favoris" else "Ajouter aux favoris",
+                        tint = Color.White,
+                    )
                 }
             }
             Column(Modifier.padding(start = 16.dp, top = 6.dp)) { content() }
@@ -166,6 +188,11 @@ data class OndeUiState(
 class OndeViewModel(private val c: AppContainer, private val code: String) : ViewModel() {
     private val _state = MutableStateFlow(OndeUiState())
     val state: StateFlow<OndeUiState> = _state
+    private val fav = EnvFavorite(EnvKind.ONDE, code)
+    val favorite: StateFlow<Boolean> = c.envFavorites.observe().map { fav in it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun toggleFavorite() = viewModelScope.launch { c.envFavorites.set(fav, !favorite.value) }
 
     init {
         viewModelScope.launch {
@@ -189,6 +216,7 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val vm: OndeViewModel = viewModel(key = "onde:$code") { OndeViewModel(container, code) }
     val s by vm.state.collectAsStateWithLifecycle()
+    val favorite by vm.favorite.collectAsStateWithLifecycle()
     val bg = MaterialTheme.colorScheme.background
     val ctx = LocalContext.current
     val o = s.latest
@@ -201,6 +229,8 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
             ).joinToString(" · "),
             bg = bg,
             onBack = onBack,
+            favorite = favorite,
+            onToggleFavorite = { vm.toggleFavorite() },
         ) {
             if (o != null) {
                 OndePill(o)
@@ -304,6 +334,11 @@ data class TempUiState(
 class TempViewModel(private val c: AppContainer, private val code: String) : ViewModel() {
     private val _state = MutableStateFlow(TempUiState())
     val state: StateFlow<TempUiState> = _state
+    private val fav = EnvFavorite(EnvKind.TEMPERATURE, code)
+    val favorite: StateFlow<Boolean> = c.envFavorites.observe().map { fav in it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun toggleFavorite() = viewModelScope.launch { c.envFavorites.set(fav, !favorite.value) }
 
     init {
         // Description de la station et mesures en parallèle : l'une ne bloque pas l'autre.
@@ -332,6 +367,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val vm: TempViewModel = viewModel(key = "temp:$code") { TempViewModel(container, code) }
     val s by vm.state.collectAsStateWithLifecycle()
+    val favorite by vm.favorite.collectAsStateWithLifecycle()
     val bg = MaterialTheme.colorScheme.background
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -349,6 +385,8 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
             subtitle = listOfNotNull("Température de l'eau", st?.coursEau, st?.departement?.let { "($it)" }).joinToString(" · "),
             bg = bg,
             onBack = onBack,
+            favorite = favorite,
+            onToggleFavorite = { vm.toggleFavorite() },
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(last?.let { FrenchFormat.number(it.celsius, 1) } ?: "—", style = BigNumberStyle, color = Color.White)

@@ -17,6 +17,7 @@ import fr.hydroscope.core.network.JsonHttp
 import fr.hydroscope.data.hubeau.HubEauHydrometryApi
 import fr.hydroscope.data.hubeau.HubEauPiezoApi
 import fr.hydroscope.app.piezo.PiezoRepository
+import fr.hydroscope.app.env.EnvFavorites
 import fr.hydroscope.app.env.OndeRepository
 import fr.hydroscope.app.env.TemperatureRepository
 import fr.hydroscope.data.hubeau.HubEauEcoulementApi
@@ -58,5 +59,6 @@ class AppContainer(context: Context) {
     val piezo by lazy { PiezoRepository(appContext, HubEauPiezoApi(piezoHttp)) }
     val onde by lazy { OndeRepository(appContext, HubEauEcoulementApi(ondeHttp)) }
     val temperature by lazy { TemperatureRepository(appContext, HubEauTemperatureApi(temperatureHttp)) }
+    val envFavorites by lazy { EnvFavorites(appContext) }
     val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
 }

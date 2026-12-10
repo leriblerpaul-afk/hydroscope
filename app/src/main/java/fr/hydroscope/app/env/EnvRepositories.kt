@@ -5,6 +5,14 @@ import fr.hydroscope.core.common.TextSearch
 import fr.hydroscope.core.common.Zones
 import fr.hydroscope.core.hydrology.OndeStatus
 import fr.hydroscope.core.hydrology.TempPoint
+import fr.hydroscope.core.hydrology.TemperatureStats
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.serializer
 import fr.hydroscope.data.hubeau.HubEauEcoulementApi
 import fr.hydroscope.data.hubeau.HubEauTemperatureApi
 import fr.hydroscope.data.hubeau.OndeObservationDto
@@ -207,6 +215,19 @@ class TemperatureRepository(context: Context, private val api: HubEauTemperature
 
     suspend fun station(code: String): TempStation? = stations().getOrNull()?.firstOrNull { it.code == code }
 
+    /** Dernière mesure vraisemblable publiée (parmi les 24 plus récentes), pour l'accueil. */
+    suspend fun latest(code: String): Result<TempPoint?> = runCatching {
+        TemperatureStats.plausible(api.latest(code).mapNotNull { toPoint(it) }).maxByOrNull { it.time }
+    }
+
+    private fun toPoint(m: fr.hydroscope.data.hubeau.TempMesureDto): TempPoint? {
+        val v = m.resultat ?: return null
+        val d = m.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+        val t = m.heure?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: LocalTime.NOON
+        // Code Sandre 1 = « correcte » ; constaté le 10/12/2026 : tout est 4 « non qualifié ».
+        return TempPoint(d.atTime(t).atZone(Zones.PARIS).toInstant(), v, validated = m.codeQualification?.trim() == "1")
+    }
+
     /**
      * Mesures des [days] derniers jours publiés (au plus 15 000 valeurs). Date et heure Hub'Eau
      * interprétées en heure de Paris (heure locale de la station).
@@ -214,13 +235,57 @@ class TemperatureRepository(context: Context, private val api: HubEauTemperature
     suspend fun series(code: String, days: Long = 400): Result<List<TempPoint>> {
         series[code]?.takeIf { Duration.between(it.first, Instant.now()) < Duration.ofMinutes(30) }?.let { return Result.success(it.second) }
         return runCatching {
-            api.chronique(code, LocalDate.now().minusDays(days), maxPages = 3).mapNotNull { m ->
-                val v = m.resultat ?: return@mapNotNull null
-                val d = m.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
-                val t = m.heure?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: LocalTime.NOON
-                // Code Sandre 1 = « correcte » ; constaté le 10/12/2026 : tout est 4 « non qualifié ».
-                TempPoint(d.atTime(t).atZone(Zones.PARIS).toInstant(), v, validated = m.codeQualification?.trim() == "1")
-            }.distinctBy { it.time }.sortedBy { it.time }
+            api.chronique(code, LocalDate.now().minusDays(days), maxPages = 3).mapNotNull { toPoint(it) }.distinctBy { it.time }.sortedBy { it.time }
         }.onSuccess { series[code] = Instant.now() to it }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Favoris température et ONDE (fichier local, aucun compte)
+// ---------------------------------------------------------------------------------------------
+
+enum class EnvKind(val prefix: String) { TEMPERATURE("temperature"), ONDE("onde") }
+
+data class EnvFavorite(val kind: EnvKind, val code: String) {
+    val key: String get() = "${kind.prefix}:$code"
+
+    companion object {
+        fun parse(key: String): EnvFavorite? {
+            val kind = EnvKind.entries.firstOrNull { key.startsWith(it.prefix + ":") } ?: return null
+            return EnvFavorite(kind, key.substringAfter(':'))
+        }
+    }
+}
+
+class EnvFavorites(context: Context) {
+    private val file = File(context.applicationContext.filesDir, "env/favoris.json")
+    private val state = MutableStateFlow<List<String>?>(null)
+    private val lock = Mutex()
+
+    private suspend fun load(): List<String> {
+        state.value?.let { return it }
+        val list = withContext(Dispatchers.IO) {
+            runCatching { if (file.exists()) envJson.decodeFromString(ListSerializer(String.serializer()), file.readText()) else emptyList() }
+                .getOrDefault(emptyList())
+        }
+        state.compareAndSet(null, list)
+        return state.value ?: list
+    }
+
+    fun observe(): Flow<List<EnvFavorite>> = flow {
+        load()
+        emitAll(state.filterNotNull().map { l -> l.mapNotNull { EnvFavorite.parse(it) } })
+    }
+
+    suspend fun set(fav: EnvFavorite, on: Boolean) = lock.withLock {
+        val cur = load()
+        val next = if (on) (cur - fav.key) + fav.key else cur - fav.key
+        state.value = next
+        withContext(Dispatchers.IO) {
+            file.parentFile?.mkdirs()
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(envJson.encodeToString(ListSerializer(String.serializer()), next))
+            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        }
     }
 }

@@ -56,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.hydroscope.app.AppContainer
 import fr.hydroscope.app.feature.nappes.MyNappes
 import fr.hydroscope.app.ui.LocalAppContainer
+import fr.hydroscope.app.feature.env.MyEnv
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Freshness
@@ -187,7 +188,13 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 @Composable
-fun HomeScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, onSearch: () -> Unit) {
+fun HomeScreen(
+    onOpenStation: (String) -> Unit,
+    onOpenPiezo: (String) -> Unit,
+    onOpenTemperature: (String) -> Unit,
+    onOpenOnde: (String) -> Unit,
+    onSearch: () -> Unit,
+) {
     val container = LocalAppContainer.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -221,10 +228,32 @@ fun HomeScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, o
                 )
             }
         }
-        items(state.favorites, key = { it.station.id.toString() }) { f ->
-            FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
+        // Rangement par cours d'eau, puis de l'amont vers l'aval : le code hydrographique Sandre des
+        // stations (ex. U2634010) est attribué de l'amont vers l'aval le long d'un même cours d'eau.
+        val groups = groupFavoritesByRiver(state.favorites)
+        if (groups.isNotEmpty()) {
+            item(key = "ordre") {
+                Text(
+                    "Rangées par cours d'eau, de l'amont vers l'aval (ordre du code hydrographique des stations).",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+            }
+        }
+        groups.forEach { (river, list) ->
+            item(key = "riviere:$river") {
+                Text(
+                    river, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(start = 24.dp, top = 8.dp),
+                )
+            }
+            items(list, key = { it.station.id.toString() }) { f ->
+                FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
+            }
         }
         item(key = "nappes") { MyNappes(onOpenPiezo) }
+        item(key = "env") { MyEnv(onOpenTemperature, onOpenOnde) }
         item {
             Text(
                 "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie) et Vigicrues.",
@@ -235,6 +264,12 @@ fun HomeScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, o
         }
     }
 }
+
+/** Favoris groupés par cours d'eau (ordre alphabétique), chaque groupe trié par code de station. */
+internal fun groupFavoritesByRiver(favs: List<FavoriteSummary>): List<Pair<String, List<FavoriteSummary>>> =
+    favs.groupBy { f -> f.station.riverLabel?.takeIf { it.isNotBlank() }?.let { FrenchFormat.placeName(it) } ?: "Cours d'eau non renseigné" }
+        .map { (river, list) -> river to list.sortedBy { it.station.id.code } }
+        .sortedWith(compareBy<Pair<String, List<FavoriteSummary>>> { it.first == "Cours d'eau non renseigné" }.thenBy { it.first.lowercase() })
 
 private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
 
