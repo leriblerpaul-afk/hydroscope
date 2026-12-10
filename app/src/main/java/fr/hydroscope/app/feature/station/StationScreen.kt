@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -176,7 +177,7 @@ private fun HeaderCard(state: StationUiState, onRefresh: () -> Unit, onOpenMap: 
         val sync = state.lastRealtimeSync
         Text(
             when {
-                state.refreshing || state.loading -> "Actualisation en cours…"
+                state.realtimeLoading -> "Actualisation en cours…"
                 sync != null -> "Données récupérées ${FrenchDates.relative(sync, state.now, state.zone)}"
                 else -> "Aucune donnée récupérée pour l'instant"
             },
@@ -211,10 +212,14 @@ private fun CurrentSituationCard(state: StationUiState, expert: Boolean) {
         Spacer(Modifier.height(Spacing.sm))
         if (main?.latest == null) {
             Text(
-                if (state.loading || state.refreshing) "Recherche des mesures récentes…"
-                else "Aucune mesure récente n'est disponible pour cette station sur les 30 derniers jours.",
+                when {
+                    state.realtimeLoading -> "Recherche des mesures récentes…"
+                    state.realtimeError != null -> "Mesures récentes indisponibles pour le moment."
+                    else -> "Aucune mesure récente n'est disponible pour cette station sur les 30 derniers jours."
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (state.realtimeLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.sm))
             return@HydroCard
         }
         QuantityBlock(main, state, expert, primary = true)
@@ -340,7 +345,11 @@ private fun SeasonalBlock(state: StationUiState, expert: Boolean) {
             )
         }
         null -> Text(
-            if (state.daily.isEmpty()) "Pas d'historique de débits journaliers disponible pour cette station." else "Calcul impossible sans mesure récente.",
+            when {
+                state.dailyLoading && state.daily.isEmpty() -> "Chargement de l'historique pour situer le débit dans la saison…"
+                state.daily.isEmpty() -> "Pas d'historique de débits journaliers disponible pour cette station."
+                else -> "Calcul impossible sans mesure récente."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -420,6 +429,11 @@ private fun timeFormatter(span: Duration, zone: ZoneId): (Instant) -> String {
 private fun HistorySection(state: StationUiState, expert: Boolean) {
     val daily = state.daily
     CollapsibleSection("Historique des débits journaliers", initiallyExpanded = false) {
+        if (daily.isEmpty() && state.dailyLoading) {
+            Text("Chargement de la chronique des débits journaliers…", style = MaterialTheme.typography.bodySmall)
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.sm))
+            return@CollapsibleSection
+        }
         if (daily.isEmpty()) {
             Text(
                 state.dailyError ?: if (state.station?.siteCode == null) "Aucun site hydrométrique associé : pas de débits journaliers publiés."
@@ -469,6 +483,10 @@ private fun FloodSection(state: StationUiState, expert: Boolean) {
     CollapsibleSection("Crues et prévisions officielles") {
         val flood = state.flood
         when {
+            state.floodLoading && flood == null -> {
+                Text("Interrogation de Vigicrues…", style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.sm))
+            }
             flood == null && state.floodError != null -> Text(state.floodError, style = MaterialTheme.typography.bodySmall)
             flood == null || !flood.isForecastStation -> Text(
                 "Cette station ne bénéficie actuellement d'aucune prévision officielle Vigicrues.",
@@ -476,7 +494,9 @@ private fun FloodSection(state: StationUiState, expert: Boolean) {
             )
             else -> {
                 val forecast = listOfNotNull(state.forecastH, state.forecastQ).firstOrNull { it.points.isNotEmpty() }
-                if (forecast == null) {
+                if (forecast == null && state.floodLoading) {
+                    Text("Station de prévision Vigicrues : récupération des prévisions…", style = MaterialTheme.typography.bodyMedium)
+                } else if (forecast == null) {
                     Text(
                         "Station de prévision Vigicrues : aucune prévision n'est publiée en ce moment (en dehors des épisodes de crue, c'est la situation habituelle).",
                         style = MaterialTheme.typography.bodyMedium,

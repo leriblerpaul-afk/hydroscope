@@ -85,15 +85,26 @@ class AppStartTest {
 
         rule.onAllNodesWithText("Code U263401001", useUnmergedTree = true).onFirst().performClick()
         waitAny("Situation actuelle")
-        waitAny("Dernière mesure", "Aucune mesure récente", timeoutMs = 120_000)
-        Thread.sleep(3_000)
+        // Fin de la récupération temps réel : valeur affichée, ou absence/erreur explicitement signalée.
+        waitAny("Dernière mesure", "indisponibles pour le moment", "Aucune mesure récente", timeoutMs = 120_000)
+        println("[parcours] mesure temps réel affichée : ${hasAny("Dernière mesure")}")
+        waitAny("Crues historiques", "aucune prévision", "Vigicrues momentanément", "ne bénéficie", timeoutMs = 120_000)
+        Thread.sleep(2_000)
         shot("05_fiche_station")
 
+        val scroller = rule.onAllNodes(hasScrollToNodeAction()).onFirst()
         runCatching {
-            rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Évolution récente"))
+            scroller.performScrollToNode(hasText("Évolution récente"))
             shot("06_fiche_graphique")
-            rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Crues et prévisions officielles"))
-            shot("07_fiche_crues")
-        }
+        }.onFailure { println("[parcours] défilement graphique impossible : $it") }
+        runCatching {
+            scroller.performScrollToNode(hasText("Historique des débits journaliers"))
+            rule.onAllNodesWithText("Historique des débits journaliers").onFirst().performClick()
+            waitAny("Chronique disponible", "Aucun débit moyen", "n'a pas pu être actualisé", timeoutMs = 180_000)
+            scroller.performScrollToNode(hasText("Toute la chronique"))
+            shot("07_fiche_historique")
+            scroller.performScrollToNode(hasText("Crues et prévisions officielles"))
+            shot("08_fiche_crues")
+        }.onFailure { println("[parcours] historique : $it") }
     }
 }

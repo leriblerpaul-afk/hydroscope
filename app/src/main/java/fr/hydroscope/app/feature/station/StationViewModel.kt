@@ -29,6 +29,10 @@ import java.time.ZoneId
 data class StationUiState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
+    /** Récupérations en cours, par partie : on n'affiche jamais « aucune donnée » avant leur fin. */
+    val realtimeLoading: Boolean = true,
+    val dailyLoading: Boolean = true,
+    val floodLoading: Boolean = true,
     val station: Station? = null,
     val notFound: Boolean = false,
     val zone: ZoneId = Zones.PARIS,
@@ -70,7 +74,15 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
 
     private fun load(refreshing: Boolean = false) {
         viewModelScope.launch {
-            _state.update { it.copy(refreshing = refreshing, loading = !refreshing && it.station == null) }
+            _state.update {
+                it.copy(
+                    refreshing = refreshing,
+                    loading = !refreshing && it.station == null,
+                    realtimeLoading = true,
+                    dailyLoading = true,
+                    floodLoading = true,
+                )
+            }
             var station = c.stations.get(id)
             if (station == null) {
                 // Station absente du référentiel local : tentative de lecture directe.
@@ -78,7 +90,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 station = c.stations.get(id)
             }
             if (station == null) {
-                _state.update { it.copy(loading = false, refreshing = false, notFound = true) }
+                _state.update { it.copy(loading = false, refreshing = false, notFound = true, realtimeLoading = false, dailyLoading = false, floodLoading = false) }
                 return@launch
             }
             val zone = Zones.forDepartment(station.departmentCode)
@@ -103,15 +115,19 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
             } else {
                 null
             }
+            publish(station, zone)
+            _state.update { it.copy(realtimeError = realtimeError, realtimeLoading = false) }
+
             val rd = d.await()
+            val site = s.await()
+            publish(station, zone)
             _state.update {
                 it.copy(
-                    site = s.await(),
-                    realtimeError = realtimeError,
+                    site = site,
                     dailyError = if (rd?.isFailure == true) "L'historique journalier n'a pas pu être actualisé." else null,
+                    dailyLoading = false,
                 )
             }
-            publish(station, zone)
 
             val flood = f.await()
             val info = flood.getOrNull()
@@ -121,7 +137,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 val fq = c.floods.forecast(code, Quantity.DISCHARGE).getOrNull()
                 _state.update { it.copy(forecastH = fh, forecastQ = fq) }
             }
-            _state.update { it.copy(loading = false, refreshing = false) }
+            _state.update { it.copy(loading = false, refreshing = false, floodLoading = false) }
         }
     }
 
