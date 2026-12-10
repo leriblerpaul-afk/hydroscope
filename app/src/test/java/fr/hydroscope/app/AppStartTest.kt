@@ -108,6 +108,13 @@ class AppStartTest {
         println("[carte] vigilance chargée : $vig")
         repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
         shot("05b_carte_vigilance")
+        println("[carte] tuiles : chargées=${fr.hydroscope.app.feature.map.IgnTiles.loaded} échecs=${fr.hydroscope.app.feature.map.IgnTiles.failed} dernière erreur=${fr.hydroscope.app.feature.map.IgnTiles.lastError}")
+        val probe = okhttp3.OkHttpClient()
+        for ((z, x, y) in listOf(Triple(8, 132, 90), Triple(10, 529, 361), Triple(12, 2116, 1446))) {
+            val u = fr.hydroscope.app.feature.map.IgnTiles.url(fr.hydroscope.app.feature.map.HYDROGRAPHY, z, x, y)
+            val r = runCatching { probe.newCall(okhttp3.Request.Builder().url(u).build()).execute().use { "HTTP ${it.code} ${it.header("Content-Type")} ${it.body?.bytes()?.size} o" } }
+            println("[carte] hydro z$z : ${r.getOrElse { it.toString() }} ($u)")
+        }
         rule.onAllNodesWithContentDescription("Toute la France").onFirst().performClick()
         repeat(8) { Thread.sleep(1_000); rule.waitForIdle() }
         shot("05c_carte_vigilance_france")
