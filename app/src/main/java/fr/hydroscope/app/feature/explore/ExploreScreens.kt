@@ -110,11 +110,7 @@ private val modules = listOf(
     Module("Statistiques hydrologiques", "Mode expert : module, QMNA5, VCN, crues de 2 à 50 ans, débits classés et mensuels, calculés sur les chroniques publiées.", ModuleStatus.AVAILABLE),
     Module("Carte nationale des stations", "Toutes les stations géolocalisées sur fond IGN, regroupées selon le zoom.", ModuleStatus.AVAILABLE),
     Module("Vigilance et cours d'eau sur la carte", "Tronçons de vigilance Vigicrues et réseau hydrographique affichés sur la carte.", ModuleStatus.PLANNED),
-    if (fr.hydroscope.app.feature.radar.RADAR_RELAY_URL.isNotEmpty()) {
-        Module("Radar de pluie", "Images radar Météo-France des deux dernières heures, datées, animées, sur fond IGN avec vos stations favorites.", ModuleStatus.AVAILABLE)
-    } else {
-        Module("Radar de pluie", "Images radar Météo-France via un relais gratuit qui garde la clé hors de l'application : écran prêt, relais en cours de mise en service.", ModuleStatus.IN_PROGRESS)
-    },
+    Module("Radar de pluie", "Mis de côté pour l'instant (décision du 10/12/2026). Le relais Météo-France reste prêt dans le code pour une reprise.", ModuleStatus.PLANNED),
     Module("Nappes phréatiques", "Piézomètres de toute la France sur la carte et en recherche : niveau actuel, situation par rapport aux années passées, chronique, statistiques (Hub'Eau Piézométrie).", ModuleStatus.AVAILABLE),
     Module("Restrictions d'eau (VigiEau)", "Arrêtés sécheresse en vigueur à l'emplacement de chaque station, nappe ou site ONDE : niveau, dates, usages restreints.", ModuleStatus.AVAILABLE),
     Module("Température de l'eau", "Stations de mesure en continu sur la carte : dernière mesure publiée, courbe sur 30 jours ou un an, jours au-dessus de 20 et 25 °C (Hub'Eau Température).", ModuleStatus.AVAILABLE),

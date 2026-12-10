@@ -109,18 +109,28 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
 
 /** Section de l'accueil : températures et sites ONDE suivis (visible dès qu'il y en a un). */
 @Composable
-fun MyEnv(onOpenTemperature: (String) -> Unit, onOpenOnde: (String) -> Unit) {
+fun MyEnv(
+    onOpenTemperature: (String) -> Unit,
+    onOpenOnde: (String) -> Unit,
+    kind: EnvKind? = null,
+    title: String = "Températures et assecs",
+    emptyText: String? = null,
+) {
     val container = LocalAppContainer.current
     val vm: MyEnvViewModel = viewModel { MyEnvViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
-    if (state.items.isEmpty() && !state.loading) return
+    val items = state.items.filter { kind == null || it.fav.kind == kind }
+    if (items.isEmpty() && !state.loading && emptyText == null) return
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
-        Text("Températures et assecs", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         WaveLine(MaterialTheme.colorScheme.secondary, Modifier.padding(top = 2.dp))
         if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+        if (items.isEmpty() && !state.loading && emptyText != null) {
+            Text(emptyText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+        }
     }
     // Rangement par cours d'eau quand il est connu (température), puis par nom.
-    val groups = state.items.groupBy { it.river ?: if (it.fav.kind == EnvKind.ONDE) "Observations ONDE" else "Autres stations" }
+    val groups = items.groupBy { it.river ?: if (it.fav.kind == EnvKind.ONDE) "Observations ONDE" else "Autres stations" }
         .toSortedMap(compareBy { it.lowercase() })
     groups.forEach { (river, list) ->
         Text(

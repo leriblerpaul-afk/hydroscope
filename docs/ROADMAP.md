@@ -30,8 +30,9 @@ Nappes (Hub'Eau Piézométrie), température de l'eau (Hub'Eau Température) et 
 
 ## Phase 4 — Différenciation
 
-Radar national : écran et relais prêts (10/12/2026), mise en service quand le serveur Oracle du
-propriétaire tourne (voir tools/radar-relay et COSTS.md). Ensuite : bassins versants, cumuls spatialisés, réseau amont-aval, graphiques multi-stations, synthèses.
+Radar national : mis de côté par le propriétaire (10/12/2026) et retiré de l'application. Le relais
+serveur reste dans tools/radar-relay (l'écran est dans l'historique Git, commit 286adfd) pour une
+reprise éventuelle. Ensuite : bassins versants, cumuls spatialisés, réseau amont-aval, graphiques multi-stations, synthèses.
 
 ## Phase 5 — Préparation commerciale
 

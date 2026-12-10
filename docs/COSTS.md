@@ -25,7 +25,8 @@ décision explicite.
 - **Charge sur Hub'Eau** : si l'audience dépasse quelques milliers d'utilisateurs actifs par jour,
   contacter Hub'Eau avant toute chose, puis envisager un cache mutualisé (CDN ou petit serveur) pour
   le référentiel et la vigilance.
-- **Radar Météo-France** (décision du propriétaire, 10/12/2026 : serveur Oracle gratuit).
+- **Radar Météo-France** : mis de côté le 10/12/2026 (retiré de l'application). Si repris :
+  serveur Oracle gratuit, décision du propriétaire du 10/12/2026.
   Relais `tools/radar-relay` sur une machine « Always Free » d'Oracle Cloud (VM.Standard.E2.1.Micro,
   1 Go) : 1 requête Météo-France toutes les 5 min (≈ 8 700/mois, quota public 50/min), images PNG
   servies en HTTPS par Caddy. Coût visé : 0 €. Oracle demande une carte bancaire pour vérifier

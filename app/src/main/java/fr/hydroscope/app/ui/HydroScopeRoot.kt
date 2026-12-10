@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -58,7 +57,6 @@ private data class TopLevel(val route: Any, val label: String, val icon: ImageVe
 private val topLevels = listOf(
     TopLevel(HomeRoute, "Accueil", Icons.Outlined.Home),
     TopLevel(MapRoute, "Carte", Icons.Outlined.Map),
-    TopLevel(RadarRoute, "Radar", Icons.Outlined.Radar),
     TopLevel(AlertsRoute, "Alertes", Icons.Outlined.NotificationsNone),
     TopLevel(ExploreRoute, "Explorer", Icons.Outlined.Explore),
 )
@@ -169,9 +167,6 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
             }
             composable<TemperatureRoute> { entry ->
                 TemperatureScreen(code = entry.toRoute<TemperatureRoute>().code, onBack = { nav.popBackStack() })
-            }
-            composable<RadarRoute> {
-                fr.hydroscope.app.feature.radar.RadarScreen(onOpenStation = { nav.navigate(StationRoute(it)) })
             }
             composable<AlertsRoute> {
                 AlertsScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute()) })

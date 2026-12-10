@@ -15,4 +15,5 @@ Fichiers : `relay.py` (un passage), `hydroscope-radar.service` + `.timer` (toute
 Tests : `python3 -m unittest -v test_relay` (fichier ODIM fictif). Diagnostic d'un fichier réel :
 `relay.py --inspect fichier.h5` ; conversion locale : `relay.py --render fichier.h5`.
 
-Après installation : mettre l'adresse dans `config/radar-relay-url.txt` et reconstruire l'APK.
+Radar mis de côté le 10/12/2026 : l'écran de l'application a été retiré (voir le commit 286adfd
+pour le reprendre, avec `config/radar-relay-url.txt` et `RadarRelayApi`).

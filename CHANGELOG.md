@@ -29,7 +29,7 @@ Suite du cahier des charges (10/12/2026, soir).
   (eaux superficielles), nappe (eaux souterraines) et ONDE : niveau, zone d'alerte, dates de
   l'arrêté, usages restreints, lien vers l'arrêté. Constaté le 10/12/2026 : liste vide hors
   période de sécheresse (« aucune restriction en vigueur signalée »).
-- Radar de pluie : écran prêt (carte IGN, images Météo-France des 2 dernières heures, curseur,
+- (retiré ensuite) Radar de pluie : écran prêt (carte IGN, images Météo-France des 2 dernières heures, curseur,
   lecture/pause, dernière image, opacité, légende en mm/h, grisé « pas de donnée », vos stations
   favorites, date réelle de chaque image et mention « pas une prévision », alerte si le relais
   ne se met plus à jour). Il s'active quand l'adresse du relais est renseignée
@@ -37,6 +37,13 @@ Suite du cahier des charges (10/12/2026, soir).
 - Relais radar `tools/radar-relay` (programme du serveur, hors application) : téléchargement de
   la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
   Oracle « Always Free » en un copier-coller.
+
+Retours sur test12 (10/12/2026, soir).
+
+- Radar retiré de l'application (onglet supprimé ; relais serveur conservé hors de l'appli).
+- Accueil en onglets, comme Débits Doubs-Loue : Débits (vigilance, mes stations, widget),
+  Nappes, Températures, Assecs ; on passe de l'un à l'autre en glissant le doigt.
+- Carte : au retour d'une fiche, la carte est au même endroit et au même zoom.
 
 Retours sur test11 (10/12/2026, soir).
 

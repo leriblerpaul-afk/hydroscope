@@ -107,6 +107,8 @@ enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes"),
 internal data class MapPoint(val key: String, val lon: Double, val lat: Double, val active: Boolean?, val color: Color? = null)
 
 class MapViewModel(private val c: AppContainer) : ViewModel() {
+    /** Position de la carte gardée ici : au retour d'une fiche, la vue est la même (pas de retour à la France entière). */
+    val mapState = MapState(2.4, 46.6, 5.5).also { it.requestFit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) }
     private val _state = MutableStateFlow(MapUiState())
     val state: StateFlow<MapUiState> = _state
 
@@ -243,7 +245,7 @@ fun MapScreen(
     remember { IgnTiles.init(container.httpClient, context.cacheDir) }
     val vm: MapViewModel = viewModel { MapViewModel(container) }
     val ui by vm.state.collectAsStateWithLifecycle()
-    val mapState = remember { MapState(2.4, 46.6, 5.5).also { it.requestFit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) } }
+    val mapState = vm.mapState
     var layerName by rememberSaveable { mutableStateOf(BaseLayer.GRIS.name) }
     val layer = BaseLayer.valueOf(layerName)
     var dataName by rememberSaveable { mutableStateOf(MapData.RIVIERES.name) }

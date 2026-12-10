@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 /** Destinations de navigation (type-safe). */
 @Serializable object HomeRoute
 @Serializable object MapRoute
-@Serializable object RadarRoute
 @Serializable object AlertsRoute
 @Serializable object ExploreRoute
 /** [nappes] : ouvrir directement la recherche de piézomètres. */

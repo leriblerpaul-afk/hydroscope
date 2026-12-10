@@ -85,15 +85,18 @@ class MyNappesViewModel(private val c: AppContainer) : ViewModel() {
 
 /** Section « Mes nappes » de l'accueil (affichée seulement si au moins un piézomètre est suivi). */
 @Composable
-fun MyNappes(onOpenPiezo: (String) -> Unit) {
+fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
     val container = LocalAppContainer.current
     val vm: MyNappesViewModel = viewModel { MyNappesViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
-    if (state.items.isEmpty()) return
+    if (state.items.isEmpty() && emptyText == null) return
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
         Text("Mes nappes", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         WaveLine(MaterialTheme.colorScheme.secondary, Modifier.padding(top = 2.dp))
         if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+        if (state.items.isEmpty() && emptyText != null) {
+            Text(emptyText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+        }
     }
     val now = Instant.now()
     state.items.forEach { n ->

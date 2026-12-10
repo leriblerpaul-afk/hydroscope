@@ -66,6 +66,12 @@ class AppStartTest {
 
     private fun clickText(text: String) = rule.onAllNodesWithText(text).onFirst().performClick()
 
+    /** Onglet Carte, en attendant que l'accueil (qui a aussi des onglets « Nappes », « Assecs ») ait disparu. */
+    private fun openMap() {
+        clickText("Carte")
+        rule.waitUntil(30_000) { hasAny("© IGN") && !hasAny("Mes stations") }
+    }
+
     @Test fun startsAndShowsMainTabs() {
         waitAny("Mes stations")
         // Requête Vigicrues réelle : succès (source affichée) ou échec signalé, mais jamais de plantage.
@@ -214,7 +220,7 @@ class AppStartTest {
 
         rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
         rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
-        clickText("Carte")
+        openMap()
         waitAny("Nappes")
         clickText("Nappes")
         runCatching {
@@ -226,7 +232,7 @@ class AppStartTest {
 
     @Test fun carteAssecsEtTemperature() {
         waitAny("Mes stations")
-        clickText("Carte")
+        openMap()
         waitAny("Assecs")
         clickText("Assecs")
         runCatching {

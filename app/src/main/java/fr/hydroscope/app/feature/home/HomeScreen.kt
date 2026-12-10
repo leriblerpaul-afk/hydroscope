@@ -21,6 +21,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.compose.foundation.layout.Column
+import fr.hydroscope.app.ui.SwipeTabs
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -200,11 +201,64 @@ fun HomeScreen(
     val state by vm.state.collectAsStateWithLifecycle()
 
     val bg = MaterialTheme.colorScheme.background
+    var tab by rememberSaveable { mutableStateOf(0) }
+    val footer: @Composable () -> Unit = {
+        Text(
+            "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie, température, ONDE) et Vigicrues.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = Spacing.sm),
+        )
+    }
+    Column(Modifier.fillMaxSize().background(bg)) {
+        HomeHeader(bg, state, onSearch, vm::refresh)
+        SwipeTabs(
+            titles = listOf("Débits", "Nappes", "Températures", "Assecs"),
+            selected = tab,
+            onSelected = { tab = it },
+            background = bg,
+        ) { page ->
+            when (page) {
+                0 -> FlowsTab(state, onOpenStation, onSearch, footer)
+                1 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
+                    item {
+                        MyNappes(
+                            onOpenPiezo,
+                            emptyText = "Aucune nappe suivie. Sur la carte (couche « Nappes ») ou dans la recherche, ouvrez un piézomètre puis touchez l'étoile.",
+                        )
+                    }
+                    item { footer() }
+                }
+                2 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
+                    item {
+                        MyEnv(
+                            onOpenTemperature, onOpenOnde, kind = fr.hydroscope.app.env.EnvKind.TEMPERATURE, title = "Mes températures",
+                            emptyText = "Aucune station de température suivie. Sur la carte (couche « Température »), ouvrez une station puis touchez l'étoile.",
+                        )
+                    }
+                    item { footer() }
+                }
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
+                    item {
+                        MyEnv(
+                            onOpenTemperature, onOpenOnde, kind = fr.hydroscope.app.env.EnvKind.ONDE, title = "Mes sites ONDE",
+                            emptyText = "Aucun site ONDE suivi. Sur la carte (couche « Assecs »), ouvrez un site puis touchez l'étoile.",
+                        )
+                    }
+                    item { footer() }
+                }
+            }
+        }
+    }
+}
+
+/** Onglet « Débits » : vigilance, stations suivies rangées par cours d'eau, widget. */
+@Composable
+private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch: () -> Unit, footer: @Composable () -> Unit) {
     LazyColumn(
-        Modifier.fillMaxSize().background(bg),
+        Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.lg),
     ) {
-        item { HomeHeader(bg, state, onSearch, vm::refresh) }
         item { Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { VigilanceCard(state) } }
         item {
             Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 10.dp)) {
@@ -252,17 +306,8 @@ fun HomeScreen(
                 FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
             }
         }
-        item(key = "nappes") { MyNappes(onOpenPiezo) }
-        item(key = "env") { MyEnv(onOpenTemperature, onOpenOnde) }
         item(key = "widget") { fr.hydroscope.app.widget.WidgetPromo() }
-        item {
-            Text(
-                "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie) et Vigicrues.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = Spacing.sm),
-            )
-        }
+        item { footer() }
     }
 }
 

@@ -66,7 +66,7 @@ avant publication sur Google Play.
   HydroScope garde un cache disque de 80 Mo et télécharge au plus 6 tuiles à la fois.
 - Points des stations : coordonnées WGS84 du référentiel Hub'Eau (aucune position déduite).
 
-## Météo-France : radar de précipitations (via le relais HydroScope)
+## Météo-France : radar de précipitations (mis de côté le 10/12/2026, non utilisé par l'application)
 
 - API « Radar » du portail https://portail-api.meteofrance.fr (abonnement gratuit du propriétaire) :
   `GET https://public-api.meteofrance.fr/public/DPRadar/v1/mosaiques/METROPOLE/observations/LAME_D_EAU/produit?maille=500`
