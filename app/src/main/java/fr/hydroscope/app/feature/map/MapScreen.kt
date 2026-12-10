@@ -66,6 +66,7 @@ import fr.hydroscope.app.feature.env.TEMP_COLOR
 import fr.hydroscope.app.piezo.Piezometer
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.app.ui.LocalAppContainer
+import fr.hydroscope.app.util.shortCause
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.data.StationPin
 import fr.hydroscope.core.designsystem.Palette
@@ -91,6 +92,9 @@ data class MapUiState(
     val ondeError: String? = null,
     /** Stations de mesure de la température de l'eau. */
     val temps: List<TempStation> = emptyList(),
+    /** Dernier jour sondé avec mesure publiée, par station (null : activité inconnue). */
+    val tempLast: Map<String, String>? = null,
+    val tempTotal: Int = 0,
     val tempLoading: Boolean = false,
     val tempError: String? = null,
 )
@@ -133,7 +137,10 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
             _state.update {
                 it.copy(
                     onde = list, ondeLoading = false,
-                    ondeError = if (list.isEmpty()) "Observations ONDE indisponibles pour le moment (Hub'Eau). Réessayez plus tard." else null,
+                    ondeError = if (list.isEmpty()) {
+                        "Observations ONDE indisponibles pour le moment (Hub'Eau" +
+                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
+                    } else null,
                 )
             }
         }
@@ -145,11 +152,21 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
         _state.update { it.copy(tempLoading = true, tempError = null) }
         viewModelScope.launch {
             val r = c.temperature.stations()
-            val list = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
+            val all = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
+            // Seules les stations ayant publié des mesures depuis un an sont affichées.
+            val act = if (all.isEmpty()) null else c.temperature.active()
+            val last = act?.getOrNull()?.associate { a -> a.code to a.lastDay }
+            val shown = if (last != null) all.filter { st -> st.code in last } else all
             _state.update {
                 it.copy(
-                    temps = list, tempLoading = false,
-                    tempError = if (list.isEmpty()) "Stations de température indisponibles pour le moment (Hub'Eau). Réessayez plus tard." else null,
+                    temps = shown, tempLast = last, tempTotal = all.size, tempLoading = false,
+                    tempError = when {
+                        all.isEmpty() -> "Stations de température indisponibles pour le moment (Hub'Eau" +
+                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
+                        last == null -> "Impossible de vérifier quelles stations sont en service (" +
+                            (act?.exceptionOrNull()?.shortCause() ?: "Hub'Eau") + ") : toutes sont affichées, beaucoup n'ont plus de mesures."
+                        else -> null
+                    },
                 )
             }
         }
@@ -374,6 +391,7 @@ fun MapScreen(
                             data == MapData.ASSECS -> "${FrenchFormat.number(ui.onde.size.toDouble(), 0)} sites ONDE · dernière observation"
                             data == MapData.TEMPERATURE && ui.tempLoading -> "Chargement des stations de température…"
                             data == MapData.TEMPERATURE && ui.temps.isEmpty() -> "Stations de température indisponibles"
+                            data == MapData.TEMPERATURE && ui.tempLast != null -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température en service"
                             data == MapData.TEMPERATURE -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau"
                             ui.loading -> "Chargement des stations…"
                             else -> "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations"
@@ -463,7 +481,9 @@ fun MapScreen(
                 title = selectedTemp.libelle?.let { FrenchFormat.placeName(it) } ?: selectedTemp.code,
                 lines = listOf(
                     listOfNotNull(selectedTemp.coursEau, selectedTemp.commune?.let { FrenchFormat.placeName(it) }, selectedTemp.departement?.let { "($it)" }).joinToString(" · "),
-                    "Température de l'eau · station ${selectedTemp.code}",
+                    ui.tempLast?.get(selectedTemp.code)?.let { d ->
+                        "Mesures publiées au moins jusqu'au ${runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d)}"
+                    } ?: "Température de l'eau · station ${selectedTemp.code}",
                 ),
                 dot = TEMP_COLOR,
                 button = "Ouvrir la fiche température",

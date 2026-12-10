@@ -58,6 +58,7 @@ import fr.hydroscope.app.env.OndeObs
 import fr.hydroscope.app.env.TempStation
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.app.util.imageColors
+import fr.hydroscope.app.util.shortCause
 import fr.hydroscope.app.util.rememberChartCapture
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
@@ -176,7 +177,7 @@ class OndeViewModel(private val c: AppContainer, private val code: String) : Vie
                     history = h.getOrNull().orEmpty(),
                     latest = h.getOrNull()?.lastOrNull() ?: it.latest,
                     loading = false,
-                    error = h.exceptionOrNull()?.let { "Historique indisponible pour le moment (Hub'Eau)." },
+                    error = h.exceptionOrNull()?.let { e -> "Historique indisponible pour le moment (Hub'Eau : ${e.shortCause()})." },
                 )
             }
         }
@@ -310,7 +311,7 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
             _state.update {
                 it.copy(
                     points = pts, days = days, loading = false,
-                    error = r.exceptionOrNull()?.let { "Mesures indisponibles pour le moment (Hub'Eau Température)." },
+                    error = r.exceptionOrNull()?.let { e -> "Mesures indisponibles pour le moment (Hub'Eau Température : ${e.shortCause()})." },
                 )
             }
         }

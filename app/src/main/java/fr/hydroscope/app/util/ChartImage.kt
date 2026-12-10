@@ -42,7 +42,11 @@ class ChartCapture(private val layer: GraphicsLayer) {
 
     suspend fun share(context: Context, colors: ImageColors, title: String, subtitle: String, source: String, fileName: String) {
         if (layer.size.width <= 0 || layer.size.height <= 0) return
-        val chart = layer.toImageBitmap().asAndroidBitmap()
+        // Sur téléphone, la capture est un bitmap « matériel » que le Canvas logiciel ne peut pas
+        // dessiner (plantage du 10/12/2026 sur Android 17) : copie en mémoire ordinaire.
+        val chart = layer.toImageBitmap().asAndroidBitmap().let {
+            if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
+        }
         val file = withContext(Dispatchers.Default) { compose(context, chart, colors, title, subtitle, source, fileName) }
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {

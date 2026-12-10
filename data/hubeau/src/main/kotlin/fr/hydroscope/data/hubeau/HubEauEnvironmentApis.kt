@@ -96,6 +96,26 @@ class HubEauTemperatureApi(private val http: JsonHttp, private val baseUrl: Stri
         maxPages,
     )
 
+    /**
+     * Codes des stations ayant au moins une mesure publiée le jour [day] (toutes stations, champ
+     * code_station seul). Sert à repérer les stations encore en service : d'après la fiche de
+     * l'API, une cinquantaine seulement des ~760 stations sont actives.
+     */
+    suspend fun stationCodesOn(day: LocalDate): Set<String> = collect(
+        buildUrl(
+            baseUrl, "chronique",
+            mapOf(
+                "format" to "json",
+                "date_debut_mesure" to day.toString(),
+                "date_fin_mesure" to day.toString(),
+                "size" to PAGE_SIZE.toString(),
+                "fields" to "code_station",
+            ),
+        ),
+        HubEauPage.serializer(TempMesureDto.serializer()),
+        maxPages = 4,
+    ).mapNotNull { it.code?.takeIf { c -> c.isNotBlank() } }.toSet()
+
     /** Réponse brute (diagnostic CI). */
     suspend fun raw(path: String, params: Map<String, String?>): String = http.getString(buildUrl(baseUrl, path, params))
 }
@@ -148,12 +168,13 @@ class HubEauEcoulementApi(private val http: JsonHttp, private val baseUrl: Strin
                 "code_station" to code,
                 "date_observation_min" to from.toString(),
                 "sort" to "desc",
-                "size" to "10000",
+                // Pages de 5 000 lignes : réponses plus courtes, plus sûres sur réseau mobile.
+                "size" to "5000",
                 "fields" to FIELDS,
             ),
         )
         var n = 0
-        while (url != null && out.size < max && n++ < 10) {
+        while (url != null && out.size < max && n++ < 8) {
             val p = page(url)
             out += p.data
             url = p.next?.takeIf { it.isNotBlank() && p.data.isNotEmpty() }

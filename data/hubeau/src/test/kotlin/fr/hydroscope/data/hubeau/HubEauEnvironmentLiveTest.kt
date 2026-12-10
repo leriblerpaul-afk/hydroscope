@@ -34,6 +34,11 @@ class HubEauEnvironmentLiveTest {
             val r = runCatching { api.raw(path, params) }
             notice("Température $path $params : count=" + r.fold({ it.substringAfter("\"count\":").take(8) + " " + it.substringAfter("\"data\"").take(700) }, { "ERREUR $it" }))
         }
+        for (back in listOf(3L, 30L, 200L)) {
+            val d = LocalDate.now().minusDays(back)
+            val codes = runCatching { api.stationCodesOn(d) }
+            notice("Température stations actives le $d : ${codes.getOrNull()?.size} ${codes.exceptionOrNull() ?: ""} ${codes.getOrNull()?.take(8)}")
+        }
         val st = runCatching { api.stations("25") }
         notice("Température stations Doubs : ${st.getOrNull()?.size} ${st.exceptionOrNull() ?: ""} exemple ${st.getOrNull()?.firstOrNull()}")
         val code = st.getOrNull()?.firstOrNull()?.code ?: return@runBlocking

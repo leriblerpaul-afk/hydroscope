@@ -39,7 +39,9 @@ class AppContainer(context: Context) {
     private val hubEauHttp = JsonHttp(httpClient, maxConcurrentRequests = 3)
     private val vigicruesHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
     private val piezoHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
-    private val envHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
+    // Une instance par service : une panne de l'API Température ne coupe pas ONDE (disjoncteur séparé).
+    private val ondeHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
+    private val temperatureHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
 
     val database: HydroScopeDatabase by lazy { HydroScopeDatabase.build(appContext) }
 
@@ -54,7 +56,7 @@ class AppContainer(context: Context) {
     val favorites by lazy { FavoritesRepository(database) }
     val preferences by lazy { PreferencesRepository(appContext) }
     val piezo by lazy { PiezoRepository(appContext, HubEauPiezoApi(piezoHttp)) }
-    val onde by lazy { OndeRepository(appContext, HubEauEcoulementApi(envHttp)) }
-    val temperature by lazy { TemperatureRepository(appContext, HubEauTemperatureApi(envHttp)) }
+    val onde by lazy { OndeRepository(appContext, HubEauEcoulementApi(ondeHttp)) }
+    val temperature by lazy { TemperatureRepository(appContext, HubEauTemperatureApi(temperatureHttp)) }
     val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
 }

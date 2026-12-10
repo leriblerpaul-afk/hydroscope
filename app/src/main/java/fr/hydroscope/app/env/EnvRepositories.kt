@@ -154,7 +154,38 @@ data class TempStation(
     }
 }
 
+/** Dernier jour échantillonné où la station a publié au moins une mesure (aaaa-mm-jj). */
+@Serializable
+data class TempActivity(val code: String, val lastDay: String)
+
 class TemperatureRepository(context: Context, private val api: HubEauTemperatureApi) {
+    private val activity = FileCache(
+        File(context.applicationContext.filesDir, "env/temperature-actives.json"),
+        ListSerializer(TempActivity.serializer()),
+        Duration.ofDays(3),
+    )
+
+    /**
+     * Stations en service : celles qui ont publié au moins une mesure l'un des jours sondés
+     * (3, 10 et 20 jours avant aujourd'hui, puis le 15 de chacun des 12 mois précédents).
+     * Une station qui mesure en continu ne peut pas manquer tous ces jours ; échec si plus de la
+     * moitié des sondages échoue (jamais de liste partielle présentée comme complète).
+     */
+    suspend fun active(force: Boolean = false): Result<List<TempActivity>> = activity.get(force) {
+        val today = LocalDate.now(Zones.PARIS)
+        val days = (listOf(3L, 10L, 20L).map { today.minusDays(it) } +
+            (1L..12L).map { today.minusMonths(it).withDayOfMonth(15) }).distinct().sortedDescending()
+        val last = HashMap<String, LocalDate>()
+        var failures = 0
+        for (d in days) {
+            runCatching { api.stationCodesOn(d) }
+                .onSuccess { codes -> codes.forEach { c -> if ((last[c] ?: LocalDate.MIN) < d) last[c] = d } }
+                .onFailure { failures++ }
+        }
+        check(failures * 2 <= days.size) { "Sondage des stations actives impossible ($failures échecs sur ${days.size})" }
+        last.map { (c, d) -> TempActivity(c, d.toString()) }
+    }
+
     private val stations = FileCache(
         File(context.applicationContext.filesDir, "env/temperature-stations.json"),
         ListSerializer(TempStation.serializer()),

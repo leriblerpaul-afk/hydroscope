@@ -19,6 +19,13 @@ Phase 3, première partie : nappes (fiche reprise de Débits Doubs-Loue).
   (bandes colorées très bas → très haut), années superposées, chronique zoomable, statistiques
   (records, battement, IPS mensuel sur 24 mois, années les plus basses), infos et lien ADES.
 
+Corrections du 10/12/2026 (retours sur test6).
+
+- Partage d'un graphique : plantage sur téléphone corrigé (image « matérielle » copiée avant dessin).
+- Carte « Température » : seules les stations en service sont affichées (mesures publiées depuis un an).
+- ONDE et Température ont chacun leur propre accès réseau : la panne de l'un ne bloque plus l'autre.
+  Les messages d'indisponibilité donnent la cause (erreur du service, délai dépassé, réseau…).
+
 Phase 3, suite : température de l'eau et assecs.
 
 - Couche « Température » sur la carte (stations Hub'Eau Température des cours d'eau) et fiche :

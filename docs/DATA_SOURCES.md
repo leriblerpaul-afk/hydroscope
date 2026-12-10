@@ -84,6 +84,11 @@ avant publication sur Google Play.
   Les 400 derniers jours (au plus 15 000 mesures), gardés 30 min en mémoire. Les valeurs hors
   −5…45 °C sont écartées des moyennes journalières. Les données arrivent souvent avec retard :
   la fiche affiche toujours la date de la dernière mesure publiée, jamais « en ce moment ».
+- Stations en service : d'après la fiche data.gouv de l'API, une cinquantaine seulement des ~760
+  stations sont encore actives. La carte n'affiche que celles qui ont publié au moins une mesure
+  l'un des jours sondés (3, 10, 20 jours avant aujourd'hui et le 15 de chacun des 12 mois
+  précédents, `fields=code_station`) ; liste gardée 3 jours. Si le sondage échoue, toutes les
+  stations sont affichées avec un avertissement.
 - Repères 20 et 25 °C : indicatifs (espèces d'eau froide), pas des seuils réglementaires.
 
 ## Hub'Eau Écoulement des cours d'eau (ONDE, OFB, v1)
