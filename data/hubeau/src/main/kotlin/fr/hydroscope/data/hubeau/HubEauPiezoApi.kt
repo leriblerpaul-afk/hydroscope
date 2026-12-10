@@ -98,8 +98,11 @@ class HubEauPiezoApi(
         return out
     }
 
-    suspend fun stationCount(departement: String? = null): Int {
-        val url = buildUrl(baseUrl, "stations", mapOf("format" to "json", "size" to "1", "fields" to "bss_id", "code_departement" to departement))
+    suspend fun stationCount(departement: String? = null, since: LocalDate? = null): Int {
+        val url = buildUrl(
+            baseUrl, "stations",
+            mapOf("format" to "json", "size" to "1", "fields" to "bss_id", "code_departement" to departement, "date_recherche" to since?.toString()),
+        )
         return parse(url, http.getString(url), HubEauPage.serializer(PiezoStationDto.serializer())).count ?: 0
     }
 
@@ -107,25 +110,32 @@ class HubEauPiezoApi(
     suspend fun rawCount(params: Map<String, String?>): String =
         http.getString(buildUrl(baseUrl, "stations", mapOf("format" to "json", "size" to "1", "fields" to "bss_id,date_fin_mesure") + params)).take(400)
 
-    /** Référentiel national ; découpé par département si le total dépasse la profondeur de pagination. */
-    suspend fun allStations(onProgress: (loaded: Int, total: Int?) -> Unit = { _, _ -> }): List<PiezoStationDto> {
-        val total = stationCount()
-        if (total in 1 until MAX_DEPTH) return stations(null, total, onProgress)
+    /**
+     * Référentiel national. [since] (paramètre `date_recherche`, constaté le 10/12/2026 : 3 442
+     * piézomètres mesurés depuis deux ans sur 23 415) limite aux piézomètres ayant des mesures
+     * depuis cette date. Découpé par département si le total dépasse la profondeur de pagination.
+     */
+    suspend fun allStations(since: LocalDate? = null, onProgress: (loaded: Int, total: Int?) -> Unit = { _, _ -> }): List<PiezoStationDto> {
+        val total = stationCount(since = since)
+        if (total in 1 until MAX_DEPTH) return stations(null, total, since, onProgress)
         val out = ArrayList<PiezoStationDto>()
         for (d in HubEauHydrometryApi.DEPARTMENTS) {
             val before = out.size
-            out += stations(d, total) { n, _ -> onProgress(before + n, total) }
+            out += stations(d, total, since) { n, _ -> onProgress(before + n, total) }
         }
         return out.distinctBy { it.bssId ?: it.codeBss }
     }
 
     /** Piézomètres d'un département. */
-    suspend fun allStationsOf(departement: String): List<PiezoStationDto> = stations(departement, null) { _, _ -> }
+    suspend fun allStationsOf(departement: String): List<PiezoStationDto> = stations(departement, null, null) { _, _ -> }
 
-    private suspend fun stations(departement: String?, total: Int?, onProgress: (Int, Int?) -> Unit): List<PiezoStationDto> {
+    private suspend fun stations(departement: String?, total: Int?, since: LocalDate?, onProgress: (Int, Int?) -> Unit): List<PiezoStationDto> {
         val url = buildUrl(
             baseUrl, "stations",
-            mapOf("format" to "json", "size" to PAGE_SIZE.toString(), "fields" to STATION_FIELDS, "code_departement" to departement),
+            mapOf(
+                "format" to "json", "size" to PAGE_SIZE.toString(), "fields" to STATION_FIELDS,
+                "code_departement" to departement, "date_recherche" to since?.toString(),
+            ),
         )
         var loaded = 0
         return collect(url, HubEauPage.serializer(PiezoStationDto.serializer())) { p ->

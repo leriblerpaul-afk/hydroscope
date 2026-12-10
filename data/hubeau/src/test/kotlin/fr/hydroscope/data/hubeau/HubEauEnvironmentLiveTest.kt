@@ -25,15 +25,20 @@ class HubEauEnvironmentLiveTest {
 
     @Test fun temperature() = runBlocking {
         val api = HubEauTemperatureApi(http)
-        notice("Température station brut : " + api.raw("station", mapOf("format" to "json", "size" to "1")).take(1500))
-        val st = api.stations()
-        notice("Température : ${st.size} stations, avec coordonnées ${st.count { it.latitude != null }}, exemple ${st.firstOrNull()}")
-        val code = st.firstOrNull { it.departement == "25" }?.code ?: st.first().code!!
-        notice("Chronique brut ($code) : " + api.raw("chronique", mapOf("code_station" to code, "size" to "2", "sort" to "desc")).take(1500))
-        val ch = api.chronique(code, LocalDate.now().minusYears(1))
-        notice("Chronique $code sur 1 an : ${ch.size} mesures, plus récente ${ch.firstOrNull()}, plus ancienne ${ch.lastOrNull()}")
-        val recent = api.raw("chronique", mapOf("date_debut_mesure" to LocalDate.now().minusDays(30).toString(), "size" to "1", "fields" to "code_station"))
-        notice("Mesures de moins de 30 jours (toutes stations) : ${recent.take(300)}")
+        for ((path, params) in listOf(
+            "station" to mapOf("format" to "json", "size" to "2", "code_departement" to "25"),
+            "station" to mapOf("size" to "2"),
+            "chronique" to mapOf("size" to "2", "code_departement" to "25", "sort" to "desc"),
+            "chronique" to mapOf("size" to "2", "date_debut_mesure" to LocalDate.now().minusDays(20).toString()),
+        )) {
+            val r = runCatching { api.raw(path, params) }
+            notice("Température $path $params : " + r.fold({ it.substringAfter("\"data\"").take(900) + " | count=" + it.substringAfter("\"count\":").take(8) }, { "ERREUR $it" }))
+        }
+        val st = runCatching { api.stations("25") }
+        notice("Température stations Doubs : ${st.getOrNull()?.size} ${st.exceptionOrNull() ?: ""} exemple ${st.getOrNull()?.firstOrNull()}")
+        val code = st.getOrNull()?.firstOrNull()?.code ?: return@runBlocking
+        val ch = runCatching { api.chronique(code, LocalDate.now().minusYears(1)) }
+        notice("Chronique $code sur 1 an : ${ch.getOrNull()?.size} ${ch.exceptionOrNull() ?: ""} plus récente ${ch.getOrNull()?.firstOrNull()} plus ancienne ${ch.getOrNull()?.lastOrNull()}")
     }
 
     @Test fun ecoulement() = runBlocking {
@@ -43,6 +48,7 @@ class HubEauEnvironmentLiveTest {
         notice("ONDE campagne brut : " + api.raw("campagnes", mapOf("format" to "json", "size" to "1", "sort" to "desc")).take(800))
         val obs = api.observations(LocalDate.now().minusDays(400))
         val latest = obs.groupBy { it.code }.mapValues { it.value.maxBy { o -> o.date ?: "" } }
+        notice("ONDE exemple analysé : ${obs.firstOrNull()} ; avec coordonnées ${obs.count { it.latitude != null }}/${obs.size}")
         notice("ONDE : ${obs.size} observations sur 400 j, ${latest.size} stations, plus récente ${obs.maxOfOrNull { it.date ?: "" }}, codes ${obs.groupingBy { "${it.codeEcoulement}=${it.libelleEcoulement}" }.eachCount()}")
     }
 }

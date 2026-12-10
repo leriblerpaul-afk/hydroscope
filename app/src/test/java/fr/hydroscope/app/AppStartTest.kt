@@ -133,7 +133,7 @@ class AppStartTest {
             scrollTo("Ajouter une alerte")
             clickText("Ajouter une alerte")
             waitAny("Au-dessous (étiage)")
-            scrollTo("Au-dessous (étiage)")
+            scrollTo("Enregistrer")
             shot("10b_public_alerte")
             clickText("Annuler")
         }.onFailure { println("[parcours] alertes : $it") }

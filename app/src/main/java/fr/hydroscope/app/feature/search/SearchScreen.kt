@@ -67,6 +67,8 @@ data class SearchState(
     val nappes: Boolean = false,
     val piezoResults: List<Piezometer> = emptyList(),
     val piezoLoading: Boolean = false,
+    /** Recherche de piézomètres en cours (évite d'afficher « aucun résultat » trop tôt). */
+    val piezoSearching: Boolean = false,
     val piezoError: String? = null,
 )
 
@@ -110,11 +112,12 @@ class SearchViewModel(private val stations: StationRepository, private val piezo
     fun onQuery(q: String) {
         _state.update { it.copy(query = q) }
         searchJob?.cancel()
+        if (_state.value.nappes) _state.update { it.copy(piezoSearching = q.trim().length >= 2) }
         searchJob = viewModelScope.launch {
             delay(200)
             if (_state.value.nappes) {
                 if (q.trim().length < 2) {
-                    _state.update { it.copy(piezoResults = emptyList()) }
+                    _state.update { it.copy(piezoResults = emptyList(), piezoSearching = false) }
                     return@launch
                 }
                 _state.update { it.copy(piezoLoading = piezo.referentialAge() == null, piezoError = null) }
@@ -124,6 +127,7 @@ class SearchViewModel(private val stations: StationRepository, private val piezo
                     it.copy(
                         piezoResults = results,
                         piezoLoading = false,
+                        piezoSearching = false,
                         piezoError = if (!ok) "La liste des piézomètres n'a pas pu être téléchargée. Vérifiez votre connexion." else null,
                     )
                 }
@@ -226,9 +230,11 @@ private fun PiezoSearch(state: SearchState, vm: SearchViewModel, onOpenPiezo: (S
             Text("Téléchargement de la liste nationale des piézomètres (une fois par semaine)…", style = MaterialTheme.typography.bodySmall)
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.xs))
         }
+    } else if (state.piezoSearching) {
+        LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm))
     }
     state.piezoError?.let { ErrorState(it, onRetry = { vm.onQuery(state.query) }) }
-    if (!state.piezoLoading && state.piezoError == null && state.query.trim().length >= 2 && state.piezoResults.isEmpty()) {
+    if (!state.piezoLoading && !state.piezoSearching && state.piezoError == null && state.query.trim().length >= 2 && state.piezoResults.isEmpty()) {
         Text("Aucun piézomètre trouvé pour « ${state.query.trim()} ».", modifier = Modifier.padding(Spacing.lg), style = MaterialTheme.typography.bodyMedium)
     }
     if (state.query.isBlank()) {

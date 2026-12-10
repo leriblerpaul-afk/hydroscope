@@ -44,9 +44,9 @@ avant publication sur Google Play.
 ## Hub'Eau Piézométrie (v1) – nappes
 
 - Base `https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/`, sans clé. Données ADES (BRGM et producteurs).
-- `stations` : référentiel national (téléchargé une fois par semaine, découpé par département si le
-  total dépasse 20 000) ; un piézomètre est dit « actif » si sa dernière mesure date de moins de
-  400 jours (seuls ceux-là sont sur la carte, tous sont dans la recherche).
+- `stations` : 23 415 piézomètres au 10/12/2026. HydroScope télécharge chaque semaine ceux qui ont
+  des mesures depuis deux ans (`date_recherche`, 3 442 au 10/12/2026), pour la recherche ; la carte
+  montre ceux dont la dernière mesure date de moins de 400 jours.
 - `chroniques` (clé `bss_id`, le code BSS contient « / ») : niveaux journaliers, toute la chronique
   au premier affichage puis les 60 derniers jours.
 - `chroniques_tr` : niveaux temps réel des piézomètres télétransmis (30 derniers jours, en mémoire).

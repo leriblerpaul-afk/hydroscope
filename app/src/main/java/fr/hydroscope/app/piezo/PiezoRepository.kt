@@ -106,7 +106,7 @@ class PiezoRepository(context: Context, private val api: HubEauPiezoApi, private
     private val dir = File(context.applicationContext.filesDir, "piezo").apply { mkdirs() }
     private val daysDir = File(dir, "jours").apply { mkdirs() }
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
-    private val refFile = File(dir, "stations.json")
+    private val refFile = File(dir, "stations-actifs.json")
     private val followedFile = File(dir, "suivis.json")
 
     private val refLock = Mutex()
@@ -134,7 +134,8 @@ class PiezoRepository(context: Context, private val api: HubEauPiezoApi, private
             return Result.success(local!!)
         }
         val downloaded = runCatching {
-            val list = api.allStations(onProgress).mapNotNull { Piezometer.from(it) }.distinctBy { it.bssId }
+            // Piézomètres mesurés depuis deux ans (les autres restent consultables par leur fiche).
+            val list = api.allStations(LocalDate.now().minusYears(2), onProgress).mapNotNull { Piezometer.from(it) }.distinctBy { it.bssId }
             check(list.isNotEmpty()) { "Référentiel vide" }
             withContext(Dispatchers.IO) { writeAtomic(refFile, json.encodeToString(ListSerializer(Piezometer.serializer()), list)) }
             list
