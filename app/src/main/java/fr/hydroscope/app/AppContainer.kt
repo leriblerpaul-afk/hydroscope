@@ -21,7 +21,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     private val httpClient = HttpClients.create(
-        HttpConfig(userAgent = "HydroScope/${BuildConfig.VERSION_NAME} (Android; application de consultation des données publiques)"),
+        HttpConfig(userAgent = "HydroScope/${BuildConfig.VERSION_NAME} (Android; consultation de donnees publiques)"),
         cache = Cache(File(appContext.cacheDir, "http"), 20L * 1024 * 1024),
     )
 

@@ -3,11 +3,20 @@ package fr.hydroscope.app
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import org.junit.After
+import org.junit.Assert.assertNull
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,9 +26,10 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Démarrage réel de l'application (Robolectric) : l'accueil doit s'afficher sans plantage,
- * puis les onglets principaux. Captures d'écran si SCREENSHOTS désigne un dossier (CI).
- * Les appels réseau éventuels partent vers les vrais services ; le test ne dépend pas de leur réponse.
+ * Lancement réel de l'application (Robolectric), avec les vrais services Hub'Eau et Vigicrues.
+ * Échoue si un plantage est enregistré, y compris dans un fil d'arrière-plan (cas du 10/12/2026 :
+ * exception dans le fil OkHttp, invisible sans cette vérification).
+ * Captures d'écran si SCREENSHOTS désigne un dossier (CI).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -27,6 +37,10 @@ import java.io.File
 class AppStartTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val outDir = System.getenv("SCREENSHOTS")?.takeIf { it.isNotBlank() }
+
+    @After fun noCrashRecorded() {
+        assertNull("Plantage enregistré pendant le test", CrashRecorder.pending(rule.activity.applicationContext))
+    }
 
     private fun shot(name: String) {
         val dir = outDir ?: return
@@ -36,24 +50,50 @@ class AppStartTest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun waitText(text: String, timeoutMs: Long = 30_000) {
-        rule.waitUntil(timeoutMs) {
-            rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        }
+    private fun hasAny(vararg texts: String) = texts.any { t ->
+        rule.onAllNodesWithText(t, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     }
 
+    private fun waitAny(vararg texts: String, timeoutMs: Long = 30_000) = rule.waitUntil(timeoutMs) { hasAny(*texts) }
+
+    private fun tryWaitAny(vararg texts: String, timeoutMs: Long): Boolean =
+        runCatching { waitAny(*texts, timeoutMs = timeoutMs) }.isSuccess
+
     @Test fun startsAndShowsMainTabs() {
-        waitText("Mes stations")
-        waitText("Vigilance crues officielle")
-        Thread.sleep(5_000)
+        waitAny("Mes stations")
+        // Requête Vigicrues réelle : succès (source affichée) ou échec signalé, mais jamais de plantage.
+        waitAny("Source : Vigicrues", "Vigilance indisponible", "n'a pas pu", timeoutMs = 120_000)
         shot("01_accueil")
 
         rule.onAllNodesWithText("Explorer").onFirst().performClick()
-        waitText("Modules")
+        waitAny("Modules")
         shot("02_explorer")
 
         rule.onAllNodesWithText("Réglages").onFirst().performClick()
-        waitText("Niveau de lecture")
+        waitAny("Niveau de lecture")
         shot("03_reglages")
+    }
+
+    /** Parcours complet : référentiel national, recherche par code, fiche station. */
+    @Test fun searchAndOpenStation() {
+        waitAny("Mes stations")
+        rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("U263401001")
+        val found = tryWaitAny("Code U263401001", timeoutMs = 240_000)
+        shot("04_recherche")
+        assumeTrue("Référentiel Hub'Eau indisponible pendant le test", found)
+
+        rule.onAllNodesWithText("Code U263401001", useUnmergedTree = true).onFirst().performClick()
+        waitAny("Situation actuelle")
+        waitAny("Dernière mesure", "Aucune mesure récente", timeoutMs = 120_000)
+        Thread.sleep(3_000)
+        shot("05_fiche_station")
+
+        runCatching {
+            rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Évolution récente"))
+            shot("06_fiche_graphique")
+            rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Crues et prévisions officielles"))
+            shot("07_fiche_crues")
+        }
     }
 }
