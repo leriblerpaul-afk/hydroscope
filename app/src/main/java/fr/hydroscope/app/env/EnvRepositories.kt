@@ -10,6 +10,9 @@ import fr.hydroscope.data.hubeau.HubEauTemperatureApi
 import fr.hydroscope.data.hubeau.OndeObservationDto
 import fr.hydroscope.data.hubeau.TempStationDto
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -171,15 +174,21 @@ class TemperatureRepository(context: Context, private val api: HubEauTemperature
      * Une station qui mesure en continu ne peut pas manquer tous ces jours ; échec si plus de la
      * moitié des sondages échoue (jamais de liste partielle présentée comme complète).
      */
-    suspend fun active(force: Boolean = false): Result<List<TempActivity>> = activity.get(force) {
+    suspend fun active(force: Boolean = false, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Result<List<TempActivity>> = activity.get(force) {
         val today = LocalDate.now(Zones.PARIS)
         val days = (listOf(3L, 10L, 20L).map { today.minusDays(it) } +
             (1L..12L).map { today.minusMonths(it).withDayOfMonth(15) }).distinct().sortedDescending()
+        val done = java.util.concurrent.atomic.AtomicInteger(0)
+        // En parallèle (le client HTTP limite à 2 requêtes simultanées).
+        val results = coroutineScope {
+            days.map { d ->
+                async { (d to runCatching { api.stationCodesOn(d) }).also { onProgress(done.incrementAndGet(), days.size) } }
+            }.awaitAll()
+        }
         val last = HashMap<String, LocalDate>()
         var failures = 0
-        for (d in days) {
-            runCatching { api.stationCodesOn(d) }
-                .onSuccess { codes -> codes.forEach { c -> if ((last[c] ?: LocalDate.MIN) < d) last[c] = d } }
+        for ((d, r) in results) {
+            r.onSuccess { codes -> codes.forEach { c -> if ((last[c] ?: LocalDate.MIN) < d) last[c] = d } }
                 .onFailure { failures++ }
         }
         check(failures * 2 <= days.size) { "Sondage des stations actives impossible ($failures échecs sur ${days.size})" }

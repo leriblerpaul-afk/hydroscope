@@ -96,6 +96,7 @@ data class MapUiState(
     val tempLast: Map<String, String>? = null,
     val tempTotal: Int = 0,
     val tempLoading: Boolean = false,
+    val tempProgress: String? = null,
     val tempError: String? = null,
 )
 
@@ -154,12 +155,14 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
             val r = c.temperature.stations()
             val all = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
             // Seules les stations ayant publié des mesures depuis un an sont affichées.
-            val act = if (all.isEmpty()) null else c.temperature.active()
+            val act = if (all.isEmpty()) null else c.temperature.active { n, t ->
+                _state.update { it.copy(tempProgress = "Recherche des stations en service ($n / $t)…") }
+            }
             val last = act?.getOrNull()?.associate { a -> a.code to a.lastDay }
             val shown = if (last != null) all.filter { st -> st.code in last } else all
             _state.update {
                 it.copy(
-                    temps = shown, tempLast = last, tempTotal = all.size, tempLoading = false,
+                    temps = shown, tempLast = last, tempTotal = all.size, tempLoading = false, tempProgress = null,
                     tempError = when {
                         all.isEmpty() -> "Stations de température indisponibles pour le moment (Hub'Eau" +
                             (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
@@ -389,7 +392,7 @@ fun MapScreen(
                             data == MapData.ASSECS && ui.ondeLoading -> "Chargement des observations ONDE…"
                             data == MapData.ASSECS && ui.onde.isEmpty() -> "Observations ONDE indisponibles"
                             data == MapData.ASSECS -> "${FrenchFormat.number(ui.onde.size.toDouble(), 0)} sites ONDE · dernière observation"
-                            data == MapData.TEMPERATURE && ui.tempLoading -> "Chargement des stations de température…"
+                            data == MapData.TEMPERATURE && ui.tempLoading -> ui.tempProgress ?: "Chargement des stations de température…"
                             data == MapData.TEMPERATURE && ui.temps.isEmpty() -> "Stations de température indisponibles"
                             data == MapData.TEMPERATURE && ui.tempLast != null -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température en service"
                             data == MapData.TEMPERATURE -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau"

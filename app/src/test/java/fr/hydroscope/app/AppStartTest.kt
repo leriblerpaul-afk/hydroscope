@@ -236,7 +236,7 @@ class AppStartTest {
         }.onFailure { println("[env] carte assecs : $it") }
         clickText("Température")
         runCatching {
-            waitAny("stations de température", "température indisponibles", "Stations de température indisponibles", timeoutMs = 180_000)
+            waitAny("stations de température en service", "stations de température de l'eau", "Stations de température indisponibles", timeoutMs = 180_000)
             repeat(6) { Thread.sleep(1_000); rule.waitForIdle() }
             shot("26_carte_temperature")
         }.onFailure { println("[env] carte température : $it") }
