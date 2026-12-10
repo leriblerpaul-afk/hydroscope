@@ -264,6 +264,16 @@ fun TileMap(
     LaunchedEffect(needed, base) {
         needed.forEach { (z, x, y) -> IgnTiles.request(scope, base.wmts, z, x, y) { tick++ } }
     }
+    // Même chose pour le calque de tuiles (cours d'eau) : demandé dès que la vue change.
+    val neededOverlay by remember(tileOverlay) {
+        androidx.compose.runtime.derivedStateOf {
+            tileOverlay?.let { visibleTiles(state.lon, state.lat, state.zoom, state.size, it.maxZoom, it.minZoom) }.orEmpty()
+        }
+    }
+    LaunchedEffect(neededOverlay, tileOverlay) {
+        val l = tileOverlay ?: return@LaunchedEffect
+        neededOverlay.forEach { (z, x, y) -> IgnTiles.request(scope, l, z, x, y) { tick++ } }
+    }
     Box(
         modifier
             .clipToBounds() // les tuiles débordent de l'écran : ne jamais dessiner par-dessus les onglets
