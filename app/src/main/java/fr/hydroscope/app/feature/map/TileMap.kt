@@ -231,6 +231,7 @@ fun visibleTiles(lon: Double, lat: Double, zoom: Double, size: IntSize, maxZoom:
 }
 
 private val GREY = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.1f) })
+private val RIVER_TINT = ColorFilter.tint(Color(0xFF1C6FC4), androidx.compose.ui.graphics.BlendMode.SrcIn)
 
 /**
  * Carte à tuiles IGN (Web Mercator) : déplacement et zoom à deux doigts, toucher → [onTap].
@@ -298,7 +299,8 @@ fun TileMap(
         ) {
             @Suppress("UNUSED_EXPRESSION") tick
             drawTiles(state, base.wmts, scope, { tick++ }, if (base == BaseLayer.GRIS) GREY else null, if (base == BaseLayer.GRIS) 0.85f else 1f)
-            tileOverlay?.let { drawTiles(state, it, scope, { tick++ }, null, 0.9f) }
+            // Cours d'eau IGN (bleu clair d'origine) renforcés en bleu soutenu pour rester lisibles sur le plan gris.
+            tileOverlay?.let { drawTiles(state, it, scope, { tick++ }, RIVER_TINT, 0.95f) }
             overlay(state.projector())
         }
         Text(

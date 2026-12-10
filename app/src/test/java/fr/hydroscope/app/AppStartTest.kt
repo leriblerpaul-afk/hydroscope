@@ -106,7 +106,13 @@ class AppStartTest {
         rule.onAllNodesWithText("Cours d'eau").onFirst().performScrollTo().performClick()
         val vig = tryWaitAny("par tronçon", "Vigilance Vigicrues indisponible", timeoutMs = 120_000)
         println("[carte] vigilance chargée : $vig")
-        repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
+        // Tuiles « Cours d'eau » : servies plus lentement (rendu à la demande côté IGN).
+        for (i in 1..40) {
+            Thread.sleep(1_000); rule.waitForIdle()
+            val (mem, pend) = fr.hydroscope.app.feature.map.IgnTiles.countFor("HYDROGRAPHY.HYDROGRAPHY")
+            if (i % 5 == 0) println("[carte] hydro après ${i}s : en mémoire=$mem en cours=$pend")
+            if (mem > 0 && pend == 0 && i >= 6) break
+        }
         shot("05b_carte_vigilance")
         println("[carte] tuiles : chargées=${fr.hydroscope.app.feature.map.IgnTiles.loaded} échecs=${fr.hydroscope.app.feature.map.IgnTiles.failed} dernière erreur=${fr.hydroscope.app.feature.map.IgnTiles.lastError}")
         println("[carte] hydro en mémoire / en cours : ${fr.hydroscope.app.feature.map.IgnTiles.countFor("HYDROGRAPHY.HYDROGRAPHY")}")
