@@ -103,6 +103,10 @@ class HubEauPiezoApi(
         return parse(url, http.getString(url), HubEauPage.serializer(PiezoStationDto.serializer())).count ?: 0
     }
 
+    /** Diagnostic : début de la réponse brute de `stations` avec ces paramètres. */
+    suspend fun rawCount(params: Map<String, String?>): String =
+        http.getString(buildUrl(baseUrl, "stations", mapOf("format" to "json", "size" to "1", "fields" to "bss_id,date_fin_mesure") + params)).take(400)
+
     /** Référentiel national ; découpé par département si le total dépasse la profondeur de pagination. */
     suspend fun allStations(onProgress: (loaded: Int, total: Int?) -> Unit = { _, _ -> }): List<PiezoStationDto> {
         val total = stationCount()

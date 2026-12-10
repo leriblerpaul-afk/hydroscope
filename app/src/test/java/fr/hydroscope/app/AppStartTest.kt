@@ -185,10 +185,11 @@ class AppStartTest {
         rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
         clickText("Nappes")
         rule.onNode(hasSetTextAction()).performTextInput("Scey-Maisieres")
-        val found = tryWaitAny("BSS", "Aucun piézomètre", "n'a pas pu", timeoutMs = 300_000)
+        // Code BSS du piézomètre de Scey-Maisières (constaté via Hub'Eau le 10/12/2026).
+        val found = tryWaitAny("05301X0042", "Aucun piézomètre", "n'a pas pu", timeoutMs = 400_000)
         shot("19_recherche_nappes")
-        assumeTrue("Référentiel piézométrique indisponible pendant le test", found && hasAny("BSS"))
-        rule.onAllNodesWithText("Scey", substring = true, useUnmergedTree = true).onFirst().performClick()
+        assumeTrue("Référentiel piézométrique indisponible pendant le test", found && hasAny("05301X0042"))
+        rule.onAllNodesWithText("05301X0042", substring = true, useUnmergedTree = true).onFirst().performClick()
         waitAny("Où en est la nappe")
         runCatching { waitAny("pour la saison", "Historique insuffisant", "Pas d'historique", "indisponible", timeoutMs = 240_000) }
         Thread.sleep(1_000)

@@ -69,7 +69,7 @@ avant publication sur Google Play.
 ## Non utilisées pour l'instant
 
 - Météo-France (radar) : impossible sans clé secrète ; nécessite un relais conforme (voir COSTS.md).
-- Hub'Eau Piézométrie, Température, Qualité, Hydrobiologie, Poissons ; ONDE ; VigiEau : prévus.
+- Hub'Eau Température, Qualité, Hydrobiologie, Poissons ; ONDE ; VigiEau : prévus.
 
 ## Données fictives
 

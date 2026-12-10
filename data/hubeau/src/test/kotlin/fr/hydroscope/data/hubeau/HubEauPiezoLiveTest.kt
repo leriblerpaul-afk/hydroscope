@@ -25,6 +25,8 @@ class HubEauPiezoLiveTest {
     }
 
     @Test fun referentialAndChronicles() = runBlocking {
+        val since = LocalDate.now().minusYears(2).toString()
+        notice("Paramètre date_recherche=$since : " + api.rawCount(mapOf("date_recherche" to since)))
         val total = api.stationCount()
         notice("Référentiel piézo national : $total stations (profondeur max ${HubEauPiezoApi.MAX_DEPTH})")
         assertTrue(total > 1000)
