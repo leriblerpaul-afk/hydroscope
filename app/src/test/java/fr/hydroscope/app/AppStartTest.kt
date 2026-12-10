@@ -109,7 +109,12 @@ class AppStartTest {
         repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
         shot("05b_carte_vigilance")
         println("[carte] tuiles : chargées=${fr.hydroscope.app.feature.map.IgnTiles.loaded} échecs=${fr.hydroscope.app.feature.map.IgnTiles.failed} dernière erreur=${fr.hydroscope.app.feature.map.IgnTiles.lastError}")
+        println("[carte] hydro en mémoire / en cours : ${fr.hydroscope.app.feature.map.IgnTiles.countFor("HYDROGRAPHY.HYDROGRAPHY")}")
         val probe = okhttp3.OkHttpClient()
+        outDir?.let { dir ->
+            val u = fr.hydroscope.app.feature.map.IgnTiles.url(fr.hydroscope.app.feature.map.HYDROGRAPHY, 8, 132, 90)
+            runCatching { probe.newCall(okhttp3.Request.Builder().url(u).build()).execute().use { r -> java.io.File(dir, "99_tuile_hydro_z8.png").writeBytes(r.body!!.bytes()) } }
+        }
         for ((z, x, y) in listOf(Triple(8, 132, 90), Triple(10, 529, 361), Triple(12, 2116, 1446))) {
             val u = fr.hydroscope.app.feature.map.IgnTiles.url(fr.hydroscope.app.feature.map.HYDROGRAPHY, z, x, y)
             val r = runCatching { probe.newCall(okhttp3.Request.Builder().url(u).build()).execute().use { "HTTP ${it.code} ${it.header("Content-Type")} ${it.body?.bytes()?.size} o" } }

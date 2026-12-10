@@ -176,6 +176,9 @@ object IgnTiles {
 
     fun get(key: String): ImageBitmap? = cache.get(key)
 
+    /** Diagnostic (tests) : tuiles en mémoire et en cours pour une couche. */
+    fun countFor(layerId: String): Pair<Int, Int> = cache.snapshot().keys.count { it.startsWith("$layerId/") } to pending.count { it.startsWith("$layerId/") }
+
     fun request(scope: CoroutineScope, layer: WmtsLayer, z: Int, x: Int, y: Int, onLoaded: () -> Unit) {
         val key = "${layer.id}/$z/$x/$y"
         val c = client ?: return
