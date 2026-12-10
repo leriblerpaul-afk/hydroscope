@@ -62,13 +62,20 @@ class VigicruesLiveTest {
         val ids = Regex("<ows:Identifier>([^<]*)</ows:Identifier>").findAll(caps).map { it.groupValues[1] }
             .filter { it.contains("HYDRO", true) || it.contains("COURS", true) || it.contains("EAU", false) }.distinct().toList()
         notice("IGN WMTS : couches hydro=${ids.take(40)}")
-        for (id in ids.filter { it.startsWith("HYDROGRAPHY") }.take(4)) {
-            val i = caps.indexOf("<ows:Identifier>$id</ows:Identifier>")
-            val block = caps.substring(maxOf(0, i - 1500), minOf(caps.length, i + 1500))
+        val client = HttpClients.create(HttpConfig("HydroScope-CI/0.1 (tests d'integration)"))
+        val layers = Regex("<Layer>(.*?)</Layer>", RegexOption.DOT_MATCHES_ALL).findAll(caps).map { it.groupValues[1] }.toList()
+        for (id in listOf("HYDROGRAPHY.HYDROGRAPHY", "BDTOPO-DIFF-HYDROGRAPHIE", "MTE_MASSE-EAU-SURFACE_BASSIN-VERSANT")) {
+            val block = layers.firstOrNull { it.contains("<ows:Identifier>$id</ows:Identifier>") } ?: continue
             val fmt = Regex("<Format>([^<]*)</Format>").findAll(block).map { it.groupValues[1] }.toSet()
             val tms = Regex("<TileMatrixSet>([^<]*)</TileMatrixSet>").findAll(block).map { it.groupValues[1] }.toSet()
-            val style = Regex("<ows:Identifier>([^<]*)</ows:Identifier>").findAll(block.substringAfter("<Style")).firstOrNull()?.groupValues?.get(1)
-            notice("IGN WMTS $id : formats=$fmt matrices=$tms style=$style")
+            val style = Regex("<Style[^>]*>\\s*<ows:Title>[^<]*</ows:Title>\\s*(?:<ows:Abstract>[^<]*</ows:Abstract>\\s*)?<ows:Identifier>([^<]*)</ows:Identifier>").find(block)?.groupValues?.get(1)
+                ?: Regex("<Style.*?<ows:Identifier>([^<]*)</ows:Identifier>", RegexOption.DOT_MATCHES_ALL).find(block)?.groupValues?.get(1)
+            val title = Regex("<ows:Title>([^<]*)</ows:Title>").find(block)?.groupValues?.get(1)
+            val tm = tms.firstOrNull() ?: "PM"
+            val tile = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$id&STYLE=${style ?: "normal"}" +
+                "&TILEMATRIXSET=$tm&TILEMATRIX=10&TILEROW=361&TILECOL=530&FORMAT=${fmt.firstOrNull() ?: "image/png"}"
+            val res = runCatching { client.newCall(okhttp3.Request.Builder().url(tile).build()).execute().use { r -> "HTTP ${r.code} ${r.header("Content-Type")} ${r.body?.bytes()?.size} o" } }
+            notice("IGN WMTS $id ($title) : formats=$fmt matrices=$tms style=$style ; tuile z10 Besançon : ${res.getOrElse { it.toString() }}")
         }
     }
 }
