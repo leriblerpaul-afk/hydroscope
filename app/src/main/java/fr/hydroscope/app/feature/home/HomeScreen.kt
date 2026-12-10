@@ -254,6 +254,7 @@ fun HomeScreen(
         }
         item(key = "nappes") { MyNappes(onOpenPiezo) }
         item(key = "env") { MyEnv(onOpenTemperature, onOpenOnde) }
+        item(key = "widget") { fr.hydroscope.app.widget.WidgetPromo() }
         item {
             Text(
                 "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie) et Vigicrues.",

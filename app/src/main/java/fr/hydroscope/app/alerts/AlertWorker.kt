@@ -84,6 +84,7 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val rules = c.alerts.all().filter { it.enabled }
         if (rules.isEmpty()) return Result.success()
         val now = Instant.now()
+        runCatching { BackgroundCheck.record(app, now.epochSecond, BackgroundCheck.appVisible()) }
         val updates = HashMap<String, AlertRule>()
 
         for ((key, group) in rules.groupBy { it.stationCode to it.quantityEnum }) {

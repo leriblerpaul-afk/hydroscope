@@ -126,6 +126,9 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                 }
             }
         }
+        if (rules.any { it.enabled }) {
+            item(key = "arriere-plan") { BackgroundCard() }
+        }
         item(key = "title") {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
                 Text("Mes alertes", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)

@@ -71,6 +71,17 @@ object StationsWidget {
     private val hm = DateTimeFormatter.ofPattern("HH'h'mm", Locale.FRANCE)
     private val dayHm = DateTimeFormatter.ofPattern("dd/MM HH'h'mm", Locale.FRANCE)
 
+    private fun component(ctx: Context) = ComponentName(ctx, StationsWidgetProvider::class.java)
+
+    /** Nombre de widgets HydroScope posés sur l'écran d'accueil. */
+    fun installedCount(ctx: Context): Int = runCatching { AppWidgetManager.getInstance(ctx).getAppWidgetIds(component(ctx)).size }.getOrDefault(0)
+
+    /** Le lanceur accepte-t-il l'ajout direct depuis l'appli (Android 8+, selon le lanceur) ? */
+    fun canRequestPin(ctx: Context): Boolean = runCatching { AppWidgetManager.getInstance(ctx).isRequestPinAppWidgetSupported }.getOrDefault(false)
+
+    /** Demande au lanceur d'ajouter le widget (le lanceur affiche sa propre confirmation). */
+    fun requestPin(ctx: Context): Boolean = runCatching { AppWidgetManager.getInstance(ctx).requestPinAppWidget(component(ctx), null, null) }.getOrDefault(false)
+
     @Volatile var lastRows: List<WidgetRow>? = null
         private set
     @Volatile var lastUpdate: Instant? = null

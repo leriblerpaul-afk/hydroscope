@@ -38,6 +38,15 @@ Suite du cahier des charges (10/12/2026, soir).
   la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
   Oracle « Always Free » en un copier-coller.
 
+Retours sur test10 (10/12/2026, soir).
+
+- Radar mis de côté à la demande du propriétaire (écran et relais conservés, inactifs).
+- Widget : carte « Widget d'écran d'accueil » à l'accueil avec un bouton « Ajouter le widget »
+  (ajout direct si le lanceur le permet, sinon marche à suivre) ; aperçu dans la liste des widgets.
+- Alertes appli fermée : carte de diagnostic dans l'onglet Alertes (optimisation de batterie,
+  restriction en arrière-plan, mise en veille Android, liste des derniers contrôles « appli
+  ouverte / appli fermée »), boutons vers les réglages Android et aide par marque.
+
 Retours sur test8 (10/12/2026).
 
 - Couche « Assecs » : corrigée sur téléphone. L'API Écoulement renvoie l'adresse de la page

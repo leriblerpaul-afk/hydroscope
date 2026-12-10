@@ -3,6 +3,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_stations_description"
     android:initialLayout="@layout/widget_stations"
+    android:previewLayout="@layout/widget_stations"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="180dp"
