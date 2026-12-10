@@ -459,7 +459,12 @@ fun MapScreen(
                         ),
                     )
                 }
-                Spacer(Modifier.width(6.dp))
+            }
+            // Deuxième rangée : calques par-dessus (vigilance, cours d'eau) puis fonds de carte.
+            Row(
+                Modifier.padding(top = 2.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 FilterChip(
                     selected = showVigilance,
                     onClick = { showVigilance = !showVigilance; sectionCode = null },

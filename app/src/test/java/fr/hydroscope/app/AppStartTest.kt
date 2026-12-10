@@ -102,8 +102,8 @@ class AppStartTest {
         repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
         shot("05_carte_zoom")
         // Vigilance crues officielle et cours d'eau IGN par-dessus.
-        clickText("Vigilance crues")
-        clickText("Cours d'eau")
+        rule.onAllNodesWithText("Vigilance crues").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Cours d'eau").onFirst().performScrollTo().performClick()
         val vig = tryWaitAny("par tronçon", "Vigilance Vigicrues indisponible", timeoutMs = 120_000)
         println("[carte] vigilance chargée : $vig")
         repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
