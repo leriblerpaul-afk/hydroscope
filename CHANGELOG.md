@@ -25,6 +25,8 @@ Corrections du 10/12/2026 (retours sur test6).
 - Carte « Température » : seules les stations en service sont affichées (mesures publiées depuis un an).
 - ONDE et Température ont chacun leur propre accès réseau : la panne de l'un ne bloque plus l'autre.
   Les messages d'indisponibilité donnent la cause (erreur du service, délai dépassé, réseau…).
+- Fiche température : valeurs impossibles (hors 0 à 35 °C) et journées douteuses (sonde hors de
+  l'eau) écartées des résumés, avec un avertissement « mesures brutes non validées ».
 
 Phase 3, suite : température de l'eau et assecs.
 

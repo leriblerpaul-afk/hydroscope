@@ -28,11 +28,17 @@ enum class OndeStatus(val label: String, val severity: Int) {
     }
 }
 
-/** Mesure ponctuelle de température de l'eau (°C). */
-data class TempPoint(val time: Instant, val celsius: Double)
+/** Mesure ponctuelle de température de l'eau (°C) ; [validated] : qualifiée « correcte » par le producteur. */
+data class TempPoint(val time: Instant, val celsius: Double, val validated: Boolean = false)
 
 /** Résumé journalier : moyenne, minimum, maximum et nombre de mesures du jour (heure locale). */
-data class TempDay(val day: LocalDate, val mean: Double, val min: Double, val max: Double, val count: Int)
+data class TempDay(val day: LocalDate, val mean: Double, val min: Double, val max: Double, val count: Int) {
+    /**
+     * Journée douteuse : la température varie de plus de [TemperatureStats.MAX_DAILY_RANGE] °C dans
+     * la journée, ce qu'un cours d'eau ne fait pas (sonde probablement hors de l'eau, mesurant l'air).
+     */
+    val suspect: Boolean get() = max - min > TemperatureStats.MAX_DAILY_RANGE
+}
 
 data class TempYearSummary(
     val year: Int,
@@ -42,23 +48,38 @@ data class TempYearSummary(
     val daysMaxAtLeast20: Int,
     val daysMaxAtLeast25: Int,
     val meanOfDailyMeans: Double?,
+    /** Journées douteuses de l'année, exclues des chiffres ci-dessus. */
+    val suspectDays: Int = 0,
 )
 
+/**
+ * Constat du 10/12/2026 : Hub'Eau Température publie des mesures brutes « non qualifiées »,
+ * jusqu'à 90 °C (station 05191900). Règles HydroScope, documentées dans DATA_SOURCES.md :
+ * valeurs hors [PLAUSIBLE] écartées ; journées douteuses exclues des résumés. Rien n'est corrigé.
+ */
 object TemperatureStats {
-    /** Regroupe par jour local ; les valeurs aberrantes (hors −5…45 °C) sont écartées, jamais corrigées. */
+    /** Plage vraisemblable pour l'eau d'un cours d'eau en France (°C). */
+    val PLAUSIBLE = -1.0..35.0
+    const val MAX_DAILY_RANGE = 10.0
+
+    fun plausible(points: List<TempPoint>): List<TempPoint> = points.filter { it.celsius in PLAUSIBLE }
+
+    /** Regroupe par jour local ; les valeurs hors [PLAUSIBLE] sont écartées, jamais corrigées. */
     fun daily(points: List<TempPoint>, zone: ZoneId): List<TempDay> =
         points.asSequence()
-            .filter { it.celsius in -5.0..45.0 }
+            .filter { it.celsius in PLAUSIBLE }
             .groupBy { it.time.atZone(zone).toLocalDate() }
             .map { (d, l) -> TempDay(d, l.map { it.celsius }.average(), l.minOf { it.celsius }, l.maxOf { it.celsius }, l.size) }
             .sortedBy { it.day }
 
     fun yearSummary(days: List<TempDay>, year: Int): TempYearSummary? {
-        val y = days.filter { it.day.year == year }
+        val all = days.filter { it.day.year == year }
+        val y = all.filter { !it.suspect }
         if (y.isEmpty()) return null
         return TempYearSummary(
             year = year,
             days = y.size,
+            suspectDays = all.size - y.size,
             max = y.maxByOrNull { it.max },
             daysMaxAtLeast20 = y.count { it.max >= 20.0 },
             daysMaxAtLeast25 = y.count { it.max >= 25.0 },

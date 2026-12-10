@@ -92,6 +92,11 @@ avant publication sur Google Play.
   mesure le 24/05/2026, 11 le 10/11/2026, aucune sur les 20 derniers jours (publication en
   retard de plusieurs semaines) ; Cusancin à Baume-les-Dames (06462950) : 818 mesures au total,
   aucune sur la dernière année.
+- Qualité : constaté le 10/12/2026 à 05191900, 9 035 mesures sur 400 jours, toutes « 4 = Non qualifié »,
+  maximum 90,1 °C, 253 valeurs au-dessus de 30 °C (fin d'après-midi en septembre : sonde à l'air).
+  Règles HydroScope (`TemperatureStats`) : valeurs hors −1…35 °C écartées (comptées et signalées) ;
+  journée dont l'écart max − min dépasse 10 °C jugée douteuse et exclue des résumés annuels
+  (comptée et signalée). Aucune valeur n'est corrigée. Avertissement « mesures brutes » sur la fiche.
 - Repères 20 et 25 °C : indicatifs (espèces d'eau froide), pas des seuils réglementaires.
 
 ## Hub'Eau Écoulement des cours d'eau (ONDE, OFB, v1)

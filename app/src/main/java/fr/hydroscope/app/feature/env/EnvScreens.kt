@@ -293,6 +293,10 @@ data class TempUiState(
     val station: TempStation? = null,
     val points: List<TempPoint> = emptyList(),
     val days: List<TempDay> = emptyList(),
+    /** Valeurs publiées hors de la plage vraisemblable, écartées. */
+    val excluded: Int = 0,
+    /** Aucune mesure n'est qualifiée « correcte » par le producteur. */
+    val unvalidated: Boolean = false,
     val loading: Boolean = true,
     val error: String? = null,
 )
@@ -306,11 +310,14 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
         viewModelScope.launch { c.temperature.station(code)?.let { st -> _state.update { it.copy(station = st) } } }
         viewModelScope.launch {
             val r = c.temperature.series(code)
-            val pts = r.getOrNull().orEmpty()
-            val days = TemperatureStats.daily(pts, Zones.PARIS)
+            val raw = r.getOrNull().orEmpty()
+            val pts = TemperatureStats.plausible(raw)
+            val days = TemperatureStats.daily(raw, Zones.PARIS)
             _state.update {
                 it.copy(
                     points = pts, days = days, loading = false,
+                    excluded = raw.size - pts.size,
+                    unvalidated = raw.isNotEmpty() && raw.none { p -> p.validated },
                     error = r.exceptionOrNull()?.let { e -> "Mesures indisponibles pour le moment (Hub'Eau Température : ${e.shortCause()})." },
                 )
             }
@@ -407,6 +414,19 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             ) { Icon(Icons.Outlined.Image, null); Text("  Partager l'image") }
 
+            if (s.unvalidated || s.excluded > 0) {
+                SectionCard("Mesures brutes", subtitle = "À lire avec prudence") {
+                    Text(
+                        listOfNotNull(
+                            if (s.unvalidated) "Ces mesures sont publiées sans validation (« non qualifiées » par le producteur)." else null,
+                            if (s.excluded > 0) "${s.excluded} valeur(s) hors de 0 à 35 °C, impossibles pour une rivière, ont été écartées." else null,
+                            "Une journée où l'eau varierait de plus de 10 °C est jugée douteuse (sonde probablement hors de l'eau, " +
+                                "mesurant l'air) et exclue des résumés ci-dessous. HydroScope ne corrige aucune valeur.",
+                        ).joinToString(" "),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
             val years = s.days.map { it.day.year }.distinct().sortedDescending().take(2)
             years.forEach { y ->
                 TemperatureStats.yearSummary(s.days, y)?.let { sum ->
@@ -415,6 +435,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                         sum.meanOfDailyMeans?.let { KeyValue("Moyenne des jours mesurés", "${FrenchFormat.number(it, 1)} °C") }
                         KeyValue("Jours atteignant 20 °C", "${sum.daysMaxAtLeast20}")
                         KeyValue("Jours atteignant 25 °C", "${sum.daysMaxAtLeast25}")
+                        if (sum.suspectDays > 0) KeyValue("Journées douteuses écartées", "${sum.suspectDays}", valueColor = EtatColors.Basses)
                     }
                 }
             }

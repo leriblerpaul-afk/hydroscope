@@ -41,4 +41,26 @@ class EnvironmentTest {
         assertEquals(LocalDate.of(2026, 7, 2), y.max?.day)
         assertNull(TemperatureStats.yearSummary(d, 2025))
     }
+
+    @Test fun implausibleValuesAndSuspectDays() {
+        val zone = ZoneId.of("Europe/Paris")
+        val pts = listOf(
+            // 10 juin : 14 → 31 °C dans la journée (sonde à l'air) : journée douteuse.
+            TempPoint(Instant.parse("2026-06-10T04:00:00Z"), 14.0),
+            TempPoint(Instant.parse("2026-06-10T15:00:00Z"), 31.0),
+            // 11 juin : valeur impossible (90 °C) écartée, le reste est normal.
+            TempPoint(Instant.parse("2026-06-11T04:00:00Z"), 16.0),
+            TempPoint(Instant.parse("2026-06-11T12:00:00Z"), 90.0),
+            TempPoint(Instant.parse("2026-06-11T15:00:00Z"), 19.0),
+        )
+        assertEquals(4, TemperatureStats.plausible(pts).size)
+        val d = TemperatureStats.daily(pts, zone)
+        assertEquals(true, d[0].suspect)
+        assertEquals(false, d[1].suspect)
+        val y = TemperatureStats.yearSummary(d, 2026)!!
+        assertEquals(1, y.days)
+        assertEquals(1, y.suspectDays)
+        assertEquals(19.0, y.max!!.max, 1e-9)
+        assertEquals(0, y.daysMaxAtLeast20)
+    }
 }

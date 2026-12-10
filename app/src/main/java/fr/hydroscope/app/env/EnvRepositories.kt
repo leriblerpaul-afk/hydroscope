@@ -218,7 +218,8 @@ class TemperatureRepository(context: Context, private val api: HubEauTemperature
                 val v = m.resultat ?: return@mapNotNull null
                 val d = m.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
                 val t = m.heure?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: LocalTime.NOON
-                TempPoint(d.atTime(t).atZone(Zones.PARIS).toInstant(), v)
+                // Code Sandre 1 = « correcte » ; constaté le 10/12/2026 : tout est 4 « non qualifié ».
+                TempPoint(d.atTime(t).atZone(Zones.PARIS).toInstant(), v, validated = m.codeQualification?.trim() == "1")
             }.distinctBy { it.time }.sortedBy { it.time }
         }.onSuccess { series[code] = Instant.now() to it }
     }
