@@ -88,23 +88,24 @@ class AppStartTest {
         // Fin de la récupération temps réel : valeur affichée, ou absence/erreur explicitement signalée.
         waitAny("Dernière mesure", "indisponibles pour le moment", "Aucune mesure récente", timeoutMs = 120_000)
         println("[parcours] mesure temps réel affichée : ${hasAny("Dernière mesure")}")
-        waitAny("Crues historiques", "aucune prévision", "Vigicrues momentanément", "ne bénéficie", timeoutMs = 120_000)
         Thread.sleep(2_000)
         shot("05_fiche_station")
 
+        // Les sections hors écran ne sont composées qu'une fois amenées à l'écran (liste paresseuse).
         val scroller = rule.onAllNodes(hasScrollToNodeAction()).onFirst()
+        scroller.performScrollToNode(hasText("Crues et prévisions officielles"))
+        waitAny("Crues historiques", "aucune prévision", "Vigicrues momentanément", "ne bénéficie", timeoutMs = 120_000)
+        shot("06_fiche_crues")
         runCatching {
             scroller.performScrollToNode(hasText("Évolution récente"))
-            shot("06_fiche_graphique")
+            shot("07_fiche_graphique")
         }.onFailure { println("[parcours] défilement graphique impossible : $it") }
         runCatching {
             scroller.performScrollToNode(hasText("Historique des débits journaliers"))
             rule.onAllNodesWithText("Historique des débits journaliers").onFirst().performClick()
             waitAny("Chronique disponible", "Aucun débit moyen", "n'a pas pu être actualisé", timeoutMs = 180_000)
             scroller.performScrollToNode(hasText("Toute la chronique"))
-            shot("07_fiche_historique")
-            scroller.performScrollToNode(hasText("Crues et prévisions officielles"))
-            shot("08_fiche_crues")
+            shot("08_fiche_historique")
         }.onFailure { println("[parcours] historique : $it") }
     }
 }
