@@ -301,8 +301,9 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
     val state: StateFlow<TempUiState> = _state
 
     init {
+        // Description de la station et mesures en parallèle : l'une ne bloque pas l'autre.
+        viewModelScope.launch { c.temperature.station(code)?.let { st -> _state.update { it.copy(station = st) } } }
         viewModelScope.launch {
-            _state.update { it.copy(station = c.temperature.station(code)) }
             val r = c.temperature.series(code)
             val pts = r.getOrNull().orEmpty()
             val days = TemperatureStats.daily(pts, Zones.PARIS)

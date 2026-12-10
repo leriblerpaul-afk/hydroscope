@@ -107,7 +107,8 @@ class AppStartTest {
         assumeTrue("Référentiel Hub'Eau indisponible pendant le test", found)
 
         rule.onAllNodesWithText("Code U263401001", useUnmergedTree = true).onFirst().performClick()
-        waitAny("En ce moment")
+        // La fiche attend la description du site Hub'Eau, parfois lente (constaté le 10/12/2026).
+        waitAny("En ce moment", timeoutMs = 180_000)
         // Fin de la récupération temps réel : valeur affichée, ou absence/erreur explicitement signalée.
         waitAny("Mesure ", "indisponibles pour le moment", "Aucune mesure récente", timeoutMs = 120_000)
         println("[parcours] mesure temps réel affichée : ${hasAny("temps réel brut")}")
@@ -199,6 +200,8 @@ class AppStartTest {
             shot("21_nappe_annees")
         }.onFailure { println("[nappes] graphique : $it") }
         rule.onAllNodesWithContentDescription("Mode grand public actif, passer en mode expert").onFirst().performClick()
+        // Le mode de lecture est enregistré de façon asynchrone : attendre l'apparition des onglets experts.
+        waitAny("Statistiques")
         clickText("Statistiques")
         runCatching {
             waitAny("Caractéristiques", timeoutMs = 60_000)
