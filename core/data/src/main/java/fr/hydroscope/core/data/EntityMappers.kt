@@ -67,7 +67,7 @@ internal fun StationEntity.toModel(): Station = Station(
     departmentLabel = departmentLabel,
     regionCode = regionCode,
     regionLabel = regionLabel,
-    location = if (latitude != null && longitude != null) GeoPoint(latitude, longitude) else null,
+    location = latitude?.let { lat -> longitude?.let { lon -> GeoPoint(lat, lon) } },
     altitudeM = altitudeM,
     active = active,
     openedOn = openedOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
@@ -147,5 +147,5 @@ internal fun SiteEntity.toModel() = HydrometricSite(
     lowFlowYearFirstMonth = lowFlowYearFirstMonth,
     generalInfluenceCode = generalInfluenceCode,
     generalInfluenceComment = generalInfluenceComment,
-    location = if (latitude != null && longitude != null) GeoPoint(latitude, longitude) else null,
+    location = latitude?.let { lat -> longitude?.let { lon -> GeoPoint(lat, lon) } },
 )
