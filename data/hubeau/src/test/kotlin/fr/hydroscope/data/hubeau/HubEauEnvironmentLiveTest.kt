@@ -37,6 +37,14 @@ class HubEauEnvironmentLiveTest {
             val codes = runCatching { api.stationCodesOn(d) }
             notice("Température stations actives le $d : ${codes.getOrNull()?.size} ${codes.exceptionOrNull() ?: ""} ${codes.getOrNull()?.take(5)}")
         }
+        // Qualification des mesures (constat du 10/12/2026 : 41,3 °C publiés à 05191900 le 17/06/2026).
+        val q = runCatching { api.chronique("05191900", LocalDate.now().minusDays(400), maxPages = 3) }
+        q.getOrNull()?.let { l ->
+            val byQ = l.groupBy { "${it.codeQualification}=${it.qualification}" }
+            notice("Qualif 05191900 : ${l.size} mesures ; " + byQ.entries.joinToString(" ; ") { (k, v) ->
+                "$k n=${v.size} max=${v.mapNotNull { it.resultat }.maxOrNull()} >30=${v.count { (it.resultat ?: 0.0) > 30 }}"
+            } + " ; exemple >30 : ${l.filter { (it.resultat ?: 0.0) > 30 }.take(3)}")
+        } ?: notice("Qualif 05191900 : ERREUR ${q.exceptionOrNull()}")
         val st = runCatching { api.stations("25") }
         notice("Température stations Doubs : ${st.getOrNull()?.size} ${st.exceptionOrNull() ?: ""} exemple ${st.getOrNull()?.firstOrNull()}")
         val code = st.getOrNull()?.firstOrNull()?.code ?: return@runBlocking
