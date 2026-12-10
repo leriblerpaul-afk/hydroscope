@@ -38,6 +38,14 @@ Suite du cahier des charges (10/12/2026, soir).
   la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
   Oracle « Always Free » en un copier-coller.
 
+Carte enrichie (10/12/2026, soir, choix du propriétaire).
+
+- « Vigilance crues » : les 337 tronçons Vigicrues tracés et colorés selon la vigilance
+  officielle publiée (vert, jaune, orange, rouge ; jamais déduite d'un débit), légende avec le
+  nombre de tronçons par couleur et l'heure de récupération ; toucher un tronçon affiche son nom
+  et la signification du niveau. Format constaté en CI : MultiLineString WGS84.
+- « Cours d'eau » : couche « Hydrographie » de l'IGN (Géoplateforme, PM_6_18) par-dessus le fond.
+
 Retours sur test12 (10/12/2026, soir).
 
 - Radar retiré de l'application (onglet supprimé ; relais serveur conservé hors de l'appli).

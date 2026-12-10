@@ -109,7 +109,7 @@ private val modules = listOf(
     Module("Vigilance et prévisions officielles", "Vigilance crues nationale et prévisions Vigicrues sur les stations concernées.", ModuleStatus.AVAILABLE),
     Module("Statistiques hydrologiques", "Mode expert : module, QMNA5, VCN, crues de 2 à 50 ans, débits classés et mensuels, calculés sur les chroniques publiées.", ModuleStatus.AVAILABLE),
     Module("Carte nationale des stations", "Toutes les stations géolocalisées sur fond IGN, regroupées selon le zoom.", ModuleStatus.AVAILABLE),
-    Module("Vigilance et cours d'eau sur la carte", "Tronçons de vigilance Vigicrues et réseau hydrographique affichés sur la carte.", ModuleStatus.PLANNED),
+    Module("Vigilance et cours d'eau sur la carte", "Tronçons Vigicrues colorés selon la vigilance officielle (touchez-en un pour son nom) et cours d'eau de l'IGN par-dessus le fond de carte.", ModuleStatus.AVAILABLE),
     Module("Radar de pluie", "Mis de côté pour l'instant (décision du 10/12/2026). Le relais Météo-France reste prêt dans le code pour une reprise.", ModuleStatus.PLANNED),
     Module("Nappes phréatiques", "Piézomètres de toute la France sur la carte et en recherche : niveau actuel, situation par rapport aux années passées, chronique, statistiques (Hub'Eau Piézométrie).", ModuleStatus.AVAILABLE),
     Module("Restrictions d'eau (VigiEau)", "Arrêtés sécheresse en vigueur à l'emplacement de chaque station, nappe ou site ONDE : niveau, dates, usages restreints.", ModuleStatus.AVAILABLE),

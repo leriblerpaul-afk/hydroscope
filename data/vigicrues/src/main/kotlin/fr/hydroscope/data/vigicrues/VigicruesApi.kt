@@ -72,6 +72,12 @@ class VigicruesApi(
         return VigicruesParsers.vigilance(parse(url, http.getString(url)), clock())
     }
 
+    /** Vigilance + tracé de chaque tronçon (même GeoJSON national), pour la carte. */
+    suspend fun vigilanceShapes(): List<VigilanceShape> {
+        val url = buildUrl(baseUrl, "1/InfoVigiCru.geojson", emptyMap())
+        return VigicruesParsers.vigilanceShapes(parse(url, http.getString(url)))
+    }
+
     suspend fun station(code: String): FloodStationInfo? {
         val url = buildUrl(baseUrl, "station.json/index.php", mapOf("CdStationHydro" to code))
         return VigicruesParsers.station(code, parse(url, http.getString(url)))
@@ -92,7 +98,59 @@ class VigicruesApi(
 }
 
 /** Lecture tolérante des réponses Vigicrues (fonctions pures, testées). */
+/**
+ * Tracé d'un tronçon de vigilance : [lines] = polylignes en degrés WGS84, chacune en
+ * coordonnées alternées lon, lat (constaté en CI le 10/12/2026 : MultiLineString, sans « crs »).
+ */
+class VigilanceShape(
+    val sectionCode: String,
+    val sectionLabel: String,
+    val level: VigilanceLevel,
+    val lines: List<DoubleArray>,
+) {
+    val west: Double = lines.minOfOrNull { l -> (l.indices step 2).minOf { l[it] } } ?: 0.0
+    val east: Double = lines.maxOfOrNull { l -> (l.indices step 2).maxOf { l[it] } } ?: 0.0
+    val south: Double = lines.minOfOrNull { l -> (1 until l.size step 2).minOf { l[it] } } ?: 0.0
+    val north: Double = lines.maxOfOrNull { l -> (1 until l.size step 2).maxOf { l[it] } } ?: 0.0
+}
+
 object VigicruesParsers {
+    /** Polylignes d'une géométrie GeoJSON LineString ou MultiLineString (autres types ignorés). */
+    fun lines(geometry: JsonObject?): List<DoubleArray> {
+        val type = (geometry?.get("type") as? JsonPrimitive)?.contentOrNull ?: return emptyList()
+        val coords = geometry["coordinates"] as? JsonArray ?: return emptyList()
+        fun line(a: JsonArray): DoubleArray? {
+            val out = DoubleArray(a.size * 2)
+            var n = 0
+            for (p in a) {
+                val xy = p as? JsonArray ?: continue
+                val x = (xy.getOrNull(0) as? JsonPrimitive)?.doubleOrNull ?: continue
+                val y = (xy.getOrNull(1) as? JsonPrimitive)?.doubleOrNull ?: continue
+                if (x !in -180.0..180.0 || y !in -90.0..90.0) return null // coordonnées non géographiques : ignorées
+                out[n++] = x; out[n++] = y
+            }
+            return if (n >= 4) out.copyOf(n) else null
+        }
+        return when (type) {
+            "LineString" -> listOfNotNull(line(coords))
+            "MultiLineString" -> coords.mapNotNull { (it as? JsonArray)?.let(::line) }
+            else -> emptyList()
+        }
+    }
+
+    /** Tronçons avec niveau connu et tracé ; un niveau inconnu est ignoré, jamais coloré en vert. */
+    fun vigilanceShapes(root: JsonElement): List<VigilanceShape> {
+        val features = (root as? JsonObject)?.get("features") as? JsonArray ?: return emptyList()
+        return features.mapNotNull { f ->
+            val o = f as? JsonObject ?: return@mapNotNull null
+            val p = o["properties"] as? JsonObject ?: return@mapNotNull null
+            val code = p.str("CdEntCru") ?: return@mapNotNull null
+            val level = VigilanceLevel.fromCode(p.int("NivInfViCr")) ?: return@mapNotNull null
+            val lines = lines(o["geometry"] as? JsonObject)
+            if (lines.isEmpty()) null else VigilanceShape(code, p.str("lbentcru").orEmpty(), level, lines)
+        }.distinctBy { it.sectionCode }
+    }
+
     private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull
     private fun JsonObject.num(k: String): Double? = (this[k] as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() }
     private fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.let { it.intOrNull ?: it.contentOrNull?.toIntOrNull() }

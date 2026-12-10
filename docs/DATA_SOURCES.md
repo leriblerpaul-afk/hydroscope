@@ -41,6 +41,10 @@ avant publication sur Google Play.
   historiques ; `previsions.json` vide hors épisode de crue.
 - Règle : un niveau de vigilance n'est jamais déduit d'un débit, d'une hauteur ou d'un percentile.
 
+- Tracés des tronçons (carte, couche « Vigilance crues ») : même `InfoVigiCru.geojson`, géométries
+  `MultiLineString` en degrés WGS84, sans membre `crs` (constaté en CI le 10/12/2026 : 337 tronçons,
+  2,2 Mo). Couleur = `NivInfViCr` publié ; un niveau inconnu n'est pas dessiné.
+
 ## Hub'Eau Piézométrie (v1) – nappes
 
 - Base `https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/`, sans clé. Données ADES (BRGM et producteurs).
@@ -65,6 +69,10 @@ avant publication sur Google Play.
 - Aucune limite de débit publiée pour le WMTS au 10/12/2026 (non vérifié sur une source officielle) :
   HydroScope garde un cache disque de 80 Mo et télécharge au plus 6 tuiles à la fois.
 - Points des stations : coordonnées WGS84 du référentiel Hub'Eau (aucune position déduite).
+
+- Cours d'eau (couche « Cours d'eau » de la carte) : `LAYER=HYDROGRAPHY.HYDROGRAPHY`, `STYLE=normal`,
+  `TILEMATRIXSET=PM_6_18` (zooms 6 à 18), `image/png` transparent. Constaté dans les capacités WMTS
+  en CI le 10/12/2026 (tuile d'essai : HTTP 200).
 
 ## Météo-France : radar de précipitations (mis de côté le 10/12/2026, non utilisé par l'application)
 

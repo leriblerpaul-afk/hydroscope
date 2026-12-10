@@ -29,6 +29,9 @@ class VigicruesLiveTest {
         val v = api.vigilance()
         notice("InfoVigiCru : ${v.size} tronçons, niveaux=${v.groupingBy { it.level }.eachCount()}, exemple maj=${v.firstOrNull()?.updatedAt}")
         assertTrue(v.size > 100)
+        val shapes = api.vigilanceShapes()
+        notice("Tracés : ${shapes.size} tronçons, ${shapes.sumOf { it.lines.sumOf { l -> l.size / 2 } }} points, emprise ${shapes.minOf { it.west }}..${shapes.maxOf { it.east }} / ${shapes.minOf { it.south }}..${shapes.maxOf { it.north }}")
+        assertTrue(shapes.size > 100)
     }
 
     @Test fun sectionsAndStation() = runBlocking {

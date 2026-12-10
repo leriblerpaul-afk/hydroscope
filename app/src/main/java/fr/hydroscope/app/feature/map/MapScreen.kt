@@ -98,6 +98,11 @@ data class MapUiState(
     val tempLoading: Boolean = false,
     val tempProgress: String? = null,
     val tempError: String? = null,
+    /** Tronçons Vigicrues avec tracé et vigilance officielle (chargés à la première demande). */
+    val vigilance: List<fr.hydroscope.data.vigicrues.VigilanceShape> = emptyList(),
+    val vigilanceAt: java.time.Instant? = null,
+    val vigilanceLoading: Boolean = false,
+    val vigilanceError: String? = null,
 )
 
 /** Données affichées sur la carte. */
@@ -126,6 +131,29 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                     loading = false,
                     error = if (pins.isEmpty()) "Référentiel des stations indisponible (connexion ?). Réessayez plus tard." else null,
                 )
+            }
+        }
+    }
+
+    /** Vigilance crues : rechargée si elle date de plus de 10 minutes. */
+    fun loadVigilance() {
+        val st = _state.value
+        val fresh = st.vigilanceAt?.let { java.time.Duration.between(it, java.time.Instant.now()).toMinutes() < 10 } == true
+        if (st.vigilanceLoading || (fresh && st.vigilance.isNotEmpty())) return
+        _state.update { it.copy(vigilanceLoading = true, vigilanceError = null) }
+        viewModelScope.launch {
+            val r = runCatching { c.vigicrues.vigilanceShapes() }
+            _state.update {
+                val list = r.getOrNull()
+                if (list.isNullOrEmpty()) {
+                    it.copy(
+                        vigilanceLoading = false,
+                        vigilanceError = "Vigilance Vigicrues indisponible pour le moment" +
+                            (r.exceptionOrNull()?.let { e -> " (${e.shortCause()})" } ?: "") + ". Réessayez plus tard.",
+                    )
+                } else {
+                    it.copy(vigilance = list, vigilanceAt = java.time.Instant.now(), vigilanceLoading = false)
+                }
             }
         }
     }
@@ -269,6 +297,11 @@ fun MapScreen(
         }
     }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showVigilance by rememberSaveable { mutableStateOf(false) }
+    var showRivers by rememberSaveable { mutableStateOf(false) }
+    var sectionCode by rememberSaveable { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(showVigilance) { if (showVigilance) vm.loadVigilance() }
+    val selectedSection = if (showVigilance) ui.vigilance.firstOrNull { it.sectionCode == sectionCode } else null
     val selected = if (data == MapData.RIVIERES) ui.pins.firstOrNull { it.id.toString() == selectedId } else null
     val selectedPiezo = if (data == MapData.NAPPES) ui.piezos.firstOrNull { it.bssId == selectedId } else null
     val selectedOnde = if (data == MapData.ASSECS) ui.onde.firstOrNull { it.code == selectedId } else null
@@ -309,7 +342,8 @@ fun MapScreen(
             state = mapState,
             base = layer,
             modifier = Modifier.fillMaxSize(),
-            attribution = when (data) {
+            tileOverlay = if (showRivers) HYDROGRAPHY else null,
+            attribution = (if (showVigilance) "Vigilance : Vigicrues · " else "") + when (data) {
                 MapData.NAPPES -> "© IGN – Plan IGN · Piézomètres : ADES / Hub'Eau"
                 MapData.ASSECS -> "© IGN – Plan IGN · Observations : OFB ONDE / Hub'Eau"
                 MapData.TEMPERATURE -> "© IGN – Plan IGN · Température : Hub'Eau"
@@ -324,8 +358,11 @@ fun MapScreen(
                 val tol = with(density) { 26.dp.toPx() }
                 if (hit == null || dist2 > tol * tol) {
                     selectedId = null
+                    // Pas de station touchée : tronçon de vigilance le plus proche, s'il est affiché.
+                    sectionCode = if (showVigilance) nearestSection(ui.vigilance, p, tap, with(density) { 14.dp.toPx() })?.sectionCode else null
                 } else if (hit.pins.size == 1) {
                     selectedId = hit.pins.first().key
+                    sectionCode = null
                 } else {
                     // Zoom sur le groupe touché.
                     val (cLon, cLat) = p.toLonLat(Offset(hit.x, hit.y))
@@ -335,6 +372,7 @@ fun MapScreen(
                 }
             },
             overlay = { p ->
+                if (showVigilance) drawVigilance(ui.vigilance, p, sectionCode, density)
                 val cl = clusters(points, p, cellPx, mapState.zoom)
                 for (c in cl) {
                     val o = Offset(c.x, c.y)
@@ -422,6 +460,25 @@ fun MapScreen(
                     )
                 }
                 Spacer(Modifier.width(6.dp))
+                FilterChip(
+                    selected = showVigilance,
+                    onClick = { showVigilance = !showVigilance; sectionCode = null },
+                    label = { Text("Vigilance crues") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
+                )
+                FilterChip(
+                    selected = showRivers,
+                    onClick = { showRivers = !showRivers },
+                    label = { Text("Cours d'eau") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
+                )
+                Spacer(Modifier.width(6.dp))
                 BaseLayer.entries.forEach { b ->
                     FilterChip(
                         selected = b == layer,
@@ -431,7 +488,17 @@ fun MapScreen(
                     )
                 }
             }
-            if (layerLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
+            if (layerLoading || (showVigilance && ui.vigilanceLoading)) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
+            if (showVigilance && ui.vigilance.isNotEmpty()) {
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), modifier = Modifier.padding(top = 6.dp)) {
+                    VigilanceLegend(ui.vigilance, ui.vigilanceAt)
+                }
+            }
+            if (showVigilance) ui.vigilanceError?.let {
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(top = 6.dp)) {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(8.dp))
+                }
+            }
             if (data == MapData.ASSECS && ui.onde.isNotEmpty()) {
                 Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), modifier = Modifier.padding(top = 6.dp)) {
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
@@ -467,6 +534,28 @@ fun MapScreen(
             }
         }
 
+        if (selectedSection != null && selectedId == null) {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            SelectionCard(
+                title = "Tronçon : ${selectedSection.sectionLabel.ifBlank { selectedSection.sectionCode }}",
+                lines = listOf(
+                    "Vigilance ${selectedSection.level.label.lowercase()} : ${selectedSection.level.meaning}",
+                    "Vigilance officielle Vigicrues · récupérée ${ui.vigilanceAt?.let { FrenchDates.relative(it, java.time.Instant.now(), fr.hydroscope.core.common.Zones.PARIS) } ?: ""}",
+                ),
+                dot = fr.hydroscope.core.designsystem.VigilanceColors.of(selectedSection.level).background,
+                button = "Voir sur Vigicrues",
+                onClose = { sectionCode = null },
+                onOpen = {
+                    runCatching {
+                        ctx.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.vigicrues.gouv.fr/"))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
         if (selectedOnde != null) {
             SelectionCard(
                 title = selectedOnde.libelle ?: selectedOnde.code.trim(),

@@ -101,6 +101,16 @@ class AppStartTest {
         repeat(3) { rule.onAllNodesWithContentDescription("Zoomer").onFirst().performClick() }
         repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
         shot("05_carte_zoom")
+        // Vigilance crues officielle et cours d'eau IGN par-dessus.
+        clickText("Vigilance crues")
+        clickText("Cours d'eau")
+        val vig = tryWaitAny("par tronçon", "Vigilance Vigicrues indisponible", timeoutMs = 120_000)
+        println("[carte] vigilance chargée : $vig")
+        repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
+        shot("05b_carte_vigilance")
+        rule.onAllNodesWithContentDescription("Toute la France").onFirst().performClick()
+        repeat(8) { Thread.sleep(1_000); rule.waitForIdle() }
+        shot("05c_carte_vigilance_france")
     }
 
     /** Parcours complet : recherche par code, fiche grand public, puis fiche expert à onglets. */

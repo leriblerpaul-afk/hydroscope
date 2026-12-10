@@ -48,7 +48,7 @@ class AppContainer(context: Context) {
     val database: HydroScopeDatabase by lazy { HydroScopeDatabase.build(appContext) }
 
     private val hubEau = HubEauHydrometryApi(hubEauHttp)
-    private val vigicrues = VigicruesApi(vigicruesHttp)
+    val vigicrues = VigicruesApi(vigicruesHttp)
 
     val stations by lazy { StationRepository(database, hubEau) }
     val observations by lazy { ObservationRepository(database, hubEau) }

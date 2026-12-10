@@ -80,4 +80,25 @@ class VigicruesParsersTest {
         assertEquals("U260404001" to "Ornans", st.single())
         assertFalse(VigicruesParsers.sectionStations(j("{}")).isNotEmpty())
     }
+
+    @Test fun vigilanceShapesFromMultiLineString() {
+        // Extrait fictif au format constaté (MultiLineString WGS84) ; réservé au test.
+        val root = Json.parseToJsonElement("""
+            {"type":"FeatureCollection","features":[
+              {"type":"Feature","properties":{"CdEntCru":"RS41","lbentcru":"Loue","NivInfViCr":2},
+               "geometry":{"type":"MultiLineString","coordinates":[[[6.0,47.0],[6.1,47.1],[6.2,47.05]],[[6.3,47.2],[6.4,47.3]]]}},
+              {"type":"Feature","properties":{"CdEntCru":"X1","lbentcru":"Sans niveau","NivInfViCr":9},
+               "geometry":{"type":"LineString","coordinates":[[1.0,45.0],[1.1,45.1]]}},
+              {"type":"Feature","properties":{"CdEntCru":"L93","lbentcru":"Projeté","NivInfViCr":1},
+               "geometry":{"type":"LineString","coordinates":[[930000.0,6700000.0],[931000.0,6701000.0]]}}
+            ]}
+        """.trimIndent())
+        val s = VigicruesParsers.vigilanceShapes(root)
+        assertEquals(listOf("RS41"), s.map { it.sectionCode })
+        assertEquals(VigilanceLevel.YELLOW, s[0].level)
+        assertEquals(2, s[0].lines.size)
+        assertEquals(6, s[0].lines[0].size)
+        assertEquals(6.0, s[0].west, 0.0); assertEquals(6.4, s[0].east, 0.0)
+        assertEquals(47.0, s[0].south, 0.0); assertEquals(47.3, s[0].north, 0.0)
+    }
 }

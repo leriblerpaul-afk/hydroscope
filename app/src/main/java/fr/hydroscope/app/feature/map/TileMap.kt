@@ -77,11 +77,23 @@ object WebMercator {
     }
 }
 
+/** Couche WMTS de la Géoplateforme IGN (identifiant, format, style, jeu de matrices, zooms servis). */
+data class WmtsLayer(val id: String, val format: String, val style: String, val matrixSet: String, val minZoom: Int, val maxZoom: Int)
+
 enum class BaseLayer(val label: String, val layer: String, val format: String, val maxZoom: Int) {
     GRIS("Plan gris", "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png", 18),
     PLAN("Plan IGN", "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png", 18),
     PHOTO("Photo", "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", 18),
+    ;
+
+    val wmts: WmtsLayer get() = WmtsLayer(layer, format, "normal", "PM", 0, maxZoom)
 }
+
+/**
+ * Cours d'eau de l'IGN (couche « Hydrographie », fond transparent). Constaté en CI le 10/12/2026 :
+ * image/png, style « normal », jeu de matrices PM_6_18 (zooms 6 à 18).
+ */
+val HYDROGRAPHY = WmtsLayer("HYDROGRAPHY.HYDROGRAPHY", "image/png", "normal", "PM_6_18", 6, 18)
 
 /** État de la carte : centre et niveau de zoom (décimal). */
 @Stable
@@ -142,7 +154,7 @@ class Projector(val lon: Double, val lat: Double, val zoom: Double, val size: In
  * Etalab 2.0) : cache disque HTTP + cache mémoire, au plus 6 téléchargements simultanés.
  */
 object IgnTiles {
-    private val cache = LruCache<String, ImageBitmap>(96)
+    private val cache = LruCache<String, ImageBitmap>(160)
     @Volatile var loaded = 0
         private set
     @Volatile var failed = 0
@@ -158,14 +170,14 @@ object IgnTiles {
         client = base.newBuilder().cache(Cache(File(cacheDir, "tiles"), 80L * 1024 * 1024)).build()
     }
 
-    fun url(layer: BaseLayer, z: Int, x: Int, y: Int) =
-        "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer.layer}&STYLE=normal" +
-            "&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=${layer.format}"
+    fun url(layer: WmtsLayer, z: Int, x: Int, y: Int) =
+        "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer.id}&STYLE=${layer.style}" +
+            "&TILEMATRIXSET=${layer.matrixSet}&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=${layer.format}"
 
     fun get(key: String): ImageBitmap? = cache.get(key)
 
-    fun request(scope: CoroutineScope, layer: BaseLayer, z: Int, x: Int, y: Int, onLoaded: () -> Unit) {
-        val key = "${layer.layer}/$z/$x/$y"
+    fun request(scope: CoroutineScope, layer: WmtsLayer, z: Int, x: Int, y: Int, onLoaded: () -> Unit) {
+        val key = "${layer.id}/$z/$x/$y"
         val c = client ?: return
         if (cache.get(key) != null || !pending.add(key)) return
         scope.launch {
@@ -199,9 +211,9 @@ object IgnTiles {
 }
 
 /** Tuiles (z, x, y) nécessaires pour couvrir l'écran. */
-fun visibleTiles(lon: Double, lat: Double, zoom: Double, size: IntSize, maxZoom: Int): List<Triple<Int, Int, Int>> {
+fun visibleTiles(lon: Double, lat: Double, zoom: Double, size: IntSize, maxZoom: Int, minZoom: Int = 0): List<Triple<Int, Int, Int>> {
     if (size.width == 0 || size.height == 0) return emptyList()
-    val z = floor(zoom).toInt().coerceIn(0, maxZoom)
+    val z = floor(zoom).toInt().coerceIn(minZoom, maxZoom)
     val scale = 2.0.pow(zoom - z)
     val tileSize = 256.0 * scale
     val left = WebMercator.worldX(lon, z.toDouble()) * scale - size.width / 2
@@ -229,6 +241,8 @@ fun TileMap(
     onTap: (Double, Double) -> Unit = { _, _ -> },
     onLongPress: ((Double, Double) -> Unit)? = null,
     overlay: DrawScope.(Projector) -> Unit = {},
+    /** Couche de tuiles transparente dessinée sur le fond, sous [overlay] (ex. cours d'eau). */
+    tileOverlay: WmtsLayer? = null,
     attribution: String = "© IGN",
     content: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -244,7 +258,7 @@ fun TileMap(
         androidx.compose.runtime.derivedStateOf { visibleTiles(state.lon, state.lat, state.zoom, state.size, base.maxZoom) }
     }
     LaunchedEffect(needed, base) {
-        needed.forEach { (z, x, y) -> IgnTiles.request(scope, base, z, x, y) { tick++ } }
+        needed.forEach { (z, x, y) -> IgnTiles.request(scope, base.wmts, z, x, y) { tick++ } }
     }
     Box(
         modifier
@@ -280,32 +294,8 @@ fun TileMap(
                 },
         ) {
             @Suppress("UNUSED_EXPRESSION") tick
-            val z = floor(state.zoom).toInt().coerceIn(0, base.maxZoom)
-            val scale = 2.0.pow(state.zoom - z)
-            val tileSize = 256.0 * scale
-            val cx = WebMercator.worldX(state.lon, z.toDouble()) * scale
-            val cy = WebMercator.worldY(state.lat, z.toDouble()) * scale
-            val left = cx - size.width / 2; val top = cy - size.height / 2
-            val x0 = floor(left / tileSize).toInt(); val y0 = floor(top / tileSize).toInt()
-            val x1 = floor((left + size.width) / tileSize).toInt(); val y1 = floor((top + size.height) / tileSize).toInt()
-            val n = 1 shl z
-            for (ty in y0..y1) for (tx in x0..x1) {
-                if (ty !in 0 until n) continue
-                val wx = ((tx % n) + n) % n
-                val key = "${base.layer}/$z/$wx/$ty"
-                val img = IgnTiles.get(key)
-                val dx = (tx * tileSize - left).toFloat(); val dy = (ty * tileSize - top).toFloat()
-                val sz = (tileSize + 0.75).toInt()
-                if (img != null) {
-                    drawImage(
-                        img, dstOffset = IntOffset(dx.toInt(), dy.toInt()), dstSize = IntSize(sz, sz),
-                        colorFilter = if (base == BaseLayer.GRIS) GREY else null,
-                        alpha = if (base == BaseLayer.GRIS) 0.85f else 1f,
-                    )
-                } else {
-                    IgnTiles.request(scope, base, z, wx, ty) { tick++ }
-                }
-            }
+            drawTiles(state, base.wmts, scope, { tick++ }, if (base == BaseLayer.GRIS) GREY else null, if (base == BaseLayer.GRIS) 0.85f else 1f)
+            tileOverlay?.let { drawTiles(state, it, scope, { tick++ }, null, 0.9f) }
             overlay(state.projector())
         }
         Text(
@@ -315,5 +305,37 @@ fun TileMap(
             modifier = Modifier.align(Alignment.BottomEnd).background(Color.White.copy(alpha = 0.75f)).padding(horizontal = 4.dp, vertical = 1.dp),
         )
         content()
+    }
+}
+
+/** Dessine les tuiles d'une couche WMTS (demande celles qui manquent). */
+private fun DrawScope.drawTiles(
+    state: MapState,
+    layer: WmtsLayer,
+    scope: CoroutineScope,
+    onLoaded: () -> Unit,
+    colorFilter: ColorFilter?,
+    alpha: Float,
+) {
+    val z = floor(state.zoom).toInt().coerceIn(layer.minZoom, layer.maxZoom)
+    val scale = 2.0.pow(state.zoom - z)
+    val tileSize = 256.0 * scale
+    val cx = WebMercator.worldX(state.lon, z.toDouble()) * scale
+    val cy = WebMercator.worldY(state.lat, z.toDouble()) * scale
+    val left = cx - size.width / 2; val top = cy - size.height / 2
+    val x0 = floor(left / tileSize).toInt(); val y0 = floor(top / tileSize).toInt()
+    val x1 = floor((left + size.width) / tileSize).toInt(); val y1 = floor((top + size.height) / tileSize).toInt()
+    val n = 1 shl z
+    for (ty in y0..y1) for (tx in x0..x1) {
+        if (ty !in 0 until n) continue
+        val wx = ((tx % n) + n) % n
+        val img = IgnTiles.get("${layer.id}/$z/$wx/$ty")
+        val dx = (tx * tileSize - left).toFloat(); val dy = (ty * tileSize - top).toFloat()
+        val sz = (tileSize + 0.75).toInt()
+        if (img != null) {
+            drawImage(img, dstOffset = IntOffset(dx.toInt(), dy.toInt()), dstSize = IntSize(sz, sz), colorFilter = colorFilter, alpha = alpha)
+        } else {
+            IgnTiles.request(scope, layer, z, wx, ty, onLoaded)
+        }
     }
 }
