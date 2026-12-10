@@ -13,6 +13,7 @@ class HydroScopeApplication : Application(), RepositoryProvider {
 
     override fun onCreate() {
         super.onCreate()
+        CrashRecorder.install(this)
         container = AppContainer(this)
         ReferentialSyncWorker.schedule(this)
     }

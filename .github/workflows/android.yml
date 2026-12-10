@@ -42,6 +42,8 @@ jobs:
       - name: Tests unitaires (tous les modules)
         run: |
           set -o pipefail
+          # Captures d'écran du test de démarrage (Robolectric), publiées avec l'APK de test.
+          export SCREENSHOTS="$RUNNER_TEMP/captures"
           # Maven Central renvoie parfois 429 (trop de requêtes) : on réessaie.
           for i in 1 2 3; do
             ./gradlew --stacktrace --continue \
@@ -72,8 +74,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk HydroScope-test.apk
+          shopt -s nullglob
+          SHOTS=("$RUNNER_TEMP"/captures/*.png)
           gh release delete test --cleanup-tag -y >/dev/null 2>&1 || true
-          gh release create test HydroScope-test.apk --prerelease --latest=false \
+          gh release create test HydroScope-test.apk "${SHOTS[@]}" --prerelease --latest=false \
             --target "$GITHUB_SHA" --title "APK de test HydroScope $(tr -d '[:space:]' < VERSION)" \
             --notes "APK de test (debug, s'installe à côté de la future version Play Store). Construit depuis ${GITHUB_SHA::7}. Non destiné à la publication."
 

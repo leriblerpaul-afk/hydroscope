@@ -12,6 +12,18 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val report = CrashRecorder.pending(this)
+        if (report != null) {
+            showCrashReport(report) {
+                CrashRecorder.clear(this)
+                showApp()
+            }
+        } else {
+            showApp()
+        }
+    }
+
+    private fun showApp() {
         val container = (application as HydroScopeApplication).container
         setContent { HydroScopeRoot(container) }
     }
