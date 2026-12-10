@@ -15,6 +15,8 @@ import fr.hydroscope.core.network.HttpClients
 import fr.hydroscope.core.network.HttpConfig
 import fr.hydroscope.core.network.JsonHttp
 import fr.hydroscope.data.hubeau.HubEauHydrometryApi
+import fr.hydroscope.data.hubeau.HubEauPiezoApi
+import fr.hydroscope.app.piezo.PiezoRepository
 import fr.hydroscope.data.vigicrues.VigicruesApi
 import okhttp3.Cache
 import java.io.File
@@ -32,6 +34,7 @@ class AppContainer(context: Context) {
     // Concurrence limitée par fournisseur : jamais de rafale de requêtes vers un service public.
     private val hubEauHttp = JsonHttp(httpClient, maxConcurrentRequests = 3)
     private val vigicruesHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
+    private val piezoHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
 
     val database: HydroScopeDatabase by lazy { HydroScopeDatabase.build(appContext) }
 
@@ -45,5 +48,6 @@ class AppContainer(context: Context) {
     val stats by lazy { StatsRepository(observations) }
     val favorites by lazy { FavoritesRepository(database) }
     val preferences by lazy { PreferencesRepository(appContext) }
+    val piezo by lazy { PiezoRepository(appContext, HubEauPiezoApi(piezoHttp)) }
     val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
 }

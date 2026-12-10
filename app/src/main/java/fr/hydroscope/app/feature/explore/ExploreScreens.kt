@@ -111,7 +111,7 @@ private val modules = listOf(
     Module("Carte nationale des stations", "Toutes les stations géolocalisées sur fond IGN, regroupées selon le zoom.", ModuleStatus.AVAILABLE),
     Module("Vigilance et cours d'eau sur la carte", "Tronçons de vigilance Vigicrues et réseau hydrographique affichés sur la carte.", ModuleStatus.PLANNED),
     Module("Radar de pluie", "Lames d'eau radar, sous réserve d'un accès conforme aux conditions de Météo-France.", ModuleStatus.PLANNED),
-    Module("Nappes phréatiques", "Niveaux des piézomètres (Hub'Eau Piézométrie).", ModuleStatus.PLANNED),
+    Module("Nappes phréatiques", "Piézomètres de toute la France sur la carte et en recherche : niveau actuel, situation par rapport aux années passées, chronique, statistiques (Hub'Eau Piézométrie).", ModuleStatus.AVAILABLE),
     Module("Sécheresse", "Restrictions d'usage de l'eau en vigueur.", ModuleStatus.PLANNED),
     Module("Qualité et température de l'eau", "Températures et analyses publiées par les réseaux officiels.", ModuleStatus.PLANNED),
     Module("Alertes personnelles", "Seuils de débit ou de hauteur choisis sur n'importe quelle station, en crue ou en étiage, vérifiés sur le téléphone.", ModuleStatus.AVAILABLE),

@@ -1,6 +1,8 @@
 package fr.hydroscope.app.feature.map
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.piezo.Piezometer
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.data.StationPin
@@ -67,7 +70,18 @@ data class MapUiState(
     val pins: List<StationPin> = emptyList(),
     val loading: Boolean = true,
     val error: String? = null,
+    /** Piézomètres actifs géolocalisés (chargés à la première demande de la couche « Nappes »). */
+    val piezos: List<Piezometer> = emptyList(),
+    val piezoLoading: Boolean = false,
+    val piezoError: String? = null,
+    val piezoProgress: String? = null,
 )
+
+/** Données affichées sur la carte. */
+enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes") }
+
+/** Point générique de la carte : station hydrométrique ou piézomètre. */
+internal data class MapPoint(val key: String, val lon: Double, val lat: Double, val active: Boolean?)
 
 class MapViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(MapUiState())
@@ -90,25 +104,46 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
             }
         }
     }
+
+    fun loadPiezos() {
+        val st = _state.value
+        if (st.piezoLoading || st.piezos.isNotEmpty()) return
+        _state.update { it.copy(piezoLoading = true, piezoError = null) }
+        viewModelScope.launch {
+            val today = java.time.LocalDate.now()
+            val res = c.piezo.referential { n, total ->
+                _state.update { it.copy(piezoProgress = "Téléchargement des piézomètres : $n" + (total?.let { t -> " / $t" } ?: "")) }
+            }
+            val list = res.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null && it.isActive(today) }
+            _state.update {
+                it.copy(
+                    piezos = list,
+                    piezoLoading = false,
+                    piezoProgress = null,
+                    piezoError = if (list.isEmpty()) "Piézomètres indisponibles pour le moment (Hub'Eau). Réessayez plus tard." else null,
+                )
+            }
+        }
+    }
 }
 
 /** Regroupement à l'écran : une cellule de grille → un cercle avec le nombre de stations. */
-internal data class Cluster(val x: Float, val y: Float, val pins: List<StationPin>)
+internal data class Cluster(val x: Float, val y: Float, val pins: List<MapPoint>)
 
 /** Au-delà de ce zoom, chaque station est dessinée individuellement. */
 private const val CLUSTER_UNTIL_ZOOM = 10.5
 
-internal fun clusters(pins: List<StationPin>, p: Projector, cellPx: Float, zoom: Double): List<Cluster> {
+internal fun clusters(pins: List<MapPoint>, p: Projector, cellPx: Float, zoom: Double): List<Cluster> {
     val w = p.size.width
     val h = p.size.height
     val margin = cellPx
-    val visible = ArrayList<Pair<Offset, StationPin>>()
+    val visible = ArrayList<Pair<Offset, MapPoint>>()
     for (pin in pins) {
-        val o = p.toScreen(pin.longitude, pin.latitude)
+        val o = p.toScreen(pin.lon, pin.lat)
         if (o.x >= -margin && o.x <= w + margin && o.y >= -margin && o.y <= h + margin) visible += o to pin
     }
     if (zoom >= CLUSTER_UNTIL_ZOOM) return visible.map { (o, pin) -> Cluster(o.x, o.y, listOf(pin)) }
-    val cells = HashMap<Long, MutableList<Pair<Offset, StationPin>>>()
+    val cells = HashMap<Long, MutableList<Pair<Offset, MapPoint>>>()
     for (e in visible) {
         val cx = kotlin.math.floor(e.first.x / cellPx).toLong()
         val cy = kotlin.math.floor(e.first.y / cellPx).toLong()
@@ -119,11 +154,14 @@ internal fun clusters(pins: List<StationPin>, p: Projector, cellPx: Float, zoom:
     }
 }
 
+/** Couleur des piézomètres (eau souterraine), distincte des stations de rivière. */
+private val NAPPE_COLOR = Color(0xFF6D4C41)
+
 /** Emprise de la France métropolitaine (ouest, sud, est, nord). */
 private val FRANCE = doubleArrayOf(-5.2, 41.3, 9.6, 51.1)
 
 @Composable
-fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
+fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, onSearch: (nappes: Boolean) -> Unit) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     remember { IgnTiles.init(container.httpClient, context.cacheDir) }
@@ -132,8 +170,19 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
     val mapState = remember { MapState(2.4, 46.6, 5.5).also { it.requestFit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) } }
     var layerName by rememberSaveable { mutableStateOf(BaseLayer.GRIS.name) }
     val layer = BaseLayer.valueOf(layerName)
+    var dataName by rememberSaveable { mutableStateOf(MapData.RIVIERES.name) }
+    val data = MapData.valueOf(dataName)
+    androidx.compose.runtime.LaunchedEffect(data) { if (data == MapData.NAPPES) vm.loadPiezos() }
+    val points = remember(ui.pins, ui.piezos, data) {
+        when (data) {
+            MapData.RIVIERES -> ui.pins.map { MapPoint(it.id.toString(), it.longitude, it.latitude, it.active) }
+            MapData.NAPPES -> ui.piezos.map { MapPoint(it.bssId, it.longitude!!, it.latitude!!, true) }
+        }
+    }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = ui.pins.firstOrNull { it.id.toString() == selectedId }
+    val selected = if (data == MapData.RIVIERES) ui.pins.firstOrNull { it.id.toString() == selectedId } else null
+    val selectedPiezo = if (data == MapData.NAPPES) ui.piezos.firstOrNull { it.bssId == selectedId } else null
+    val accent = if (data == MapData.NAPPES) NAPPE_COLOR else Palette.Canard
     val density = LocalDensity.current
     val cellPx = with(density) { 54.dp.toPx() }
     val measurer = rememberTextMeasurer()
@@ -147,18 +196,18 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
             state = mapState,
             base = layer,
             modifier = Modifier.fillMaxSize(),
-            attribution = "© IGN – Plan IGN · Stations : Hub'Eau",
+            attribution = if (data == MapData.NAPPES) "© IGN – Plan IGN · Piézomètres : ADES / Hub'Eau" else "© IGN – Plan IGN · Stations : Hub'Eau",
             onTap = { lon, lat ->
                 val p = mapState.projector()
                 val tap = p.toScreen(lon, lat)
-                val cl = clusters(ui.pins, p, cellPx, mapState.zoom)
+                val cl = clusters(points, p, cellPx, mapState.zoom)
                 val hit = cl.minByOrNull { (it.x - tap.x).pow(2) + (it.y - tap.y).pow(2) }
                 val dist2 = hit?.let { (it.x - tap.x).pow(2) + (it.y - tap.y).pow(2) } ?: Float.MAX_VALUE
                 val tol = with(density) { 26.dp.toPx() }
                 if (hit == null || dist2 > tol * tol) {
                     selectedId = null
                 } else if (hit.pins.size == 1) {
-                    selectedId = hit.pins.first().id.toString()
+                    selectedId = hit.pins.first().key
                 } else {
                     // Zoom sur le groupe touché.
                     val (cLon, cLat) = p.toLonLat(Offset(hit.x, hit.y))
@@ -168,16 +217,16 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                 }
             },
             overlay = { p ->
-                val cl = clusters(ui.pins, p, cellPx, mapState.zoom)
+                val cl = clusters(points, p, cellPx, mapState.zoom)
                 for (c in cl) {
                     val o = Offset(c.x, c.y)
                     if (c.pins.size == 1) {
                         val pin = c.pins.first()
-                        val isSel = pin.id.toString() == selectedId
+                        val isSel = pin.key == selectedId
                         val fill = when {
                             isSel -> selectedColor
                             pin.active == false -> Color(0xFF8A9198)
-                            else -> Palette.Canard
+                            else -> accent
                         }
                         val r = if (isSel) pinRadius * 1.6f else pinRadius
                         drawCircle(Color.White, r + stroke, o)
@@ -185,8 +234,8 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                     } else {
                         val n = c.pins.size
                         val r = with(density) { (9.dp + (ln(n.toDouble()) * 1.6).dp).toPx() }
-                        drawCircle(Palette.Canard.copy(alpha = 0.25f), r + stroke * 3, o)
-                        drawCircle(Palette.Marine, r, o)
+                        drawCircle(accent.copy(alpha = 0.25f), r + stroke * 3, o)
+                        drawCircle(if (data == MapData.NAPPES) NAPPE_COLOR else Palette.Marine, r, o)
                         drawCircle(Color.White, r, o, style = Stroke(stroke))
                         val t = measurer.measure(if (n >= 1000) "${n / 1000},${(n % 1000) / 100} k" else "$n", countStyle)
                         drawText(t, topLeft = Offset(o.x - t.size.width / 2f, o.y - t.size.height / 2f))
@@ -198,7 +247,7 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
         // Barre du haut : recherche + fonds de carte.
         Column(Modifier.statusBarsPadding().padding(12.dp).fillMaxWidth()) {
             Surface(
-                onClick = onSearch,
+                onClick = { onSearch(data == MapData.NAPPES) },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 3.dp,
@@ -208,13 +257,33 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                     Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (ui.loading) "Chargement des stations…" else "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations",
+                        when {
+                            data == MapData.NAPPES && ui.piezoLoading -> ui.piezoProgress ?: "Chargement des piézomètres…"
+                            data == MapData.NAPPES -> "${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} piézomètres actifs · rechercher"
+                            ui.loading -> "Chargement des stations…"
+                            else -> "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations"
+                        },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                MapData.entries.forEach { d ->
+                    FilterChip(
+                        selected = d == data,
+                        onClick = { dataName = d.name; selectedId = null },
+                        label = { Text(d.label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
                 BaseLayer.entries.forEach { b ->
                     FilterChip(
                         selected = b == layer,
@@ -224,8 +293,8 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                     )
                 }
             }
-            if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
-            ui.error?.let {
+            if (ui.loading || (data == MapData.NAPPES && ui.piezoLoading)) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
+            (if (data == MapData.NAPPES) ui.piezoError else ui.error)?.let {
                 Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(top = 6.dp)) {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(8.dp))
                 }
@@ -245,6 +314,41 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
             }
             SmallFloatingActionButton(onClick = { mapState.fit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) }) {
                 Icon(Icons.Outlined.ZoomOutMap, contentDescription = "Toute la France")
+            }
+        }
+
+        // Piézomètre sélectionné.
+        if (selectedPiezo != null) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 6.dp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Nappe · ${selectedPiezo.name}" + (selectedPiezo.departement?.let { " ($it)" } ?: ""),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            selectedPiezo.nappeShort?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                            Text(
+                                listOfNotNull(selectedPiezo.codeBss, selectedPiezo.lastDate?.let { "dernière mesure $it" }).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { selectedId = null }) { Icon(Icons.Outlined.Close, contentDescription = "Fermer") }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = { onOpenPiezo(selectedPiezo.bssId) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Ouvrir la fiche du piézomètre")
+                    }
+                }
             }
         }
 

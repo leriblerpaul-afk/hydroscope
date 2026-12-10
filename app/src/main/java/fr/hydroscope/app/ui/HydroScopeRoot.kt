@@ -40,6 +40,7 @@ import fr.hydroscope.app.feature.explore.SettingsScreen
 import fr.hydroscope.app.feature.explore.SourcesScreen
 import fr.hydroscope.app.feature.home.HomeScreen
 import fr.hydroscope.app.feature.map.MapScreen
+import fr.hydroscope.app.feature.nappes.PiezoScreen
 import fr.hydroscope.app.feature.search.SearchScreen
 import fr.hydroscope.app.feature.station.StationScreen
 import fr.hydroscope.core.data.UserPreferences
@@ -122,11 +123,25 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
             composable<HomeRoute> {
                 HomeScreen(
                     onOpenStation = { nav.navigate(StationRoute(it)) },
-                    onSearch = { nav.navigate(SearchRoute) },
+                    onOpenPiezo = { nav.navigate(PiezoRoute(it)) },
+                    onSearch = { nav.navigate(SearchRoute()) },
                 )
             }
-            composable<SearchRoute> {
-                SearchScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onBack = { nav.popBackStack() })
+            composable<SearchRoute> { entry ->
+                SearchScreen(
+                    onOpenStation = { nav.navigate(StationRoute(it)) },
+                    onOpenPiezo = { nav.navigate(PiezoRoute(it)) },
+                    onBack = { nav.popBackStack() },
+                    startWithNappes = entry.toRoute<SearchRoute>().nappes,
+                )
+            }
+            composable<PiezoRoute> { entry ->
+                PiezoScreen(
+                    bssId = entry.toRoute<PiezoRoute>().bssId,
+                    readingMode = readingMode,
+                    onToggleReadingMode = onToggleReadingMode,
+                    onBack = { nav.popBackStack() },
+                )
             }
             composable<StationRoute> { entry ->
                 StationScreen(
@@ -137,7 +152,11 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                 )
             }
             composable<MapRoute> {
-                MapScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute) })
+                MapScreen(
+                    onOpenStation = { nav.navigate(StationRoute(it)) },
+                    onOpenPiezo = { nav.navigate(PiezoRoute(it)) },
+                    onSearch = { nappes -> nav.navigate(SearchRoute(nappes)) },
+                )
             }
             composable<RadarRoute> {
                 ComingSoonScreen(
@@ -146,7 +165,7 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                 )
             }
             composable<AlertsRoute> {
-                AlertsScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute) })
+                AlertsScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute()) })
             }
             composable<ExploreRoute> {
                 ExploreScreen(
@@ -155,7 +174,7 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                     onOpenSettings = { nav.navigate(SettingsRoute) },
                     onOpenSources = { nav.navigate(SourcesRoute) },
                     onOpenAbout = { nav.navigate(AboutRoute) },
-                    onSearch = { nav.navigate(SearchRoute) },
+                    onSearch = { nav.navigate(SearchRoute()) },
                 )
             }
             composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }

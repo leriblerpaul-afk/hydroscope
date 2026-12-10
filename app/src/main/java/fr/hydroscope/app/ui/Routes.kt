@@ -8,10 +8,14 @@ import kotlinx.serialization.Serializable
 @Serializable object RadarRoute
 @Serializable object AlertsRoute
 @Serializable object ExploreRoute
-@Serializable object SearchRoute
+/** [nappes] : ouvrir directement la recherche de piézomètres. */
+@Serializable data class SearchRoute(val nappes: Boolean = false)
 @Serializable object SettingsRoute
 @Serializable object SourcesRoute
 @Serializable object AboutRoute
 
 /** [stationId] = « fournisseur:code », ex. « hubeau-hydrometrie:U255201001 ». */
 @Serializable data class StationRoute(val stationId: String)
+
+/** Piézomètre (nappe), identifiant ADES `bss_id`, ex. « BSS001KWDK ». */
+@Serializable data class PiezoRoute(val bssId: String)

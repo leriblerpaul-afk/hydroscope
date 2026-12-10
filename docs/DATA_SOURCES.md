@@ -41,6 +41,21 @@ avant publication sur Google Play.
   historiques ; `previsions.json` vide hors épisode de crue.
 - Règle : un niveau de vigilance n'est jamais déduit d'un débit, d'une hauteur ou d'un percentile.
 
+## Hub'Eau Piézométrie (v1) – nappes
+
+- Base `https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/`, sans clé. Données ADES (BRGM et producteurs).
+- `stations` : référentiel national (téléchargé une fois par semaine, découpé par département si le
+  total dépasse 20 000) ; un piézomètre est dit « actif » si sa dernière mesure date de moins de
+  400 jours (seuls ceux-là sont sur la carte, tous sont dans la recherche).
+- `chroniques` (clé `bss_id`, le code BSS contient « / ») : niveaux journaliers, toute la chronique
+  au premier affichage puis les 60 derniers jours.
+- `chroniques_tr` : niveaux temps réel des piézomètres télétransmis (30 derniers jours, en mémoire).
+- `niveau_nappe_eau` / `niveau_eau_ngf` en m NGF ; `profondeur_nappe` en m sous le repère.
+  Une valeur absente reste absente.
+- Classes de situation (très bas → très haut) calculées par HydroScope sur le modèle des bulletins
+  BRGM (quantiles 10/20/40/60/80/90 % par jour de l'année, fenêtre ±7 jours, au moins 5 années) :
+  ce ne sont pas des restrictions d'usage officielles.
+
 ## Fonds de carte IGN (Géoplateforme)
 
 - Service WMTS public `https://data.geopf.fr/wmts`, sans clé ni compte (`TILEMATRIXSET=PM`,

@@ -129,6 +129,14 @@ class AppStartTest {
             scrollTo("Crues et prévisions officielles")
             shot("10_public_crues")
         }.onFailure { println("[parcours] crues : $it") }
+        runCatching {
+            scrollTo("Ajouter une alerte")
+            clickText("Ajouter une alerte")
+            waitAny("Au-dessous (étiage)")
+            scrollTo("Au-dessous (étiage)")
+            shot("10b_public_alerte")
+            clickText("Annuler")
+        }.onFailure { println("[parcours] alertes : $it") }
 
         // Mode expert : onglets à la manière de Débits Doubs-Loue.
         rule.onAllNodesWithContentDescription("Mode grand public actif, passer en mode expert").onFirst().performClick()
@@ -162,5 +170,53 @@ class AppStartTest {
 
         // Retour au mode grand public pour les tests suivants (préférence enregistrée).
         rule.onAllNodesWithContentDescription("Mode expert actif, passer en mode grand public").onFirst().performClick()
+    }
+
+    @Test fun alertsTab() {
+        waitAny("Mes stations")
+        clickText("Alertes")
+        waitAny("Mes alertes")
+        shot("18_alertes")
+    }
+
+    /** Nappes : recherche nationale de piézomètres (Hub'Eau Piézométrie réel), fiche, puis carte. */
+    @Test fun nappes() {
+        waitAny("Mes stations")
+        rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
+        clickText("Nappes")
+        rule.onNode(hasSetTextAction()).performTextInput("Scey-Maisieres")
+        val found = tryWaitAny("BSS", "Aucun piézomètre", "n'a pas pu", timeoutMs = 300_000)
+        shot("19_recherche_nappes")
+        assumeTrue("Référentiel piézométrique indisponible pendant le test", found && hasAny("BSS"))
+        rule.onAllNodesWithText("Scey", substring = true, useUnmergedTree = true).onFirst().performClick()
+        waitAny("Où en est la nappe")
+        runCatching { waitAny("pour la saison", "Historique insuffisant", "Pas d'historique", "indisponible", timeoutMs = 240_000) }
+        Thread.sleep(1_000)
+        shot("20_nappe_situation")
+        runCatching {
+            scrollTo("Années affichées")
+            shot("21_nappe_annees")
+        }.onFailure { println("[nappes] graphique : $it") }
+        rule.onAllNodesWithContentDescription("Mode grand public actif, passer en mode expert").onFirst().performClick()
+        clickText("Statistiques")
+        runCatching {
+            waitAny("Caractéristiques", timeoutMs = 60_000)
+            shot("22_nappe_stats")
+        }.onFailure { println("[nappes] statistiques : $it") }
+        clickText("Chronique")
+        Thread.sleep(1_000)
+        shot("23_nappe_chronique")
+        rule.onAllNodesWithContentDescription("Mode expert actif, passer en mode grand public").onFirst().performClick()
+
+        rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
+        rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
+        clickText("Carte")
+        waitAny("Nappes")
+        clickText("Nappes")
+        runCatching {
+            waitAny("piézomètres actifs", "Piézomètres indisponibles", timeoutMs = 120_000)
+            repeat(8) { Thread.sleep(1_000); rule.waitForIdle() }
+            shot("24_carte_nappes")
+        }.onFailure { println("[nappes] carte : $it") }
     }
 }

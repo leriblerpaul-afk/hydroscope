@@ -11,6 +11,14 @@ Fin de la phase 2 (demande du 10/12/2026 : « passer aux phases suivantes »).
   Onglet « Alertes » : liste, pause, suppression, dernière mesure contrôlée.
 - Partage d'un graphique en image (titre, période, source et date de consultation).
 
+Phase 3, première partie : nappes (fiche reprise de Débits Doubs-Loue).
+
+- Piézomètres de toute la France (Hub'Eau Piézométrie) : couche « Nappes » sur la carte, recherche
+  « Nappes », section « Mes nappes » à l'accueil (étoile sur la fiche).
+- Fiche piézomètre : profondeur sous le sol et niveau NGF, situation par rapport aux années passées
+  (bandes colorées très bas → très haut), années superposées, chronique zoomable, statistiques
+  (records, battement, IPS mensuel sur 24 mois, années les plus basses), infos et lien ADES.
+
 Identité et fiche station de Débits Doubs-Loue (demande du 10/12/2026).
 
 - Couleurs, formes, typographie Raleway et en-têtes ondulés identiques à Débits Doubs-Loue.

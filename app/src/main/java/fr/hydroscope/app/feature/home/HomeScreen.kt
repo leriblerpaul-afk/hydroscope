@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.feature.nappes.MyNappes
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
@@ -186,7 +187,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 @Composable
-fun HomeScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
+fun HomeScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, onSearch: () -> Unit) {
     val container = LocalAppContainer.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -223,9 +224,10 @@ fun HomeScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
         items(state.favorites, key = { it.station.id.toString() }) { f ->
             FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
         }
+        item(key = "nappes") { MyNappes(onOpenPiezo) }
         item {
             Text(
-                "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau et Vigicrues.",
+                "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie) et Vigicrues.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = Spacing.sm),

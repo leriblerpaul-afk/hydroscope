@@ -25,7 +25,7 @@ Reprend les phases du cahier des charges (§42). État au 10/12/2026.
 
 ## Phase 3 — Généralisation environnementale
 
-Nappes (Hub'Eau Piézométrie), température de l'eau, qualité physico-chimique, hydrobiologie,
+Nappes (Hub'Eau Piézométrie) : **fait** (carte, recherche, fiche, statistiques). À suivre : température de l'eau, qualité physico-chimique, hydrobiologie,
 poissons, sécheresse, ONDE, VigiEau. Chaque source = un module `data/…` + un onglet.
 
 ## Phase 4 — Différenciation

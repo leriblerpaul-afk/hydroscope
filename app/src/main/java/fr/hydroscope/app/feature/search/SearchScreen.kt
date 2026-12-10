@@ -21,8 +21,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +37,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.hydroscope.app.piezo.PiezoRepository
+import fr.hydroscope.app.piezo.Piezometer
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.app.ui.ScreenScaffold
 import fr.hydroscope.core.common.FrenchFormat
@@ -57,9 +63,14 @@ data class SearchState(
     val syncing: Boolean = false,
     val syncProgress: Pair<Int, Int?>? = null,
     val syncError: String? = null,
+    /** Recherche parmi les piézomètres (nappes) au lieu des stations de rivière. */
+    val nappes: Boolean = false,
+    val piezoResults: List<Piezometer> = emptyList(),
+    val piezoLoading: Boolean = false,
+    val piezoError: String? = null,
 )
 
-class SearchViewModel(private val stations: StationRepository) : ViewModel() {
+class SearchViewModel(private val stations: StationRepository, private val piezo: PiezoRepository) : ViewModel() {
     private val _state = MutableStateFlow(SearchState())
     val state: StateFlow<SearchState> = _state
     private var searchJob: Job? = null
@@ -90,25 +101,56 @@ class SearchViewModel(private val stations: StationRepository) : ViewModel() {
         }
     }
 
+    fun setNappes(on: Boolean) {
+        if (on == _state.value.nappes) return
+        _state.update { it.copy(nappes = on) }
+        onQuery(_state.value.query)
+    }
+
     fun onQuery(q: String) {
         _state.update { it.copy(query = q) }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(200)
-            val results = if (q.trim().length >= 2) stations.search(q) else emptyList()
-            _state.update { it.copy(results = results) }
+            if (_state.value.nappes) {
+                if (q.trim().length < 2) {
+                    _state.update { it.copy(piezoResults = emptyList()) }
+                    return@launch
+                }
+                _state.update { it.copy(piezoLoading = piezo.referentialAge() == null, piezoError = null) }
+                val ok = piezo.referential().isSuccess
+                val results = if (ok) piezo.search(q) else emptyList()
+                _state.update {
+                    it.copy(
+                        piezoResults = results,
+                        piezoLoading = false,
+                        piezoError = if (!ok) "La liste des piézomètres n'a pas pu être téléchargée. Vérifiez votre connexion." else null,
+                    )
+                }
+            } else {
+                val results = if (q.trim().length >= 2) stations.search(q) else emptyList()
+                _state.update { it.copy(results = results) }
+            }
         }
     }
 }
 
 @Composable
-fun SearchScreen(onOpenStation: (String) -> Unit, onBack: () -> Unit) {
+fun SearchScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, onBack: () -> Unit, startWithNappes: Boolean = false) {
     val container = LocalAppContainer.current
-    val vm: SearchViewModel = viewModel { SearchViewModel(container.stations) }
+    val vm: SearchViewModel = viewModel { SearchViewModel(container.stations, container.piezo).also { if (startWithNappes) it.setNappes(true) } }
     val state by vm.state.collectAsStateWithLifecycle()
 
-    ScreenScaffold(title = "Rechercher une station", onBack = onBack) { padding ->
+    ScreenScaffold(title = if (state.nappes) "Rechercher une nappe" else "Rechercher une station", onBack = onBack) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xs)) {
+                SegmentedButton(selected = !state.nappes, onClick = { vm.setNappes(false) }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Rivières") }
+                SegmentedButton(selected = state.nappes, onClick = { vm.setNappes(true) }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Nappes") }
+            }
+            if (state.nappes) {
+                PiezoSearch(state, vm, onOpenPiezo)
+                return@Column
+            }
             OutlinedTextField(
                 value = state.query,
                 onValueChange = vm::onQuery,
@@ -160,6 +202,69 @@ fun SearchScreen(onOpenStation: (String) -> Unit, onBack: () -> Unit) {
                     HorizontalDivider()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PiezoSearch(state: SearchState, vm: SearchViewModel, onOpenPiezo: (String) -> Unit) {
+    OutlinedTextField(
+        value = state.query,
+        onValueChange = vm::onQuery,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+        singleLine = true,
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = {
+            if (state.query.isNotEmpty()) {
+                IconButton(onClick = { vm.onQuery("") }) { Icon(Icons.Filled.Clear, contentDescription = "Effacer") }
+            }
+        },
+        label = { Text("Commune, département, nappe, code BSS…") },
+    )
+    if (state.piezoLoading) {
+        Column(Modifier.padding(Spacing.lg)) {
+            Text("Téléchargement de la liste nationale des piézomètres (une fois par semaine)…", style = MaterialTheme.typography.bodySmall)
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.xs))
+        }
+    }
+    state.piezoError?.let { ErrorState(it, onRetry = { vm.onQuery(state.query) }) }
+    if (!state.piezoLoading && state.piezoError == null && state.query.trim().length >= 2 && state.piezoResults.isEmpty()) {
+        Text("Aucun piézomètre trouvé pour « ${state.query.trim()} ».", modifier = Modifier.padding(Spacing.lg), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (state.query.isBlank()) {
+        Text(
+            "Les piézomètres mesurent le niveau des nappes d'eau souterraine (réseau ADES, BRGM).",
+            modifier = Modifier.padding(Spacing.lg),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    val today = remember { java.time.LocalDate.now() }
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(state.piezoResults, key = { it.bssId }) { p ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Spacing.touchTarget)
+                    .clickable(role = Role.Button) { onOpenPiezo(p.bssId) }
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(p.name + (p.departement?.let { " ($it)" } ?: ""), style = MaterialTheme.typography.titleSmall)
+                    p.nappeShort?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Text(
+                        listOfNotNull(p.codeBss, p.lastDate?.let { "dernière mesure $it" }).joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!p.isActive(today)) {
+                    Spacer(Modifier.width(Spacing.sm))
+                    StatePill("Arrêté", StateColor(Palette.Sable, Palette.Encre), null)
+                }
+            }
+            HorizontalDivider()
         }
     }
 }
