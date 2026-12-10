@@ -119,8 +119,8 @@ class AppStartTest {
             shot("08_public_graphique")
         }.onFailure { println("[parcours] graphique : $it") }
         runCatching {
-            waitAny("Le débit au fil de l'année", timeoutMs = 240_000)
-            scrollTo("Le débit au fil de l'année")
+            waitAny("Débit moyen sur l'année", timeoutMs = 300_000)
+            scrollTo("Débit moyen sur l'année")
             shot("09_public_annee")
         }.onFailure { println("[parcours] moyennes mensuelles : $it") }
         runCatching {

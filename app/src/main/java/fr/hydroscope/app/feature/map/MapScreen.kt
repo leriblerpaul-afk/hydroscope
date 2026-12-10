@@ -135,7 +135,7 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = ui.pins.firstOrNull { it.id.toString() == selectedId }
     val density = LocalDensity.current
-    val cellPx = with(density) { 46.dp.toPx() }
+    val cellPx = with(density) { 54.dp.toPx() }
     val measurer = rememberTextMeasurer()
     val countStyle = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     val pinRadius = with(density) { 5.5.dp.toPx() }
@@ -184,7 +184,7 @@ fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                         drawCircle(fill, r, o)
                     } else {
                         val n = c.pins.size
-                        val r = with(density) { (11.dp + (ln(n.toDouble()) * 2.2).dp).toPx() }
+                        val r = with(density) { (9.dp + (ln(n.toDouble()) * 1.6).dp).toPx() }
                         drawCircle(Palette.Canard.copy(alpha = 0.25f), r + stroke * 3, o)
                         drawCircle(Palette.Marine, r, o)
                         drawCircle(Color.White, r, o, style = Stroke(stroke))

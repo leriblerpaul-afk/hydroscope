@@ -104,6 +104,8 @@ internal fun RecentChart(
     )
 }
 
+private val tileTime = java.time.format.DateTimeFormatter.ofPattern("dd/MM HH'h'mm", java.util.Locale.FRANCE)
+
 /** Trois chiffres clés de la période, en tuiles. */
 @Composable
 internal fun PeriodTiles(points: List<TimePoint>, quantity: Quantity, state: StationUiState) {
@@ -113,9 +115,9 @@ internal fun PeriodTiles(points: List<TimePoint>, quantity: Quantity, state: Sta
     val min = points.minBy { it.value }
     val max = points.maxBy { it.value }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile("Minimum", "${fmt(min.value)} $unit", FrenchDates.dateTime(min.time, state.zone), Modifier.weight(1f))
+        StatTile("Minimum", "${fmt(min.value)} $unit", min.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
         StatTile("Moyenne", "${fmt(points.map { it.value }.average())} $unit", "${points.size} mesures", Modifier.weight(1f))
-        StatTile("Maximum", "${fmt(max.value)} $unit", FrenchDates.dateTime(max.time, state.zone), Modifier.weight(1f))
+        StatTile("Maximum", "${fmt(max.value)} $unit", max.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
     }
 }
 
