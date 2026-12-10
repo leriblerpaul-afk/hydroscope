@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -330,9 +331,19 @@ fun MapScreen(
                         val n = c.pins.size
                         val r = with(density) { (9.dp + (ln(n.toDouble()) * 1.6).dp).toPx() }
                         drawCircle(accent.copy(alpha = 0.25f), r + stroke * 3, o)
-                        // Groupe ONDE : couleur de la situation la plus sévère du groupe.
-                        val worst = c.pins.mapNotNull { it.color }.let { cs -> if (data == MapData.ASSECS && cs.isNotEmpty()) cs.last() else null }
-                        drawCircle(worst ?: clusterColor, r, o)
+                        if (data == MapData.ASSECS) {
+                            // Groupe ONDE : camembert de la part de chaque modalité (aucune n'est mise en avant).
+                            val counts = c.pins.groupingBy { it.color ?: clusterColor }.eachCount()
+                            var start = -90f
+                            for ((col, k) in counts) {
+                                val sweep = 360f * k / n
+                                drawArc(col, start, sweep, useCenter = true, topLeft = Offset(o.x - r, o.y - r), size = Size(2 * r, 2 * r))
+                                start += sweep
+                            }
+                            drawCircle(Color.Black.copy(alpha = 0.28f), r * 0.62f, o)
+                        } else {
+                            drawCircle(clusterColor, r, o)
+                        }
                         drawCircle(Color.White, r, o, style = Stroke(stroke))
                         val t = measurer.measure(if (n >= 1000) "${n / 1000},${(n % 1000) / 100} k" else "$n", countStyle)
                         drawText(t, topLeft = Offset(o.x - t.size.width / 2f, o.y - t.size.height / 2f))
@@ -356,10 +367,13 @@ fun MapScreen(
                     Text(
                         when {
                             data == MapData.NAPPES && ui.piezoLoading -> ui.piezoProgress ?: "Chargement des piézomètres…"
+                            data == MapData.NAPPES && ui.piezos.isEmpty() -> "Piézomètres indisponibles · rechercher"
                             data == MapData.NAPPES -> "${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} piézomètres actifs · rechercher"
                             data == MapData.ASSECS && ui.ondeLoading -> "Chargement des observations ONDE…"
+                            data == MapData.ASSECS && ui.onde.isEmpty() -> "Observations ONDE indisponibles"
                             data == MapData.ASSECS -> "${FrenchFormat.number(ui.onde.size.toDouble(), 0)} sites ONDE · dernière observation"
                             data == MapData.TEMPERATURE && ui.tempLoading -> "Chargement des stations de température…"
+                            data == MapData.TEMPERATURE && ui.temps.isEmpty() -> "Stations de température indisponibles"
                             data == MapData.TEMPERATURE -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau"
                             ui.loading -> "Chargement des stations…"
                             else -> "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations"

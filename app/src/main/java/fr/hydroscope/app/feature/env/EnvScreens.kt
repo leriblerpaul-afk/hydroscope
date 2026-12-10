@@ -222,7 +222,7 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
             }
         }
         if (byYear.size > 1) {
-            SectionCard("Années précédentes", subtitle = "Nombre d'observations par modalité") {
+            SectionCard("Année par année", subtitle = "Nombre d'observations par modalité") {
                 TableRow(listOf("Année", "Obs.", "Faible", "Non vis.", "Assec"), header = true, weights = listOf(1f, 0.8f, 0.9f, 0.9f, 0.9f))
                 HorizontalDivider()
                 byYear.forEach { (y, l) ->
@@ -354,6 +354,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                             if (age > Duration.ofDays(3)) " (il y a ${age.toDays()} jours : les données arrivent avec retard)" else ""
                     }
                     s.loading -> "Recherche des mesures…"
+                    s.error != null -> "Mesures indisponibles pour le moment"
                     else -> "Aucune mesure publiée depuis plus d'un an"
                 },
                 style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp),
@@ -422,7 +423,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
             )
-        } else if (!s.loading) {
+        } else if (!s.loading && s.error == null) {
             SectionCard(null) {
                 Text(
                     "Aucune mesure publiée depuis plus d'un an pour cette station. Les données de température arrivent souvent avec plusieurs mois de retard.",

@@ -55,7 +55,8 @@ data class PiezoUiState(
 
 class PiezoViewModel(private val c: AppContainer, private val id: String) : ViewModel() {
     private val repo = c.piezo
-    private val _state = MutableStateFlow(PiezoUiState())
+    // « Chargement » dès l'ouverture : jamais « aucune mesure » avant la fin de la première récupération.
+    private val _state = MutableStateFlow(PiezoUiState(loading = "Chargement des mesures…"))
     val state: StateFlow<PiezoUiState> = _state
     private var userPickedYears = false
 
@@ -65,11 +66,13 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
     init {
         viewModelScope.launch {
             val p = repo.get(id)
-            _state.update { it.copy(piezo = p, notFound = p == null) }
+            _state.update { it.copy(piezo = p, notFound = p == null, loading = if (p == null) null else it.loading) }
             if (p == null) return@launch
             publish()
-            if (!repo.hasChronicle(id)) {
-                _state.update { it.copy(loading = "Téléchargement de tout l'historique du piézomètre (une seule fois)…") }
+            _state.update {
+                it.copy(
+                    loading = if (!repo.hasChronicle(id)) "Téléchargement de tout l'historique du piézomètre (une seule fois)…" else "Actualisation des mesures…",
+                )
             }
             val days = repo.refreshDays(id)
             val tr = repo.realtime(id)
