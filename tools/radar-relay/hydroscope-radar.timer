@@ -1,0 +1,10 @@
+[Unit]
+Description=HydroScope : relais radar toutes les 5 minutes
+
+[Timer]
+OnCalendar=*:02/5
+Persistent=false
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target

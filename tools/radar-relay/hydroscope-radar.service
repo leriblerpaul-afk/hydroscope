@@ -1,0 +1,12 @@
+[Unit]
+Description=HydroScope : récupération de la dernière image radar Météo-France
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=hydroradar
+EnvironmentFile=/etc/hydroscope-radar.env
+ExecStart=/usr/bin/python3 /opt/hydroscope-radar/relay.py
+TimeoutStartSec=240
+Nice=10

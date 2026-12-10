@@ -40,6 +40,10 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         vectorDrawables { useSupportLibrary = true }
+        // Adresse publique du relais radar (aucune clé) : config/radar-relay-url.txt, vide = désactivé.
+        val radarRelay = rootProject.file("config/radar-relay-url.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty()
+        require(radarRelay.isEmpty() || radarRelay.startsWith("https://")) { "Le relais radar doit être en https" }
+        buildConfigField("String", "RADAR_RELAY_URL", "\"" + radarRelay.replace("\"", "") + "\"")
     }
 
     signingConfigs {

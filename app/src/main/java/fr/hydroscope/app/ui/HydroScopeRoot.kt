@@ -171,10 +171,7 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                 TemperatureScreen(code = entry.toRoute<TemperatureRoute>().code, onBack = { nav.popBackStack() })
             }
             composable<RadarRoute> {
-                ComingSoonScreen(
-                    title = "Radar de pluie",
-                    message = "Le radar national exige un relais de données respectant les conditions de Météo-France sans clé secrète dans l'application. Il est prévu dans une prochaine version.",
-                )
+                fr.hydroscope.app.feature.radar.RadarScreen(onOpenStation = { nav.navigate(StationRoute(it)) })
             }
             composable<AlertsRoute> {
                 AlertsScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute()) })

@@ -1,0 +1,17 @@
+# Servi en HTTPS (certificat Let's Encrypt obtenu automatiquement par Caddy).
+__HOST__ {
+	root * /var/www/radar
+	encode gzip
+	header {
+		Access-Control-Allow-Origin *
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	@index path /index.json /status.json /inspect.txt
+	header @index Cache-Control "public, max-age=60"
+	@frames path /frames/*
+	header @frames Cache-Control "public, max-age=7200, immutable"
+	@autre not path /index.json /status.json /inspect.txt /frames/*
+	respond @autre "HydroScope : relais radar Météo-France. Voir /index.json" 200
+	file_server
+}

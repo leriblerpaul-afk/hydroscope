@@ -30,8 +30,8 @@ Nappes (Hub'Eau Piézométrie), température de l'eau (Hub'Eau Température) et 
 
 ## Phase 4 — Différenciation
 
-Radar national (bloqué : accès Météo-France conforme sans clé dans l'APK, voir COSTS.md),
-bassins versants, cumuls spatialisés, réseau amont-aval, graphiques multi-stations, synthèses.
+Radar national : écran et relais prêts (10/12/2026), mise en service quand le serveur Oracle du
+propriétaire tourne (voir tools/radar-relay et COSTS.md). Ensuite : bassins versants, cumuls spatialisés, réseau amont-aval, graphiques multi-stations, synthèses.
 
 ## Phase 5 — Préparation commerciale
 

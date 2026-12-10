@@ -29,6 +29,14 @@ Suite du cahier des charges (10/12/2026, soir).
   (eaux superficielles), nappe (eaux souterraines) et ONDE : niveau, zone d'alerte, dates de
   l'arrêté, usages restreints, lien vers l'arrêté. Constaté le 10/12/2026 : liste vide hors
   période de sécheresse (« aucune restriction en vigueur signalée »).
+- Radar de pluie : écran prêt (carte IGN, images Météo-France des 2 dernières heures, curseur,
+  lecture/pause, dernière image, opacité, légende en mm/h, grisé « pas de donnée », vos stations
+  favorites, date réelle de chaque image et mention « pas une prévision », alerte si le relais
+  ne se met plus à jour). Il s'active quand l'adresse du relais est renseignée
+  (`config/radar-relay-url.txt`) ; d'ici là l'onglet explique qu'il est en mise en service.
+- Relais radar `tools/radar-relay` (programme du serveur, hors application) : téléchargement de
+  la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
+  Oracle « Always Free » en un copier-coller.
 
 Retours sur test8 (10/12/2026).
 

@@ -175,3 +175,41 @@ jobs:
           python3 tools/ci/annotate.py report "$RUNNER_TEMP/live.txt" "API réelles"
           python3 tools/ci/annotate.py junit . "API réelles : échecs"
           [ -f "$RUNNER_TEMP/live.txt" ] && cat "$RUNNER_TEMP/live.txt" >> "$GITHUB_STEP_SUMMARY" || true
+
+  # Relais radar (programme du serveur Oracle, pas dans l'APK) : tests sur un fichier fictif.
+  # Si le propriétaire a enregistré le secret MF_APPLICATION_ID, une vraie image Météo-France est
+  # aussi récupérée une fois pour vérifier le format (la clé n'apparaît jamais dans les journaux).
+  relais-radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dépendances Python
+        run: python3 -m pip install --quiet h5py pyproj pillow numpy pyyaml
+      - name: Tests du relais
+        working-directory: tools/radar-relay
+        run: python3 -m unittest -v test_relay
+      - name: cloud-init à jour
+        working-directory: tools/radar-relay
+        run: |
+          python3 make_cloud_init.py "$RUNNER_TEMP/cloud-init.yaml"
+          python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$RUNNER_TEMP/cloud-init.yaml"
+      - name: Image Météo-France réelle (si le secret existe)
+        env:
+          MF_APPLICATION_ID: ${{ secrets.MF_APPLICATION_ID }}
+        run: |
+          if [ -z "$MF_APPLICATION_ID" ]; then echo "::notice title=Relais radar::Secret MF_APPLICATION_ID absent : essai réel non fait."; exit 0; fi
+          export OUT_DIR="$RUNNER_TEMP/radar" STATE_DIR="$RUNNER_TEMP/radar-state"
+          python3 tools/radar-relay/relay.py && ok=1 || ok=0
+          cat "$OUT_DIR/status.json"; echo
+          head -c 3000 "$OUT_DIR/inspect.txt" 2>/dev/null || true
+          msg=$(python3 -c "import json,sys; s=json.load(open(sys.argv[1])); print(json.dumps(s, ensure_ascii=False))" "$OUT_DIR/status.json")
+          echo "::notice title=Relais radar (réel)::$msg"
+          if [ -f "$OUT_DIR/inspect.txt" ]; then echo "::notice title=Structure HDF5::$(head -c 900 "$OUT_DIR/inspect.txt" | tr '\n' '|')"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relais-radar
+          path: ${{ runner.temp }}/radar/
+          if-no-files-found: ignore
