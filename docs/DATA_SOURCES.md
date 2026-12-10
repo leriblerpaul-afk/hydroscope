@@ -88,7 +88,10 @@ avant publication sur Google Play.
   stations sont encore actives. La carte n'affiche que celles qui ont publié au moins une mesure
   l'un des jours sondés (3, 10, 20 jours avant aujourd'hui et le 15 de chacun des 12 mois
   précédents, `fields=code_station`) ; liste gardée 3 jours. Si le sondage échoue, toutes les
-  stations sont affichées avec un avertissement.
+  stations sont affichées avec un avertissement. Constaté le 10/12/2026 : 148 stations avec
+  mesure le 24/05/2026, 11 le 10/11/2026, aucune sur les 20 derniers jours (publication en
+  retard de plusieurs semaines) ; Cusancin à Baume-les-Dames (06462950) : 818 mesures au total,
+  aucune sur la dernière année.
 - Repères 20 et 25 °C : indicatifs (espèces d'eau froide), pas des seuils réglementaires.
 
 ## Hub'Eau Écoulement des cours d'eau (ONDE, OFB, v1)

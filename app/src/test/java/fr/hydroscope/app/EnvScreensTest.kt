@@ -51,10 +51,15 @@ class EnvScreensTest {
     private fun tryWaitAny(vararg texts: String, timeoutMs: Long) = runCatching { rule.waitUntil(timeoutMs) { hasAny(*texts) } }.isSuccess
 
     @Test fun temperature() {
-        // Station constatée dans Hub'Eau Température le 10/12/2026 (Cusancin à Baume-les-Dames).
+        // Station en service choisie au moment du test (la plus récemment publiée) ; à défaut,
+        // Cusancin à Baume-les-Dames (06462950), sans mesure depuis plus d'un an le 10/12/2026.
+        val active = runBlocking { app.container.temperature.active() }
+        println("[env] température en service : ${active.getOrNull()?.size} ${active.exceptionOrNull() ?: ""}")
+        val code = active.getOrNull()?.maxByOrNull { it.lastDay }?.code ?: "06462950"
+        println("[env] température station choisie : $code")
         rule.setContent {
             CompositionLocalProvider(LocalAppContainer provides app.container) {
-                HydroScopeTheme(darkTheme = false) { TemperatureScreen(code = "06462950", onBack = {}) }
+                HydroScopeTheme(darkTheme = false) { TemperatureScreen(code = code, onBack = {}) }
             }
         }
         tryWaitAny("Dernière mesure publiée", "Aucune mesure publiée", "indisponibles", timeoutMs = 180_000)
