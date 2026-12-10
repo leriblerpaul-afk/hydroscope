@@ -1,0 +1,51 @@
+# Feuille de route
+
+Reprend les phases du cahier des charges (§42). État au 10/12/2026.
+
+## Phase 1 — Socle national
+
+| Élément | État |
+|---|---|
+| Projet indépendant, architecture modulaire | Fait |
+| Design system (palette provisoire, Raleway) | Fait, identité propre à définir |
+| Référentiel national, recherche, cache local | Fait |
+| Débits et hauteurs, historiques, favoris | Fait |
+| Mode grand public / expert, fiche d'identité | Fait |
+| Carte nationale | À faire (MapLibre ou carte maison, à décider : taille de l'APK) |
+
+## Phase 2 — Compréhension hydrologique
+
+| Élément | État |
+|---|---|
+| Situation saisonnière, percentiles, tendances | Fait (testé) |
+| Crues historiques, vigilance, prévisions officielles | Fait (formats confirmés en CI) |
+| Statistiques (débits caractéristiques, records, années) | À faire |
+| Alertes simples (seuils personnels, WorkManager) | À faire |
+| Graphiques partageables (image) | À faire (partage texte déjà présent) |
+
+## Phase 3 — Généralisation environnementale
+
+Nappes (Hub'Eau Piézométrie), température de l'eau, qualité physico-chimique, hydrobiologie,
+poissons, sécheresse, ONDE, VigiEau. Chaque source = un module `data/…` + un onglet.
+
+## Phase 4 — Différenciation
+
+Radar national (bloqué : accès Météo-France conforme sans clé dans l'APK, voir COSTS.md),
+bassins versants, cumuls spatialisés, réseau amont-aval, graphiques multi-stations, synthèses.
+
+## Phase 5 — Préparation commerciale
+
+Widgets, alertes avancées, bulletins, Google Play Billing, droits Premium, vérification sécurisée
+des abonnements, fiche Play Store. Aucune fonction Premium n'est affichée tant qu'elle n'existe pas.
+
+## Phases 6 et 7
+
+Publication (APK de validation, AAB signé, tests internes puis fermés, production) et améliorations
+post-publication. Pas d'iOS ni de version internationale sans demande explicite.
+
+## Prochaines étapes proposées
+
+1. Valider l'APK 0.1.0 sur téléphone (stations variées, outre-mer, stations fermées).
+2. Carte nationale.
+3. Alertes simples et statistiques.
+4. Nappes.

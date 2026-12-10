@@ -20,7 +20,10 @@ data class OfficialVigilance(
     val sectionCode: String,
     val sectionLabel: String,
     val level: VigilanceLevel,
-    /** Date de mise à jour fournie par Vigicrues, si présente. */
+    /**
+     * Champ `dhmentcru` : date de modification de l'entité tronçon (constaté : 2020), PAS la date
+     * d'émission de la vigilance. Ne pas l'afficher comme date de vigilance.
+     */
     val updatedAt: Instant?,
     /** Date à laquelle HydroScope a récupéré l'information. */
     val acquiredAt: Instant,

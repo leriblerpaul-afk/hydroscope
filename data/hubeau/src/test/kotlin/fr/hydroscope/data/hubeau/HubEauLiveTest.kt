@@ -48,7 +48,8 @@ class HubEauLiveTest {
         notice("observations_tr Q U263401001 depuis 48 h : ${tr.size} valeurs, première=${tr.firstOrNull()?.dateObs}")
         assertTrue(tr.isNotEmpty())
         val el = api.observationsElab("U2634010", ElabQuantity.QMNJ, LocalDate.now().minusYears(1), LocalDate.now())
-        notice("obs_elab QmnJ U2634010 sur 1 an : ${el.size} valeurs, dernière=${el.lastOrNull()?.dateObsElab}")
-        assertTrue(el.size > 200)
+        val kept = HubEauMappers.preferSiteLevel(el)
+        notice("obs_elab QmnJ U2634010 sur 1 an : ${el.size} lignes, ${kept.size} jours retenus (niveau site), dernière=${kept.lastOrNull()?.dateObsElab}")
+        assertTrue(kept.size in 200..370)
     }
 }

@@ -20,6 +20,10 @@ avant publication sur Google Play.
     tri croissant, `size` ≤ 20000, 206 + `next` si pagination.
 - Codes de statut : 4 brute, 8 corrigée, 12 pré-validée, 16 validée. Qualification : 8 incorrecte
   (exclue des statistiques), 12 douteuse, 20 bonne.
+- Constaté en CI le 10/12/2026 : 6 573 stations au référentiel ; U263401001 : 282 mesures de débit
+  sur 48 h (pas d'environ 10 min) ; site U2634010 : surface du bassin 1 300 km², année hydrologique
+  débutant en septembre. `obs_elab` interrogé par site renvoie chaque jour deux fois (ligne du site
+  avec `code_station` nul et ligne de la station) : seule la valeur du site est conservée.
 - Constat : certaines stations (ex. Doubs à Dole, U255201001) n'ont ni débit temps réel ni QmnJ.
   L'application l'affiche tel quel.
 
@@ -30,7 +34,11 @@ avant publication sur Google Play.
   `services/previsions.json/index.php?CdStationHydro=…&FormatDate=iso[&GrdSimul=Q]`
   (prévisions, vides hors épisode), `services/TronEntVigiCru.json` (tronçons et stations).
 - Licence : Etalab 2.0 (page services de Vigicrues), mention « Source : Vigicrues ».
-- À confirmer en CI : fuseau horaire du champ `dhmentcru`, association station ↔ tronçon.
+- Constaté en CI le 10/12/2026 : 337 tronçons dans `InfoVigiCru.geojson` (niveau `NivInfViCr`) ;
+  le champ `dhmentcru` vaut 2020-09-15 : c'est une date de mise à jour de l'entité, **pas** de la
+  vigilance, elle n'est donc pas affichée. 341 tronçons dans `TronEntVigiCru.json` ; le tronçon RS41
+  liste 14 stations (dont U263401001) ; `station.json` U263401001 = station de prévision avec 3 crues
+  historiques ; `previsions.json` vide hors épisode de crue.
 - Règle : un niveau de vigilance n'est jamais déduit d'un débit, d'une hauteur ou d'un percentile.
 
 ## Non utilisées pour l'instant

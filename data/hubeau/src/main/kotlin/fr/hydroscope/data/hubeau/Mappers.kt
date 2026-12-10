@@ -106,6 +106,18 @@ object HubEauMappers {
         )
     }
 
+    /**
+     * `obs_elab` interrogé avec un code de site renvoie à la fois les valeurs du site
+     * (code_station nul) et celles de ses stations (constaté le 10/12/2026 sur U2634010 : chaque
+     * jour en double). On garde la valeur du site ; à défaut, la valeur d'une station seulement si
+     * elle est la seule ce jour-là. Plusieurs stations sans valeur de site : jour ignoré (ambigu).
+     */
+    fun preferSiteLevel(rows: List<ObservationElabDto>): List<ObservationElabDto> =
+        rows.groupBy { it.dateObsElab.take(10) }.values.mapNotNull { sameDay ->
+            sameDay.firstOrNull { it.codeStation == null }
+                ?: sameDay.distinctBy { it.codeStation }.singleOrNull()
+        }.sortedBy { it.dateObsElab }
+
     fun dailyValue(o: Observation): DailyValue = DailyValue(
         day = o.time.atOffset(ZoneOffset.UTC).toLocalDate(),
         value = o.value,

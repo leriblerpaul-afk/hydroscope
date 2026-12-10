@@ -149,7 +149,7 @@ class ObservationRepository(
         val latest = db.observations().latestTime(provider.id, siteCode, Quantity.DISCHARGE.name, agg)
         val from = latest?.let { Instant.ofEpochSecond(it).atOffset(ZoneOffset.UTC).toLocalDate().minusDays(DAILY_OVERLAP_DAYS) }
         val dtos = api.observationsElab(siteCode, ElabQuantity.QMNJ, from, null)
-        val obs = dtos.mapNotNull { HubEauMappers.observationElab(it, ElabQuantity.QMNJ, siteCode, now) }
+        val obs = HubEauMappers.preferSiteLevel(dtos).mapNotNull { HubEauMappers.observationElab(it, ElabQuantity.QMNJ, siteCode, now) }
             .map { it.copy(stationCode = siteCode) }
         obs.chunked(2000).forEach { chunk -> db.observations().upsertAll(chunk.map { it.toEntity() }) }
         db.syncState().upsert(SyncStateEntity("daily:$siteCode", now.epochSecond, now.epochSecond, null, obs.size))
