@@ -18,7 +18,7 @@ object CsvExport {
             val safe = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
             val f = File(dir, safe)
             f.bufferedWriter(Charsets.UTF_8).use { w ->
-                w.write("﻿") // BOM : accents corrects dans Excel
+                w.write("\uFEFF") // BOM : accents corrects dans Excel
                 w.write(header.joinToString(";")); w.newLine()
                 rows.forEach { w.write(it.joinToString(";")); w.newLine() }
             }

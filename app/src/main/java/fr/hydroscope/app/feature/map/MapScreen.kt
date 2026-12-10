@@ -242,7 +242,7 @@ fun MapScreen(
 ) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
-    remember { IgnTiles.init(container.httpClient, context.cacheDir) }
+    remember { IgnTiles.init(container.httpClient, context.cacheDir); true }
     val vm: MapViewModel = viewModel { MapViewModel(container) }
     val ui by vm.state.collectAsStateWithLifecycle()
     val mapState = vm.mapState

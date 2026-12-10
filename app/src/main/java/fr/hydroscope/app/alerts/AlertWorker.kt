@@ -50,6 +50,7 @@ object Notifier {
         NotificationManagerCompat.from(ctx).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
+    @android.annotation.SuppressLint("MissingPermission") // vérifiée par allowed() juste avant
     fun show(ctx: Context, key: String, title: String, text: String, stationId: String?) {
         if (!allowed(ctx)) return
         val id = key.hashCode()
