@@ -25,6 +25,10 @@ Suite du cahier des charges (10/12/2026, soir).
   valeur, flèche de tendance et heure de mesure, puis températures suivies ; nombre de lignes
   selon la taille ; actualisé environ toutes les 30 min (WorkManager, réseau requis) et dès que
   les favoris changent ; toucher une station ouvre sa fiche.
+- Restrictions d'eau en vigueur (VigiEau) : carte « Restrictions d'eau » sur les fiches station
+  (eaux superficielles), nappe (eaux souterraines) et ONDE : niveau, zone d'alerte, dates de
+  l'arrêté, usages restreints, lien vers l'arrêté. Constaté le 10/12/2026 : liste vide hors
+  période de sécheresse (« aucune restriction en vigueur signalée »).
 
 Retours sur test8 (10/12/2026).
 

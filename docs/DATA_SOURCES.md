@@ -114,3 +114,12 @@ avant publication sur Google Play.
 ## Données fictives
 
 Uniquement dans `src/test/resources` (fichier `LISEZMOI.md` à côté), jamais dans l'application.
+
+## VigiEau (restrictions d'usage de l'eau)
+
+`https://api.vigieau.gouv.fr/api/zones?lon=…&lat=…&zoneType=SUP|SOU` (sans clé, Licence Ouverte 2.0,
+code : github.com/MTES-MCT/vigieau-api). Constaté le 10/12/2026 : réponse `[]` pour Besançon,
+Vuillafans et un point en mer (aucune zone d'alerte en vigueur en décembre) ; la documentation
+prévoit aussi 404 dans ce cas. HydroScope affiche alors « aucune restriction en vigueur signalée
+par VigiEau à cet endroit » et un lien vers vigieau.gouv.fr ; seul l'arrêté préfectoral fait foi.
+Champs lus : nom, code, type, niveauGravite, departement, arrete (dates, PDF), usages.

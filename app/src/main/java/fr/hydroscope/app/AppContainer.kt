@@ -22,6 +22,7 @@ import fr.hydroscope.app.env.OndeRepository
 import fr.hydroscope.app.env.TemperatureRepository
 import fr.hydroscope.data.hubeau.HubEauEcoulementApi
 import fr.hydroscope.data.hubeau.HubEauTemperatureApi
+import fr.hydroscope.data.hubeau.VigiEauApi
 import fr.hydroscope.data.vigicrues.VigicruesApi
 import okhttp3.Cache
 import java.io.File
@@ -59,6 +60,8 @@ class AppContainer(context: Context) {
     val piezo by lazy { PiezoRepository(appContext, HubEauPiezoApi(piezoHttp)) }
     val onde by lazy { OndeRepository(appContext, HubEauEcoulementApi(ondeHttp)) }
     val temperature by lazy { TemperatureRepository(appContext, HubEauTemperatureApi(temperatureHttp)) }
+    private val vigieauHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
+    val vigieau by lazy { VigiEauApi(vigieauHttp) }
     val envFavorites by lazy { EnvFavorites(appContext) }
     val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
 }

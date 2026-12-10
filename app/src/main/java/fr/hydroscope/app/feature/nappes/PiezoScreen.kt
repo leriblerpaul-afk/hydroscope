@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.nappes
 
+import fr.hydroscope.app.feature.restrictions.RestrictionsCard
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -502,6 +503,7 @@ private fun PiezoStatsTab(s: PiezoUiState) {
 private fun PiezoInfoTab(p: Piezometer) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        RestrictionsCard(p.latitude, p.longitude, zoneType = "SOU")
         SectionCard("Piézomètre") {
             KeyValue("Commune", p.name + (p.departement?.let { " ($it)" } ?: ""))
             p.nomDepartement?.let { KeyValue("Département", it) }

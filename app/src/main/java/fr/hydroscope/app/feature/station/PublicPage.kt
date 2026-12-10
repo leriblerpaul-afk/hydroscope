@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.app.feature.restrictions.RestrictionsCard
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,7 @@ internal fun PublicStationPage(vm: StationViewModel, state: StationUiState, stat
         YearCard(state, stats)
         FloodCard(state, expert = false)
         StationAlerts(state, ref)
+        RestrictionsCard(state.station?.location?.latitude, state.station?.location?.longitude)
         PlaceCard(state)
         Disclaimer()
         SourcesNote(state)

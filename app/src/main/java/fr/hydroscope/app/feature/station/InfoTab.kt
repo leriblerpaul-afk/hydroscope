@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.app.feature.restrictions.RestrictionsCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ internal fun InfoTab(state: StationUiState, stats: StatsState) {
     val site = state.site
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        RestrictionsCard(st.location?.latitude, st.location?.longitude)
         SectionCard("Station") {
             KeyValue("Libellé", st.label)
             st.riverLabel?.let { r -> KeyValue("Cours d'eau", FrenchFormat.placeName(r) + (st.riverCode?.let { " ($it)" } ?: "")) }

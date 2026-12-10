@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.env
 
+import fr.hydroscope.app.feature.restrictions.RestrictionsCard
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -275,6 +276,7 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
                 )
             }
         }
+        RestrictionsCard(o?.latitude, o?.longitude)
         SectionCard("Comprendre") {
             Text(
                 "L'Observatoire national des étiages (ONDE, Office français de la biodiversité) note visuellement, sur de petits cours d'eau, " +
