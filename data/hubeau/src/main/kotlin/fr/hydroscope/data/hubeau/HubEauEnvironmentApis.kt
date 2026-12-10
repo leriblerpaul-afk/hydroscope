@@ -66,7 +66,7 @@ class HubEauTemperatureApi(private val http: JsonHttp, private val baseUrl: Stri
         while (url != null && n++ < maxPages) {
             val p = page(url, ser)
             out += p.data
-            url = p.next?.takeIf { it.isNotBlank() && p.data.isNotEmpty() }
+            url = p.nextUrl
         }
         return out
     }
@@ -177,7 +177,7 @@ class HubEauEcoulementApi(private val http: JsonHttp, private val baseUrl: Strin
         while (url != null && out.size < max && n++ < 8) {
             val p = page(url)
             out += p.data
-            url = p.next?.takeIf { it.isNotBlank() && p.data.isNotEmpty() }
+            url = p.nextUrl
         }
         return out
     }

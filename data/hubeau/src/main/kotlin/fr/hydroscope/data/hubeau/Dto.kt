@@ -15,7 +15,16 @@ data class HubEauPage<T>(
     val next: String? = null,
     @SerialName("api_version") val apiVersion: String? = null,
     val data: List<T> = emptyList(),
-)
+) {
+    /**
+     * Page suivante, toujours en HTTPS. Constaté le 10/12/2026 : l'API Écoulement (ONDE) renvoie
+     * des liens « http:// », refusés par Android (trafic non chiffré interdit) mais acceptés en
+     * test sur ordinateur : la couche Assecs échouait donc uniquement sur téléphone.
+     */
+    val nextUrl: String?
+        get() = next?.trim()?.takeIf { it.isNotBlank() && data.isNotEmpty() }
+            ?.let { if (it.startsWith("http://hubeau.eaufrance.fr/", ignoreCase = true)) "https://" + it.substring(7) else it }
+}
 
 @Serializable
 data class StationDto(

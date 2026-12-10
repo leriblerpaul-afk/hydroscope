@@ -93,7 +93,7 @@ class HubEauPiezoApi(
             out += page.data
             onPage(page)
             if (++pages >= MAX_PAGES) break
-            url = page.next?.takeIf { it.isNotBlank() && page.data.isNotEmpty() }
+            url = page.nextUrl
         }
         return out
     }
