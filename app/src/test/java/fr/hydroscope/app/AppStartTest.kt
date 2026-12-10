@@ -3,7 +3,9 @@ package fr.hydroscope.app
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import org.junit.After
 import org.junit.Assert.assertNull
@@ -73,6 +76,8 @@ class AppStartTest {
         waitAny("Modules")
         shot("02_explorer")
 
+        // La liste des modules est paresseuse : amener « Réglages » à l'écran avant de le toucher.
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Réglages"))
         clickText("Réglages")
         waitAny("Niveau de lecture")
         shot("03_reglages")
