@@ -57,3 +57,27 @@ Une mesure ancienne est signalée en rouge avec un avertissement.
 
 Les lacunes supérieures à max(4 × pas médian, 1 h) ne sont pas reliées. Les prévisions officielles
 sont en pointillés avec leur fourchette ; les crues historiques peuvent être tracées comme repères.
+
+## Statistiques de la station (`HydroStats`, mode expert)
+
+Méthodes reprises de Débits Doubs-Loue, calculées par HydroScope sur les chroniques Hub'Eau :
+
+- **Années complètes** : années civiles terminées avec au plus 10 % de jours manquants. Les valeurs
+  de qualification « incorrecte » (code 8) sont exclues.
+- **Module** : moyenne des débits moyens annuels (QmnJ).
+- **Débits mensuels** : moyenne d'un mois si au moins 80 % de ses jours sont présents.
+- **Étiages** : QMNA (plus faible débit mensuel de l'année, si au moins 10 mois) ajusté par une loi
+  log-normale (Galton) → QMNA2 et QMNA5 ; VCN3 et VCN10 (minimum des moyennes glissantes sur 3 et
+  10 jours consécutifs, les lacunes coupent la fenêtre) de période 2 et 5 ans.
+- **Crues** : maxima annuels des débits journaliers (QJXA) et instantanés (QIXA, à partir de QIXnJ),
+  ajustés par une loi de Gumbel (L-moments) ; périodes de retour 2, 5, 10, 20 et 50 ans avec
+  intervalle de confiance à 95 %. Signalé « extrapolation » au-delà de deux fois la longueur de la chronique.
+- **Débits classés** : valeurs dépassées 10, 25, 50, 75, 90 et 95 % du temps, courbe complète.
+- **Situation du débit actuel** : part du temps où il est dépassé (toutes saisons, et ±15 jours
+  autour de la date), rapport au module.
+- **État hydrologique** (pastille) : « > crue biennale » si Q ≥ crue 2 ans (instantanée si publiée,
+  sinon journalière) ; « sous QMNA5 » ; « hautes eaux » si dépassé moins de 10 % du temps ;
+  « basses eaux » si dépassé plus de 75 % du temps ; sinon « normal ». Couleurs propres (rouge foncé,
+  ambre, vert, bleu canard, violet), distinctes de la vigilance officielle, toujours avec le texte.
+- Moins de 5 valeurs : aucune loi ajustée, la case affiche « — » (jamais 0).
+- Ces valeurs peuvent différer légèrement des valeurs officielles de l'Hydroportail.

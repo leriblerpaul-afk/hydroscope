@@ -2,6 +2,19 @@
 
 ## 0.1.0 (en cours, non publiée)
 
+Identité et fiche station de Débits Doubs-Loue (demande du 10/12/2026).
+
+- Couleurs, formes, typographie Raleway et en-têtes ondulés identiques à Débits Doubs-Loue.
+- Fiche station : en-tête ondulé avec débit, hauteur, tendance et état hydrologique.
+  - Mode expert : onglets Direct, Historique, Statistiques, Infos comme Débits Doubs-Loue
+    (graphique zoomable avec lignes de référence et prévision officielle, 7 grandeurs élaborées
+    avec dates et export CSV, module, QMNA5, VCN, crues 2 à 50 ans, débits mensuels et classés).
+  - Mode grand public : « En ce moment » en phrases, graphique en dégradé avec lecture au doigt,
+    trois chiffres clés, débit moyen de chaque mois, crues, la station.
+- Accueil : en-tête ondulé, cartes de stations avec grand chiffre et courbe des 48 dernières heures.
+- Carte nationale : toutes les stations géolocalisées sur fond IGN (plan, plan gris, photo),
+  regroupées selon le zoom ; toucher une station ouvre sa fiche.
+
 Socle de l'application.
 
 - Référentiel national des stations Hub'Eau (≈ 6 570 stations constatées le 10/12/2026), stocké sur

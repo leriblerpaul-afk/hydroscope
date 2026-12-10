@@ -30,7 +30,27 @@ interface StationDao {
 
     @Query("SELECT * FROM stations WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east LIMIT :limit")
     suspend fun inBox(south: Double, north: Double, west: Double, east: Double, limit: Int): List<StationEntity>
+
+    /** Projection légère pour la carte nationale (≈ 6 500 stations géolocalisées). */
+    @Query(
+        "SELECT id, code, label, riverLabel, communeLabel, departmentCode, latitude, longitude, active FROM stations " +
+            "WHERE latitude IS NOT NULL AND longitude IS NOT NULL",
+    )
+    suspend fun pins(): List<StationPinRow>
 }
+
+/** Ligne de [StationDao.pins]. */
+data class StationPinRow(
+    val id: String,
+    val code: String,
+    val label: String,
+    val riverLabel: String?,
+    val communeLabel: String?,
+    val departmentCode: String?,
+    val latitude: Double,
+    val longitude: Double,
+    val active: Boolean?,
+)
 
 @Dao
 interface ObservationDao {
@@ -42,6 +62,18 @@ interface ObservationDao {
             "AND aggregation = :aggregation AND timeEpochSec >= :fromSec ORDER BY timeEpochSec",
     )
     suspend fun series(provider: String, station: String, quantity: String, aggregation: String, fromSec: Long): List<ObservationEntity>
+
+    @Query(
+        "SELECT * FROM observations WHERE provider = :provider AND stationCode = :station AND quantity = :quantity " +
+            "AND aggregation = :aggregation AND timeEpochSec BETWEEN :fromSec AND :toSec ORDER BY timeEpochSec",
+    )
+    suspend fun range(provider: String, station: String, quantity: String, aggregation: String, fromSec: Long, toSec: Long): List<ObservationEntity>
+
+    @Query(
+        "SELECT MIN(timeEpochSec) FROM observations WHERE provider = :provider AND stationCode = :station " +
+            "AND quantity = :quantity AND aggregation = :aggregation",
+    )
+    suspend fun earliestTime(provider: String, station: String, quantity: String, aggregation: String): Long?
 
     @Query(
         "SELECT MAX(timeEpochSec) FROM observations WHERE provider = :provider AND stationCode = :station " +

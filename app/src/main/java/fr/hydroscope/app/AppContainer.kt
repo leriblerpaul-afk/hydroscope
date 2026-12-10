@@ -7,6 +7,7 @@ import fr.hydroscope.core.data.ObservationRepository
 import fr.hydroscope.core.data.PreferencesRepository
 import fr.hydroscope.core.data.SiteRepository
 import fr.hydroscope.core.data.StationRepository
+import fr.hydroscope.core.data.StatsRepository
 import fr.hydroscope.core.database.HydroScopeDatabase
 import fr.hydroscope.core.network.HttpClients
 import fr.hydroscope.core.network.HttpConfig
@@ -20,7 +21,8 @@ import java.io.File
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    private val httpClient = HttpClients.create(
+    /** Client HTTP partagé (aussi utilisé par la carte pour les tuiles IGN, avec son propre cache disque). */
+    val httpClient = HttpClients.create(
         HttpConfig(userAgent = "HydroScope/${BuildConfig.VERSION_NAME} (Android; consultation de donnees publiques)"),
         cache = Cache(File(appContext.cacheDir, "http"), 20L * 1024 * 1024),
     )
@@ -38,6 +40,7 @@ class AppContainer(context: Context) {
     val observations by lazy { ObservationRepository(database, hubEau) }
     val sites by lazy { SiteRepository(database, hubEau) }
     val floods by lazy { FloodRepository(database, vigicrues) }
+    val stats by lazy { StatsRepository(observations) }
     val favorites by lazy { FavoritesRepository(database) }
     val preferences by lazy { PreferencesRepository(appContext) }
 }

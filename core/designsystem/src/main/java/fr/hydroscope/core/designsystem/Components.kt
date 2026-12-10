@@ -122,13 +122,13 @@ fun VigilancePill(level: VigilanceLevel, modifier: Modifier = Modifier) {
 
 @Composable
 fun HydroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.lg)) { content() }
         }
     } else {
-        Card(modifier = modifier.fillMaxWidth(), colors = colors) {
+        Card(modifier = modifier.fillMaxWidth(), colors = colors, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(Spacing.lg)) { content() }
         }
     }
@@ -138,7 +138,11 @@ fun HydroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 @Composable
 fun CollapsibleSection(title: String, modifier: Modifier = Modifier, initiallyExpanded: Boolean = true, content: @Composable () -> Unit) {
     var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
-    Card(modifier = modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        shape = MaterialTheme.shapes.medium,
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -148,7 +152,10 @@ fun CollapsibleSection(title: String, modifier: Modifier = Modifier, initiallyEx
                 .semantics { heading(); stateDescription = if (expanded) "déplié" else "replié" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                WaveLine(MaterialTheme.colorScheme.secondary, Modifier.padding(top = 2.dp))
+            }
             Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
         }
         AnimatedVisibility(expanded) {

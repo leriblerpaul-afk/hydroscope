@@ -27,8 +27,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import fr.hydroscope.core.data.StationStats
+import fr.hydroscope.core.hydrology.FlowSituation
+import fr.hydroscope.core.hydrology.HydroStats
+import fr.hydroscope.data.hubeau.ElabQuantity
+import kotlinx.coroutines.Job
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 data class StationUiState(
@@ -58,10 +64,51 @@ data class StationUiState(
     val now: Instant = Instant.now(),
 )
 
+/** Grandeurs élaborées proposées dans l'onglet Historique (codes Hub'Eau). */
+enum class ElabKind(val q: ElabQuantity, val label: String, val monthly: Boolean) {
+    QmnJ(ElabQuantity.QMNJ, "Débit moyen journalier", false),
+    QmM(ElabQuantity.QMM, "Débit moyen mensuel", true),
+    QIXnJ(ElabQuantity.QIXNJ, "Débit instantané max journalier", false),
+    QINnJ(ElabQuantity.QINNJ, "Débit instantané min journalier", false),
+    QIXM(ElabQuantity.QIXM, "Débit instantané max mensuel", true),
+    HIXnJ(ElabQuantity.HIXNJ, "Hauteur instantanée max journalière", false),
+    HIXM(ElabQuantity.HIXM, "Hauteur instantanée max mensuelle", true),
+    ;
+
+    val code: String get() = q.code
+    val isDischarge: Boolean get() = q.quantity == Quantity.DISCHARGE
+}
+
+data class HistoryState(
+    val kind: ElabKind? = null,
+    val from: LocalDate = LocalDate.now().withDayOfYear(1),
+    val to: LocalDate = LocalDate.now(),
+    val bounds: Pair<LocalDate, LocalDate>? = null,
+    val points: List<DailyValue> = emptyList(),
+    val loading: String? = null,
+    val error: String? = null,
+)
+
+data class StatsState(
+    val stats: StationStats? = null,
+    /** true quand le calcul a abouti sans aucune chronique publiée. */
+    val noData: Boolean = false,
+    val situation: FlowSituation? = null,
+    val loading: String? = null,
+    val error: String? = null,
+)
+
 class StationViewModel(private val c: AppContainer, private val id: StationId) : ViewModel() {
     private val _state = MutableStateFlow(StationUiState())
     private val publishLock = Mutex()
     val state: StateFlow<StationUiState> = _state
+
+    private val _history = MutableStateFlow(HistoryState())
+    val history: StateFlow<HistoryState> = _history
+    private val _stats = MutableStateFlow(StatsState())
+    val stats: StateFlow<StatsState> = _stats
+    private var historyJob: Job? = null
+    private var statsJob: Job? = null
 
     val isFavorite: StateFlow<Boolean> = c.favorites.observeIsFavorite(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -121,11 +168,13 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                             realtimeError = if (failed) "Les mesures récentes n'ont pas pu être actualisées. Dernières données enregistrées affichées." else null,
                         )
                     }
+                    computeSituation(_stats.value.stats)
                 }
                 launch {
                     val s = async { siteCode?.let { c.sites.get(it) } }
                     val rd = siteCode?.let { c.observations.refreshDaily(it) }
                     publish(station, zone)
+                    loadStats()
                     _state.update {
                         it.copy(
                             site = s.await(),
@@ -148,6 +197,116 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
             }
             _state.update { it.copy(loading = false, refreshing = false) }
         }
+    }
+
+    // ------------------------------------------------------------------ Historique
+
+    /** Grandeurs proposées : débits seulement si un site hydrométrique est associé. */
+    fun elabKinds(): List<ElabKind> {
+        val st = _state.value.station
+        return ElabKind.entries.filter { !it.isDischarge || st?.siteCode != null || _state.value.daily.isNotEmpty() }
+    }
+
+    private fun entityFor(kind: ElabKind): String? {
+        val st = _state.value.station ?: return null
+        return if (kind.isDischarge) c.stats.dischargeEntity(st) else st.id.code
+    }
+
+    fun openHistory() {
+        if (_history.value.kind == null) elabKinds().firstOrNull()?.let { selectKind(it) }
+    }
+
+    fun selectKind(k: ElabKind) {
+        val today = LocalDate.now(_state.value.zone)
+        _history.update {
+            it.copy(
+                kind = k,
+                from = if (k.monthly) LocalDate.of(1900, 1, 1) else it.from,
+                to = if (k.monthly) today else it.to,
+            )
+        }
+        loadHistory(download = true)
+    }
+
+    fun setHistoryRange(from: LocalDate, to: LocalDate) {
+        _history.update { it.copy(from = minOf(from, to), to = maxOf(from, to)) }
+        loadHistory(download = false)
+    }
+
+    fun setWholeChronicle() {
+        _history.update { it.copy(from = it.bounds?.first ?: LocalDate.of(1900, 1, 1), to = it.bounds?.second ?: LocalDate.now()) }
+        loadHistory(download = false)
+    }
+
+    private fun loadHistory(download: Boolean) {
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
+            val k = _history.value.kind ?: return@launch
+            val entity = entityFor(k) ?: return@launch
+            var err: Throwable? = null
+            if (download) {
+                val first = c.observations.elabBounds(entity, k.q) == null
+                _history.update {
+                    it.copy(
+                        loading = if (first) "Téléchargement de toute la chronique ${k.code} (une seule fois, de quelques secondes à une minute)…" else "Mise à jour…",
+                        error = null,
+                    )
+                }
+                err = c.observations.refreshElab(entity, k.q).exceptionOrNull()
+            }
+            val bounds = c.observations.elabBounds(entity, k.q)
+            val h = _history.value
+            val pts = c.observations.elab(entity, k.q, h.from, h.to)
+            _history.update {
+                it.copy(
+                    bounds = bounds,
+                    points = pts,
+                    loading = null,
+                    error = when {
+                        err != null && bounds == null -> "Impossible de télécharger la chronique (connexion ?)."
+                        err != null -> "Hors connexion : données enregistrées affichées."
+                        bounds == null -> "Aucune donnée ${k.code} publiée pour cette station."
+                        else -> null
+                    },
+                )
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Statistiques
+
+    fun loadStats(force: Boolean = false) {
+        if (statsJob?.isActive == true) return
+        val station = _state.value.station ?: return
+        statsJob = viewModelScope.launch {
+            val first = _stats.value.stats == null
+            _stats.update {
+                it.copy(
+                    loading = if (first || force) "Téléchargement de la chronique complète et calcul des statistiques…" else "Vérification…",
+                    error = null,
+                )
+            }
+            val zone = _state.value.zone
+            val res = c.stats.compute(station, force, LocalDate.now(zone))
+            res.onSuccess { s ->
+                _stats.update { it.copy(stats = s, noData = s == null, loading = null) }
+                computeSituation(s)
+            }.onFailure {
+                _stats.update { it.copy(loading = null, error = "Calcul impossible : vérifiez la connexion puis réessayez.") }
+            }
+        }
+    }
+
+    private suspend fun computeSituation(s: StationStats?) {
+        val d = s as? StationStats.Discharge ?: return
+        val station = _state.value.station ?: return
+        val q = _state.value.discharge?.latest ?: return
+        val daily = c.observations.elab(c.stats.dischargeEntity(station), ElabQuantity.QMNJ)
+        val zone = _state.value.zone
+        val sit = withContext(Dispatchers.Default) {
+            HydroStats.situation(daily, q.value, q.time.atZone(zone).toLocalDate(), d.stats.module)
+        }
+        _stats.update { it.copy(situation = sit) }
     }
 
     /** Recalcule l'affichage depuis la base ; sérialisé pour qu'un calcul ancien n'écrase pas un plus récent. */

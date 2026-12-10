@@ -37,6 +37,7 @@ import fr.hydroscope.app.feature.explore.ExploreScreen
 import fr.hydroscope.app.feature.explore.SettingsScreen
 import fr.hydroscope.app.feature.explore.SourcesScreen
 import fr.hydroscope.app.feature.home.HomeScreen
+import fr.hydroscope.app.feature.map.MapScreen
 import fr.hydroscope.app.feature.search.SearchScreen
 import fr.hydroscope.app.feature.station.StationScreen
 import fr.hydroscope.core.data.UserPreferences
@@ -126,12 +127,7 @@ private fun AppNavigation(readingMode: ReadingMode, onToggleReadingMode: () -> U
                 )
             }
             composable<MapRoute> {
-                ComingSoonScreen(
-                    title = "Carte nationale",
-                    message = "La carte interactive des stations, des tronçons de vigilance et des cours d'eau est en cours de développement. En attendant, retrouvez toutes les stations françaises par la recherche.",
-                    actionLabel = "Rechercher une station",
-                    onAction = { nav.navigate(SearchRoute) },
-                )
+                MapScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute) })
             }
             composable<RadarRoute> {
                 ComingSoonScreen(

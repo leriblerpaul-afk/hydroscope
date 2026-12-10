@@ -15,6 +15,8 @@
 |---|---|---|
 | Hub'Eau Hydrométrie | Licence Ouverte 2.0 selon data.gouv.fr (à confirmer) | « Données Hub'Eau Hydrométrie (eaufrance) » |
 | Vigicrues | Licence Ouverte Etalab 2.0 | « Source : Vigicrues » |
+| Fonds de carte IGN (Plan IGN v2, orthophotos) via la Géoplateforme | Licence Ouverte Etalab 2.0 | « © IGN – Plan IGN » |
 
-La palette de couleurs est reprise provisoirement de l'application de référence (charte du Syndicat
-Mixte Doubs Loue) ; aucun logo n'est utilisé. Une identité propre à HydroScope est à définir.
+L'identité visuelle (couleurs, typographie, en-têtes ondulés, graphiques) est reprise à l'identique
+de Débits Doubs-Loue, à la demande de son auteur, propriétaire des deux applications (10/12/2026) ;
+aucun logo n'est utilisé. Le code des graphiques et des statistiques provient aussi de Débits Doubs-Loue.

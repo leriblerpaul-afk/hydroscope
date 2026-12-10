@@ -7,7 +7,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Raleway (SIL Open Font License 1.1), chiffres alignés forcés (« lnum ») pour la lisibilité des valeurs. */
+/** Raleway (SIL Open Font License 1.1), comme Débits Doubs-Loue. */
 val Raleway = FontFamily(
     Font(R.font.raleway_regular, FontWeight.Normal),
     Font(R.font.raleway_medium, FontWeight.Medium),
@@ -15,28 +15,38 @@ val Raleway = FontFamily(
     Font(R.font.raleway_bold, FontWeight.Bold),
 )
 
-private fun style(size: Int, weight: FontWeight, line: Int) = TextStyle(
-    fontFamily = Raleway,
-    fontWeight = weight,
-    fontSize = size.sp,
-    lineHeight = line.sp,
-    fontFeatureSettings = "lnum",
+/** Raleway dessine par défaut des chiffres « elzéviriens » : on force les chiffres alignés. */
+private const val LINING = "lnum"
+
+private fun TextStyle.raleway(weight: FontWeight) =
+    copy(fontFamily = Raleway, fontWeight = weight, fontFeatureSettings = LINING)
+
+private val base = Typography()
+
+/** Typographie identique à Débits Doubs-Loue (tailles Material 3, graisses Raleway). */
+internal val HydroTypography = Typography(
+    displayLarge = base.displayLarge.raleway(FontWeight.Bold),
+    displayMedium = base.displayMedium.raleway(FontWeight.Bold),
+    displaySmall = base.displaySmall.raleway(FontWeight.Bold),
+    headlineLarge = base.headlineLarge.raleway(FontWeight.Bold),
+    headlineMedium = base.headlineMedium.raleway(FontWeight.SemiBold),
+    headlineSmall = base.headlineSmall.raleway(FontWeight.SemiBold),
+    titleLarge = base.titleLarge.raleway(FontWeight.SemiBold),
+    titleMedium = base.titleMedium.raleway(FontWeight.SemiBold),
+    titleSmall = base.titleSmall.raleway(FontWeight.SemiBold),
+    bodyLarge = base.bodyLarge.raleway(FontWeight.Normal),
+    bodyMedium = base.bodyMedium.raleway(FontWeight.Normal),
+    bodySmall = base.bodySmall.raleway(FontWeight.Medium),
+    labelLarge = base.labelLarge.raleway(FontWeight.SemiBold),
+    labelMedium = base.labelMedium.raleway(FontWeight.SemiBold),
+    labelSmall = base.labelSmall.raleway(FontWeight.SemiBold),
 )
 
-internal val HydroTypography = Typography(
-    displayLarge = style(52, FontWeight.Bold, 60),
-    displayMedium = style(42, FontWeight.Bold, 50),
-    displaySmall = style(34, FontWeight.Bold, 42),
-    headlineLarge = style(30, FontWeight.SemiBold, 38),
-    headlineMedium = style(26, FontWeight.SemiBold, 34),
-    headlineSmall = style(22, FontWeight.SemiBold, 30),
-    titleLarge = style(20, FontWeight.SemiBold, 28),
-    titleMedium = style(16, FontWeight.SemiBold, 24),
-    titleSmall = style(14, FontWeight.SemiBold, 20),
-    bodyLarge = style(16, FontWeight.Normal, 24),
-    bodyMedium = style(14, FontWeight.Normal, 20),
-    bodySmall = style(12, FontWeight.Normal, 16),
-    labelLarge = style(14, FontWeight.SemiBold, 20),
-    labelMedium = style(12, FontWeight.SemiBold, 16),
-    labelSmall = style(11, FontWeight.Medium, 16),
+/** Style des grands chiffres (débit principal). */
+val BigNumberStyle = TextStyle(
+    fontFamily = Raleway,
+    fontWeight = FontWeight.Bold,
+    fontSize = 34.sp,
+    lineHeight = 38.sp,
+    fontFeatureSettings = LINING,
 )

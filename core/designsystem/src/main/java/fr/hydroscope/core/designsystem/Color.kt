@@ -9,9 +9,9 @@ import fr.hydroscope.core.hydrology.TrendDirection
 import fr.hydroscope.core.model.VigilanceLevel
 
 /**
- * Palette PROVISOIRE reprise de Débits Doubs-Loue v3.1.1 (elle-même issue de la charte du
- * Syndicat Mixte Doubs Loue). À remplacer par la charte définitive d'HydroScope : toutes les
- * couleurs de l'application passent par ce fichier.
+ * Charte graphique reprise À L'IDENTIQUE de Débits Doubs-Loue, à la demande de son auteur
+ * (propriétaire des deux applications) : mêmes couleurs, mêmes formes, même typographie.
+ * Toutes les couleurs de l'application passent par ce fichier.
  */
 object Palette {
     val Marine = Color(0xFF084873)
@@ -21,54 +21,84 @@ object Palette {
     val Nuit = Color(0xFF211841)
     val Sable = Color(0xFFE5E3DF)
     val Blanc = Color(0xFFFFFFFF)
-    val Encre = Color(0xFF1B1F24)
+    val Encre = Color(0xFF0E1B26)
     val Erreur = Color(0xFFB3261E)
+}
+
+/** Couleurs des états hydrologiques calculés (jamais celles de la vigilance officielle). */
+object EtatColors {
+    /** Sous le QMNA5. */
+    val Critique = Color(0xFFC62828)
+    val Basses = Color(0xFFE39B17)
+    val Normal = Palette.Vert
+    val Hautes = Palette.Canard
+    /** Au-delà de la crue biennale calculée. */
+    val Crue = Color(0xFF6A2C91)
+}
+
+/** Bandeau d'en-tête ondulé : identique en clair et en sombre (identité visuelle). */
+object HeaderColors {
+    val Start = Palette.Marine
+    val End = Palette.Canard
+    val list get() = listOf(Start, End)
 }
 
 internal val LightColors: ColorScheme = lightColorScheme(
     primary = Palette.Marine,
     onPrimary = Palette.Blanc,
     primaryContainer = Color(0xFFD3E6F4),
-    onPrimaryContainer = Palette.Marine,
+    onPrimaryContainer = Color(0xFF02233A),
     secondary = Palette.Canard,
     onSecondary = Palette.Blanc,
     secondaryContainer = Color(0xFFCDEFF7),
-    onSecondaryContainer = Color(0xFF003845),
-    tertiary = Color(0xFF5B7A12),
+    onSecondaryContainer = Color(0xFF00313D),
+    tertiary = Color(0xFF5E7D10),
     onTertiary = Palette.Blanc,
-    tertiaryContainer = Color(0xFFE3F1C2),
-    onTertiaryContainer = Color(0xFF2B3A06),
+    tertiaryContainer = Color(0xFFE3F2B8),
+    onTertiaryContainer = Color(0xFF1C2900),
     background = Color(0xFFF6F5F2),
     onBackground = Palette.Encre,
     surface = Palette.Blanc,
     onSurface = Palette.Encre,
     surfaceVariant = Palette.Sable,
-    onSurfaceVariant = Color(0xFF45484C),
-    outline = Color(0xFF8A8D91),
+    onSurfaceVariant = Color(0xFF45505A),
+    surfaceContainerLowest = Palette.Blanc,
+    surfaceContainerLow = Color(0xFFFBFAF8),
+    surfaceContainer = Palette.Blanc,
+    surfaceContainerHigh = Color(0xFFF1EFEB),
+    surfaceContainerHighest = Palette.Sable,
+    outline = Color(0xFF8A9198),
+    outlineVariant = Palette.Sable,
     error = Palette.Erreur,
-    onError = Palette.Blanc,
 )
 
 internal val DarkColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFF8CC8EE),
-    onPrimary = Color(0xFF00344F),
+    primary = Color(0xFF7FCBEA),
+    onPrimary = Color(0xFF00344A),
     primaryContainer = Palette.Marine,
     onPrimaryContainer = Color(0xFFD3E6F4),
     secondary = Palette.Turquoise,
-    onSecondary = Color(0xFF00382E),
-    secondaryContainer = Color(0xFF00505F),
+    onSecondary = Color(0xFF00382D),
+    secondaryContainer = Color(0xFF00566A),
     onSecondaryContainer = Color(0xFFCDEFF7),
     tertiary = Palette.Vert,
-    onTertiary = Color(0xFF1E2A00),
+    onTertiary = Color(0xFF1C2900),
+    tertiaryContainer = Color(0xFF3F5508),
+    onTertiaryContainer = Color(0xFFE3F2B8),
     background = Palette.Nuit,
-    onBackground = Color(0xFFE8E6F0),
-    surface = Color(0xFF2A2150),
-    onSurface = Color(0xFFE8E6F0),
-    surfaceVariant = Color(0xFF3A3163),
-    onSurfaceVariant = Color(0xFFCAC4DA),
+    onBackground = Color(0xFFEDEAF5),
+    surface = Palette.Nuit,
+    onSurface = Color(0xFFEDEAF5),
+    surfaceVariant = Color(0xFF3A3160),
+    onSurfaceVariant = Color(0xFFC9C3DB),
+    surfaceContainerLowest = Color(0xFF1A1335),
+    surfaceContainerLow = Color(0xFF282050),
+    surfaceContainer = Color(0xFF2C2454),
+    surfaceContainerHigh = Color(0xFF362D60),
+    surfaceContainerHighest = Color(0xFF41386B),
     outline = Color(0xFF948DAA),
-    error = Color(0xFFF2B8B5),
-    onError = Color(0xFF601410),
+    outlineVariant = Color(0xFF41386B),
+    error = Color(0xFFFFB4AB),
 )
 
 /** Couleur de fond et couleur de texte associée (contraste vérifié ≥ 4,5:1). */
@@ -105,15 +135,15 @@ object VigilanceColors {
 
 object TrendColors {
     fun of(d: TrendDirection, dark: Boolean): Color = when (d) {
-        TrendDirection.RISING_FAST, TrendDirection.RISING -> if (dark) Color(0xFF8CC8EE) else Palette.Marine
-        TrendDirection.STABLE -> if (dark) Color(0xFFCAC4DA) else Color(0xFF45484C)
-        TrendDirection.FALLING, TrendDirection.FALLING_FAST -> if (dark) Color(0xFFE2B77A) else Color(0xFF8A4B12)
+        TrendDirection.RISING_FAST, TrendDirection.RISING -> if (dark) Palette.Turquoise else Palette.Canard
+        TrendDirection.STABLE -> if (dark) Color(0xFFC9C3DB) else Color(0xFF45505A)
+        TrendDirection.FALLING, TrendDirection.FALLING_FAST -> EtatColors.Basses
     }
 }
 
 /** Couleurs des graphiques. */
 object ChartColors {
-    fun observed(dark: Boolean) = if (dark) Color(0xFF8CC8EE) else Palette.Marine
+    fun observed(dark: Boolean) = if (dark) Color(0xFF7FCBEA) else Palette.Marine
     fun forecast(dark: Boolean) = if (dark) Palette.Turquoise else Palette.Canard
     fun envelope(dark: Boolean) = forecast(dark).copy(alpha = 0.22f)
     fun grid(dark: Boolean) = if (dark) Color(0x33FFFFFF) else Color(0x22000000)

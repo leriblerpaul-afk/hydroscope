@@ -41,6 +41,16 @@ avant publication sur Google Play.
   historiques ; `previsions.json` vide hors épisode de crue.
 - Règle : un niveau de vigilance n'est jamais déduit d'un débit, d'une hauteur ou d'un percentile.
 
+## Fonds de carte IGN (Géoplateforme)
+
+- Service WMTS public `https://data.geopf.fr/wmts`, sans clé ni compte (`TILEMATRIXSET=PM`,
+  Web Mercator). Couches : `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2` (Plan IGN, affiché aussi en gris)
+  et `ORTHOIMAGERY.ORTHOPHOTOS` (photographies aériennes). Mêmes URL que Débits Doubs-Loue.
+- Licence : données IGN sous Licence Ouverte Etalab 2.0 ; mention « © IGN – Plan IGN » affichée sur la carte.
+- Aucune limite de débit publiée pour le WMTS au 10/12/2026 (non vérifié sur une source officielle) :
+  HydroScope garde un cache disque de 80 Mo et télécharge au plus 6 tuiles à la fois.
+- Points des stations : coordonnées WGS84 du référentiel Hub'Eau (aucune position déduite).
+
 ## Non utilisées pour l'instant
 
 - Météo-France (radar) : impossible sans clé secrète ; nécessite un relais conforme (voir COSTS.md).

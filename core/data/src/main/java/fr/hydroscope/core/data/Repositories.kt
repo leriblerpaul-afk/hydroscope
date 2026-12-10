@@ -30,6 +30,18 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+/** Station sur la carte : position officielle du référentiel Hub'Eau. */
+data class StationPin(
+    val id: StationId,
+    val label: String,
+    val riverLabel: String?,
+    val communeLabel: String?,
+    val departmentCode: String?,
+    val latitude: Double,
+    val longitude: Double,
+    val active: Boolean?,
+)
+
 /** Horodatage d'une donnée locale : sert à afficher « Dernières données enregistrées le… ». */
 data class Cached<T>(val value: T, val acquiredAt: Instant?, val error: Throwable? = null)
 
@@ -81,6 +93,12 @@ class StationRepository(
     }
 
     suspend fun get(id: StationId): Station? = db.stations().get(id.toString())?.toModel()
+
+    /** Stations géolocalisées pour la carte nationale. */
+    suspend fun pins(): List<StationPin> = db.stations().pins().mapNotNull { r ->
+        val id = StationId.parse(r.id) ?: return@mapNotNull null
+        StationPin(id, r.label, r.riverLabel, r.communeLabel, r.departmentCode, r.latitude, r.longitude, r.active)
+    }
 
     suspend fun getAll(ids: List<StationId>): List<Station> =
         db.stations().getAll(ids.map { it.toString() }).map { it.toModel() }
@@ -143,17 +161,49 @@ class ObservationRepository(
      * Débits moyens journaliers (QmnJ) d'un site : chronique complète la première fois, puis
      * mise à jour incrémentale avec recouvrement (corrections et validations du producteur).
      */
-    suspend fun refreshDaily(siteCode: String): Result<Int> = runCatching {
+    suspend fun refreshDaily(siteCode: String): Result<Int> = refreshElab(siteCode, ElabQuantity.QMNJ, maxAge = Duration.ofHours(1))
+
+    /**
+     * Grandeur élaborée [kind] de l'entité [entityCode] (site pour les débits, station pour les
+     * hauteurs) : chronique complète la première fois, puis incrémentale (recouvrement de 90 jours).
+     * Ne refait rien si la dernière actualisation réussie date de moins de [maxAge].
+     */
+    suspend fun refreshElab(entityCode: String, kind: ElabQuantity, maxAge: Duration = Duration.ofHours(12)): Result<Int> = runCatching {
         val now = clock()
-        val agg = Aggregation.DAILY_MEAN.name
-        val latest = db.observations().latestTime(provider.id, siteCode, Quantity.DISCHARGE.name, agg)
+        val key = elabSyncKey(entityCode, kind)
+        val last = db.syncState().get(key)?.lastSuccessEpochSec
+        if (last != null && Duration.between(Instant.ofEpochSecond(last), now) < maxAge) return@runCatching 0
+        val latest = db.observations().latestTime(provider.id, entityCode, kind.quantity.name, kind.aggregation.name)
         val from = latest?.let { Instant.ofEpochSecond(it).atOffset(ZoneOffset.UTC).toLocalDate().minusDays(DAILY_OVERLAP_DAYS) }
-        val dtos = api.observationsElab(siteCode, ElabQuantity.QMNJ, from, null)
-        val obs = HubEauMappers.preferSiteLevel(dtos).mapNotNull { HubEauMappers.observationElab(it, ElabQuantity.QMNJ, siteCode, now) }
-            .map { it.copy(stationCode = siteCode) }
+        val dtos = api.observationsElab(entityCode, kind, from, null)
+        val obs = HubEauMappers.preferSiteLevel(dtos).mapNotNull { HubEauMappers.observationElab(it, kind, entityCode, now) }
+            .map { it.copy(stationCode = entityCode) }
         obs.chunked(2000).forEach { chunk -> db.observations().upsertAll(chunk.map { it.toEntity() }) }
-        db.syncState().upsert(SyncStateEntity("daily:$siteCode", now.epochSecond, now.epochSecond, null, obs.size))
+        db.syncState().upsert(SyncStateEntity(key, now.epochSecond, now.epochSecond, null, obs.size))
         obs.size
+    }.onFailure { e ->
+        val key = elabSyncKey(entityCode, kind)
+        val prev = db.syncState().get(key)
+        db.syncState().upsert(SyncStateEntity(key, prev?.lastSuccessEpochSec, clock().epochSecond, e.message, prev?.itemCount))
+    }
+
+    private fun elabSyncKey(entityCode: String, kind: ElabQuantity) =
+        if (kind == ElabQuantity.QMNJ) "daily:$entityCode" else "elab:$entityCode:${kind.code}"
+
+    /** Valeurs élaborées enregistrées localement, entre [from] et [to] inclus (jours UTC). */
+    suspend fun elab(entityCode: String, kind: ElabQuantity, from: LocalDate? = null, to: LocalDate? = null): List<DailyValue> =
+        db.observations().range(
+            provider.id, entityCode, kind.quantity.name, kind.aggregation.name,
+            from?.atStartOfDay(ZoneOffset.UTC)?.toEpochSecond() ?: Long.MIN_VALUE,
+            to?.atStartOfDay(ZoneOffset.UTC)?.toEpochSecond() ?: Long.MAX_VALUE,
+        ).map { it.toDailyValue() }
+
+    /** Première et dernière date disponibles localement ; null si aucune valeur. */
+    suspend fun elabBounds(entityCode: String, kind: ElabQuantity): Pair<LocalDate, LocalDate>? {
+        val a = db.observations().earliestTime(provider.id, entityCode, kind.quantity.name, kind.aggregation.name) ?: return null
+        val b = db.observations().latestTime(provider.id, entityCode, kind.quantity.name, kind.aggregation.name) ?: return null
+        fun d(s: Long) = Instant.ofEpochSecond(s).atOffset(ZoneOffset.UTC).toLocalDate()
+        return d(a) to d(b)
     }
 
     suspend fun daily(siteCode: String, from: LocalDate = LocalDate.of(1800, 1, 1)): List<DailyValue> =

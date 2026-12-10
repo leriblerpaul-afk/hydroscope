@@ -1,0 +1,291 @@
+package fr.hydroscope.app.feature.map
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ZoomOutMap
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.ui.LocalAppContainer
+import fr.hydroscope.core.common.FrenchFormat
+import fr.hydroscope.core.data.StationPin
+import fr.hydroscope.core.designsystem.Palette
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.math.ln
+import kotlin.math.pow
+
+data class MapUiState(
+    val pins: List<StationPin> = emptyList(),
+    val loading: Boolean = true,
+    val error: String? = null,
+)
+
+class MapViewModel(private val c: AppContainer) : ViewModel() {
+    private val _state = MutableStateFlow(MapUiState())
+    val state: StateFlow<MapUiState> = _state
+
+    init {
+        viewModelScope.launch {
+            var pins = c.stations.pins()
+            if (pins.isEmpty()) {
+                // Premier lancement : le référentiel national n'est pas encore enregistré.
+                c.stations.syncReferential(force = false)
+                pins = c.stations.pins()
+            }
+            _state.update {
+                it.copy(
+                    pins = pins,
+                    loading = false,
+                    error = if (pins.isEmpty()) "Référentiel des stations indisponible (connexion ?). Réessayez plus tard." else null,
+                )
+            }
+        }
+    }
+}
+
+/** Regroupement à l'écran : une cellule de grille → un cercle avec le nombre de stations. */
+internal data class Cluster(val x: Float, val y: Float, val pins: List<StationPin>)
+
+/** Au-delà de ce zoom, chaque station est dessinée individuellement. */
+private const val CLUSTER_UNTIL_ZOOM = 10.5
+
+internal fun clusters(pins: List<StationPin>, p: Projector, cellPx: Float, zoom: Double): List<Cluster> {
+    val w = p.size.width
+    val h = p.size.height
+    val margin = cellPx
+    val visible = ArrayList<Pair<Offset, StationPin>>()
+    for (pin in pins) {
+        val o = p.toScreen(pin.longitude, pin.latitude)
+        if (o.x >= -margin && o.x <= w + margin && o.y >= -margin && o.y <= h + margin) visible += o to pin
+    }
+    if (zoom >= CLUSTER_UNTIL_ZOOM) return visible.map { (o, pin) -> Cluster(o.x, o.y, listOf(pin)) }
+    val cells = HashMap<Long, MutableList<Pair<Offset, StationPin>>>()
+    for (e in visible) {
+        val cx = kotlin.math.floor(e.first.x / cellPx).toLong()
+        val cy = kotlin.math.floor(e.first.y / cellPx).toLong()
+        cells.getOrPut(cx * 100_000 + cy) { ArrayList() } += e
+    }
+    return cells.values.map { list ->
+        Cluster(list.map { it.first.x }.average().toFloat(), list.map { it.first.y }.average().toFloat(), list.map { it.second })
+    }
+}
+
+/** Emprise de la France métropolitaine (ouest, sud, est, nord). */
+private val FRANCE = doubleArrayOf(-5.2, 41.3, 9.6, 51.1)
+
+@Composable
+fun MapScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
+    val container = LocalAppContainer.current
+    val context = LocalContext.current
+    remember { IgnTiles.init(container.httpClient, context.cacheDir) }
+    val vm: MapViewModel = viewModel { MapViewModel(container) }
+    val ui by vm.state.collectAsStateWithLifecycle()
+    val mapState = remember { MapState(2.4, 46.6, 5.5).also { it.requestFit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) } }
+    var layerName by rememberSaveable { mutableStateOf(BaseLayer.GRIS.name) }
+    val layer = BaseLayer.valueOf(layerName)
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = ui.pins.firstOrNull { it.id.toString() == selectedId }
+    val density = LocalDensity.current
+    val cellPx = with(density) { 46.dp.toPx() }
+    val measurer = rememberTextMeasurer()
+    val countStyle = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    val pinRadius = with(density) { 5.5.dp.toPx() }
+    val stroke = with(density) { 1.5.dp.toPx() }
+    val selectedColor = Palette.Marine
+
+    Box(Modifier.fillMaxSize()) {
+        TileMap(
+            state = mapState,
+            base = layer,
+            modifier = Modifier.fillMaxSize(),
+            attribution = "© IGN – Plan IGN · Stations : Hub'Eau",
+            onTap = { lon, lat ->
+                val p = mapState.projector()
+                val tap = p.toScreen(lon, lat)
+                val cl = clusters(ui.pins, p, cellPx, mapState.zoom)
+                val hit = cl.minByOrNull { (it.x - tap.x).pow(2) + (it.y - tap.y).pow(2) }
+                val dist2 = hit?.let { (it.x - tap.x).pow(2) + (it.y - tap.y).pow(2) } ?: Float.MAX_VALUE
+                val tol = with(density) { 26.dp.toPx() }
+                if (hit == null || dist2 > tol * tol) {
+                    selectedId = null
+                } else if (hit.pins.size == 1) {
+                    selectedId = hit.pins.first().id.toString()
+                } else {
+                    // Zoom sur le groupe touché.
+                    val (cLon, cLat) = p.toLonLat(Offset(hit.x, hit.y))
+                    mapState.zoom = (mapState.zoom + 2).coerceAtMost(layer.maxZoom.toDouble())
+                    mapState.lon = cLon
+                    mapState.lat = cLat
+                }
+            },
+            overlay = { p ->
+                val cl = clusters(ui.pins, p, cellPx, mapState.zoom)
+                for (c in cl) {
+                    val o = Offset(c.x, c.y)
+                    if (c.pins.size == 1) {
+                        val pin = c.pins.first()
+                        val isSel = pin.id.toString() == selectedId
+                        val fill = when {
+                            isSel -> selectedColor
+                            pin.active == false -> Color(0xFF8A9198)
+                            else -> Palette.Canard
+                        }
+                        val r = if (isSel) pinRadius * 1.6f else pinRadius
+                        drawCircle(Color.White, r + stroke, o)
+                        drawCircle(fill, r, o)
+                    } else {
+                        val n = c.pins.size
+                        val r = with(density) { (11.dp + (ln(n.toDouble()) * 2.2).dp).toPx() }
+                        drawCircle(Palette.Canard.copy(alpha = 0.25f), r + stroke * 3, o)
+                        drawCircle(Palette.Marine, r, o)
+                        drawCircle(Color.White, r, o, style = Stroke(stroke))
+                        val t = measurer.measure(if (n >= 1000) "${n / 1000},${(n % 1000) / 100} k" else "$n", countStyle)
+                        drawText(t, topLeft = Offset(o.x - t.size.width / 2f, o.y - t.size.height / 2f))
+                    }
+                }
+            },
+        )
+
+        // Barre du haut : recherche + fonds de carte.
+        Column(Modifier.statusBarsPadding().padding(12.dp).fillMaxWidth()) {
+            Surface(
+                onClick = onSearch,
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 3.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        if (ui.loading) "Chargement des stations…" else "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BaseLayer.entries.forEach { b ->
+                    FilterChip(
+                        selected = b == layer,
+                        onClick = { layerName = b.name },
+                        label = { Text(b.label) },
+                        colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
+                    )
+                }
+            }
+            if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
+            ui.error?.let {
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(top = 6.dp)) {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(8.dp))
+                }
+            }
+        }
+
+        // Zoom.
+        Column(
+            Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SmallFloatingActionButton(onClick = { mapState.zoom = (mapState.zoom + 1).coerceAtMost(layer.maxZoom.toDouble()) }) {
+                Icon(Icons.Outlined.Add, contentDescription = "Zoomer")
+            }
+            SmallFloatingActionButton(onClick = { mapState.zoom = (mapState.zoom - 1).coerceAtLeast(MIN_ZOOM) }) {
+                Icon(Icons.Outlined.Remove, contentDescription = "Dézoomer")
+            }
+            SmallFloatingActionButton(onClick = { mapState.fit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) }) {
+                Icon(Icons.Outlined.ZoomOutMap, contentDescription = "Toute la France")
+            }
+        }
+
+        // Station sélectionnée.
+        if (selected != null) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 6.dp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                selected.riverLabel?.let { FrenchFormat.placeName(it) } ?: selected.label,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(selected.label, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            val place = listOfNotNull(
+                                selected.communeLabel?.let { FrenchFormat.placeName(it) },
+                                selected.departmentCode?.let { "($it)" },
+                            ).joinToString(" ")
+                            Text(
+                                listOf(place, selected.id.code).filter { it.isNotBlank() }.joinToString(" · ") +
+                                    if (selected.active == false) " · station fermée" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { selectedId = null }) { Icon(Icons.Outlined.Close, contentDescription = "Fermer") }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = { onOpenStation(selected.id.toString()) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Ouvrir la fiche de la station")
+                    }
+                }
+            }
+        }
+    }
+}

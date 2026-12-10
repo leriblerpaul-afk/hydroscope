@@ -3,16 +3,14 @@ package fr.hydroscope.app
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.junit.After
 import org.junit.Assert.assertNull
@@ -59,53 +57,105 @@ class AppStartTest {
     private fun tryWaitAny(vararg texts: String, timeoutMs: Long): Boolean =
         runCatching { waitAny(*texts, timeoutMs = timeoutMs) }.isSuccess
 
+    private fun scrollTo(text: String) {
+        rule.onAllNodesWithText(text, substring = true).onFirst().performScrollTo()
+    }
+
+    private fun clickText(text: String) = rule.onAllNodesWithText(text).onFirst().performClick()
+
     @Test fun startsAndShowsMainTabs() {
         waitAny("Mes stations")
         // Requête Vigicrues réelle : succès (source affichée) ou échec signalé, mais jamais de plantage.
         waitAny("Source : Vigicrues", "Vigilance indisponible", "n'a pas pu", timeoutMs = 120_000)
         shot("01_accueil")
 
-        rule.onAllNodesWithText("Explorer").onFirst().performClick()
+        clickText("Explorer")
         waitAny("Modules")
         shot("02_explorer")
 
-        rule.onAllNodesWithText("Réglages").onFirst().performClick()
+        clickText("Réglages")
         waitAny("Niveau de lecture")
         shot("03_reglages")
     }
 
-    /** Parcours complet : référentiel national, recherche par code, fiche station. */
+    /** Carte nationale : référentiel réel (≈ 6 500 stations) sur fond IGN. */
+    @Test fun nationalMap() {
+        waitAny("Mes stations")
+        clickText("Carte")
+        val loaded = tryWaitAny("Rechercher parmi", "Référentiel des stations indisponible", timeoutMs = 240_000)
+        assumeTrue("Référentiel Hub'Eau indisponible pendant le test", loaded && hasAny("Rechercher parmi"))
+        // Laisse arriver les tuiles IGN (réseau réel).
+        repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
+        shot("04_carte_france")
+        repeat(3) { rule.onAllNodesWithContentDescription("Zoomer").onFirst().performClick() }
+        repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
+        shot("05_carte_zoom")
+    }
+
+    /** Parcours complet : recherche par code, fiche grand public, puis fiche expert à onglets. */
     @Test fun searchAndOpenStation() {
         waitAny("Mes stations")
         rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
         rule.onNode(hasSetTextAction()).performTextInput("U263401001")
         val found = tryWaitAny("Code U263401001", timeoutMs = 240_000)
-        shot("04_recherche")
+        shot("06_recherche")
         assumeTrue("Référentiel Hub'Eau indisponible pendant le test", found)
 
         rule.onAllNodesWithText("Code U263401001", useUnmergedTree = true).onFirst().performClick()
-        waitAny("Situation actuelle")
+        waitAny("En ce moment")
         // Fin de la récupération temps réel : valeur affichée, ou absence/erreur explicitement signalée.
-        waitAny("Dernière mesure", "indisponibles pour le moment", "Aucune mesure récente", timeoutMs = 120_000)
-        println("[parcours] mesure temps réel affichée : ${hasAny("Dernière mesure")}")
+        waitAny("Mesure ", "indisponibles pour le moment", "Aucune mesure récente", timeoutMs = 120_000)
+        println("[parcours] mesure temps réel affichée : ${hasAny("temps réel brut")}")
         Thread.sleep(2_000)
-        shot("05_fiche_station")
+        shot("07_public_haut")
 
-        // Les sections hors écran ne sont composées qu'une fois amenées à l'écran (liste paresseuse).
-        val scroller = rule.onAllNodes(hasScrollToNodeAction()).onFirst()
-        scroller.performScrollToNode(hasText("Crues et prévisions officielles"))
-        waitAny("Crues historiques", "aucune prévision", "Vigicrues momentanément", "ne bénéficie", timeoutMs = 120_000)
-        shot("06_fiche_crues")
         runCatching {
-            scroller.performScrollToNode(hasText("Évolution récente"))
-            shot("07_fiche_graphique")
-        }.onFailure { println("[parcours] défilement graphique impossible : $it") }
+            scrollTo("Évolution")
+            shot("08_public_graphique")
+        }.onFailure { println("[parcours] graphique : $it") }
         runCatching {
-            scroller.performScrollToNode(hasText("Historique des débits journaliers"))
-            rule.onAllNodesWithText("Historique des débits journaliers").onFirst().performClick()
-            waitAny("Chronique disponible", "Aucun débit moyen", "n'a pas pu être actualisé", timeoutMs = 180_000)
-            scroller.performScrollToNode(hasText("Toute la chronique"))
-            shot("08_fiche_historique")
+            waitAny("Le débit au fil de l'année", timeoutMs = 240_000)
+            scrollTo("Le débit au fil de l'année")
+            shot("09_public_annee")
+        }.onFailure { println("[parcours] moyennes mensuelles : $it") }
+        runCatching {
+            scrollTo("Crues et prévisions officielles")
+            waitAny("Crues historiques", "aucune prévision", "Vigicrues momentanément", "ne bénéficie", timeoutMs = 120_000)
+            scrollTo("Crues et prévisions officielles")
+            shot("10_public_crues")
+        }.onFailure { println("[parcours] crues : $it") }
+
+        // Mode expert : onglets à la manière de Débits Doubs-Loue.
+        rule.onAllNodesWithContentDescription("Mode grand public actif, passer en mode expert").onFirst().performClick()
+        waitAny("Statistiques")
+        waitAny("Sur la période", "Aucune mesure temps réel", timeoutMs = 60_000)
+        shot("11_expert_direct")
+
+        clickText("Historique")
+        runCatching {
+            waitAny("Chronique disponible", "Aucune donnée", "Impossible de télécharger", timeoutMs = 240_000)
+            Thread.sleep(1_000)
+            shot("12_expert_historique")
         }.onFailure { println("[parcours] historique : $it") }
+
+        clickText("Statistiques")
+        runCatching {
+            waitAny("Valeurs caractéristiques", "Calcul impossible", "Aucune chronique", timeoutMs = 300_000)
+            Thread.sleep(1_000)
+            shot("13_expert_stats")
+            scrollTo("Ajustement de Gumbel")
+            shot("14_expert_crues")
+            scrollTo("Débits mensuels moyens")
+            shot("15_expert_mensuels")
+            scrollTo("Valeur dépassée")
+            shot("16_expert_classes")
+        }.onFailure { println("[parcours] statistiques : $it") }
+
+        clickText("Infos")
+        waitAny("Localisation")
+        shot("17_expert_infos")
+
+        // Retour au mode grand public pour les tests suivants (préférence enregistrée).
+        rule.onAllNodesWithContentDescription("Mode expert actif, passer en mode grand public").onFirst().performClick()
     }
 }

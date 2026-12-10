@@ -24,6 +24,10 @@ L'application interroge directement des services publics : Hub'Eau (`hubeau.eauf
 Vigicrues (`www.vigicrues.gouv.fr`). Comme pour tout site web, ces services reçoivent votre adresse IP
 et l'identifiant d'application envoyé dans l'en-tête User-Agent (« HydroScope » et sa version).
 
+La carte nationale télécharge les fonds de carte de la Géoplateforme de l'IGN (`data.geopf.fr`) :
+ce service reçoit votre adresse IP et les numéros des tuiles affichées, donc la zone que vous
+regardez sur la carte. Votre position GPS n'est jamais utilisée (aucune permission de localisation).
+
 ## Permissions Android
 
 `INTERNET` et `ACCESS_NETWORK_STATE` uniquement.

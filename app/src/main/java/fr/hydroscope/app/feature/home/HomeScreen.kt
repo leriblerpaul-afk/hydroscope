@@ -1,6 +1,25 @@
 package fr.hydroscope.app.feature.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import fr.hydroscope.core.designsystem.BigNumberStyle
+import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.WaveHeader
+import fr.hydroscope.core.designsystem.WaveLine
+import fr.hydroscope.core.designsystem.trendIcon
+import fr.hydroscope.core.designsystem.TrendColors
+import fr.hydroscope.core.designsystem.LocalDarkTheme
+import fr.hydroscope.core.designsystem.charts.Sparkline
+import fr.hydroscope.core.designsystem.charts.XY
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,7 +55,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.hydroscope.app.AppContainer
 import fr.hydroscope.app.ui.LocalAppContainer
-import fr.hydroscope.app.ui.ScreenScaffold
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Freshness
@@ -70,6 +88,8 @@ data class FavoriteSummary(
     val station: Station,
     /** Débit si disponible, sinon hauteur. */
     val main: QuantitySituation?,
+    /** Hauteur, quand [main] est le débit. */
+    val height: QuantitySituation? = null,
 )
 
 data class HomeState(
@@ -150,15 +170,16 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         val summaries = stations.map { s ->
             val zone = Zones.forDepartment(s.departmentCode)
             val q = c.observations.realtime(s.id.code, Quantity.DISCHARGE, since)
+            val h = c.observations.realtime(s.id.code, Quantity.HEIGHT, since)
+            val heightSit = if (h.isNotEmpty()) SituationCalculator.compute(Quantity.HEIGHT, h.map { it.toTimePoint() }, emptyList(), now, zone) else null
             val main = if (q.isNotEmpty()) {
                 // Situation saisonnière seulement si l'historique est déjà en cache (consultation de la fiche).
                 val daily = s.siteCode?.let { c.observations.daily(it, now.atZone(zone).toLocalDate().minusYears(80)) }.orEmpty()
                 SituationCalculator.compute(Quantity.DISCHARGE, q.map { it.toTimePoint() }, daily, now, zone)
             } else {
-                val h = c.observations.realtime(s.id.code, Quantity.HEIGHT, since)
-                if (h.isNotEmpty()) SituationCalculator.compute(Quantity.HEIGHT, h.map { it.toTimePoint() }, emptyList(), now, zone) else null
+                heightSit
             }
-            FavoriteSummary(s, main)
+            FavoriteSummary(s, main, heightSit.takeIf { main?.quantity == Quantity.DISCHARGE })
         }
         _state.update { it.copy(favorites = summaries, now = now) }
     }
@@ -170,48 +191,63 @@ fun HomeScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
     val vm: HomeViewModel = viewModel { HomeViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
 
-    ScreenScaffold(
-        title = "HydroScope",
-        subtitle = "Observer, comprendre, anticiper.",
-        actions = {
-            IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = "Rechercher une station") }
-            IconButton(onClick = vm::refresh) { Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser") }
-        },
-    ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            item { VigilanceCard(state) }
-            item {
+    val bg = MaterialTheme.colorScheme.background
+    LazyColumn(
+        Modifier.fillMaxSize().background(bg),
+        contentPadding = PaddingValues(bottom = Spacing.lg),
+    ) {
+        item { HomeHeader(bg, state, onSearch, vm::refresh) }
+        item { Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { VigilanceCard(state) } }
+        item {
+            Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Mes stations", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text("Mes stations", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                        WaveLine(MaterialTheme.colorScheme.secondary, Modifier.padding(top = 2.dp))
+                    }
                     TextButton(onClick = onSearch) { Text("Ajouter") }
                 }
-                if (state.refreshingFavorites) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (state.refreshingFavorites) LinearProgressIndicator(Modifier.fillMaxWidth().padding(end = 12.dp, top = 4.dp))
                 state.favoritesError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
-            if (state.favoritesLoaded && state.favorites.isEmpty()) {
-                item {
-                    EmptyState(
-                        title = "Aucune station suivie",
-                        message = "Recherchez une rivière, une commune ou un code de station, puis touchez l'étoile pour la retrouver ici.",
-                        action = { Button(onClick = onSearch) { Text("Rechercher une station") } },
-                    )
-                }
-            }
-            items(state.favorites, key = { it.station.id.toString() }) { f ->
-                FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
-            }
+        }
+        if (state.favoritesLoaded && state.favorites.isEmpty()) {
             item {
-                Text(
-                    "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau et Vigicrues.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacing.sm),
+                EmptyState(
+                    title = "Aucune station suivie",
+                    message = "Recherchez une rivière, une commune ou un code de station, ou trouvez-la sur la carte, puis touchez l'étoile pour la retrouver ici.",
+                    action = { Button(onClick = onSearch) { Text("Rechercher une station") } },
                 )
             }
+        }
+        items(state.favorites, key = { it.station.id.toString() }) { f ->
+            FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
+        }
+        item {
+            Text(
+                "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau et Vigicrues.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = Spacing.sm),
+            )
+        }
+    }
+}
+
+private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
+
+@Composable
+private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefresh: () -> Unit) {
+    val today = LocalDate.now(Zones.PARIS).format(longDay).replaceFirstChar { it.uppercase() }
+    WaveHeader(background = bg) {
+        Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 4.dp, top = 4.dp, bottom = 48.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = "Rechercher une station", tint = Color.White) }
+                IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser", tint = Color.White) }
+            }
+            Text("HydroScope", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+            Text("Observer, comprendre, anticiper.", style = MaterialTheme.typography.titleSmall, color = Color.White)
+            Text(today, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
         }
     }
 }
@@ -282,30 +318,72 @@ private fun VigilanceCard(state: HomeState) {
 @Composable
 private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) {
     val s = f.station
-    HydroCard(onClick = onClick) {
-        Text(s.riverLabel ?: s.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(s.label, style = MaterialTheme.typography.titleSmall)
-        Spacer(Modifier.height(Spacing.sm))
-        val m = f.main
-        val latest = m?.latest
-        if (m == null || latest == null) {
-            Text("Aucune mesure récente disponible.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            return@HydroCard
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(FrenchFormat.valueWithUnit(m.quantity, latest.value), style = MaterialTheme.typography.headlineSmall)
-                val zone = Zones.forDepartment(s.departmentCode)
-                val old = m.freshness == Freshness.OLD || m.freshness == Freshness.VERY_OLD
-                Text(
-                    "${m.quantity.label} · ${FrenchDates.relative(latest.time, now, zone)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (old) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    val m = f.main
+    val latest = m?.latest
+    val zone = Zones.forDepartment(s.departmentCode)
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        s.riverLabel?.let { FrenchFormat.placeName(it) } ?: s.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(s.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val old = m?.freshness == Freshness.OLD || m?.freshness == Freshness.VERY_OLD
+                    Text(
+                        if (latest == null) "Aucune mesure récente" else "Mesure ${FrenchDates.relative(latest.time, now, zone)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (old) EtatColors.Basses else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    (m?.seasonal as? SeasonalAssessment.Available)?.let { SeasonalPill(it.seasonalClass) }
+                }
+                if (m != null && latest != null) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            m.trend?.main?.let {
+                                Icon(
+                                    trendIcon(it.direction),
+                                    contentDescription = "Tendance ${it.direction.label}",
+                                    tint = TrendColors.of(it.direction, LocalDarkTheme.current),
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            }
+                            Text(FrenchFormat.value(m.quantity, latest.value), style = BigNumberStyle, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Text(m.quantity.unit.symbol, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        f.height?.latest?.let { h ->
+                            Text(
+                                "H ${FrenchFormat.valueWithUnit(Quantity.HEIGHT, h.value)}",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                m.trend?.main?.let { TrendLabel(it.direction) }
-                (m.seasonal as? SeasonalAssessment.Available)?.let { SeasonalPill(it.seasonalClass) }
+            val spark = m?.series.orEmpty().filter { it.time.isAfter(now.minus(Duration.ofHours(48))) }
+            if (spark.size >= 2) {
+                Spacer(Modifier.height(8.dp))
+                Sparkline(
+                    spark.map { XY(it.time.epochSecond.toDouble(), it.value) },
+                    xMin = now.minus(Duration.ofHours(48)).epochSecond.toDouble(),
+                    xMax = now.epochSecond.toDouble(),
+                    description = "Évolution sur 48 heures",
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("−48 h", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("maintenant", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                }
             }
         }
     }
