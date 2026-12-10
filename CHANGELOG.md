@@ -19,6 +19,13 @@ Phase 3, première partie : nappes (fiche reprise de Débits Doubs-Loue).
   (bandes colorées très bas → très haut), années superposées, chronique zoomable, statistiques
   (records, battement, IPS mensuel sur 24 mois, années les plus basses), infos et lien ADES.
 
+Suite du cahier des charges (10/12/2026, soir).
+
+- Widget d'écran d'accueil « Mes stations » : favoris rangés par cours d'eau (amont → aval),
+  valeur, flèche de tendance et heure de mesure, puis températures suivies ; nombre de lignes
+  selon la taille ; actualisé environ toutes les 30 min (WorkManager, réseau requis) et dès que
+  les favoris changent ; toucher une station ouvre sa fiche.
+
 Retours sur test8 (10/12/2026).
 
 - Couche « Assecs » : corrigée sur téléphone. L'API Écoulement renvoie l'adresse de la page

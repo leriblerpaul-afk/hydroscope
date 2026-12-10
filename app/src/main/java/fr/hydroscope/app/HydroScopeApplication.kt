@@ -9,7 +9,10 @@ import fr.hydroscope.core.data.StationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import fr.hydroscope.app.widget.StationsWidget
 
 class HydroScopeApplication : Application(), RepositoryProvider {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -27,5 +30,13 @@ class HydroScopeApplication : Application(), RepositoryProvider {
         appScope.launch { runCatching { ReferentialSyncWorker.schedule(this@HydroScopeApplication) } }
         runCatching { Notifier.createChannels(this) }
         appScope.launch { runCatching { AlertWorker.sync(this@HydroScopeApplication, container.alerts.all()) } }
+        // Widget : redessiné dès que les favoris changent (rien n'est fait sans widget posé).
+        appScope.launch {
+            runCatching {
+                combine(container.favorites.observe(), container.envFavorites.observe()) { a, b -> a to b }
+                    .distinctUntilChanged()
+                    .collect { StationsWidget.refreshNow(this@HydroScopeApplication) }
+            }
+        }
     }
 }

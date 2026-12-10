@@ -117,6 +117,7 @@ private val modules = listOf(
     Module("Assecs (observations ONDE)", "Observations visuelles d'été de l'OFB sur la carte : écoulement visible, faible, non visible ou assec, avec l'historique de chaque site.", ModuleStatus.AVAILABLE),
     Module("Qualité de l'eau", "Analyses physico-chimiques publiées par les réseaux officiels.", ModuleStatus.PLANNED),
     Module("Alertes personnelles", "Seuils de débit ou de hauteur choisis sur n'importe quelle station, en crue ou en étiage, vérifiés sur le téléphone.", ModuleStatus.AVAILABLE),
+    Module("Widget d'écran d'accueil", "Vos stations favorites et températures suivies sur l'écran d'accueil du téléphone : valeur, tendance, heure de mesure.", ModuleStatus.AVAILABLE),
     Module("Graphiques partageables", "Partage d'un graphique en image, avec la station, la période et la source.", ModuleStatus.AVAILABLE),
 )
 

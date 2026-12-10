@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">HydroScope</string>
     <string name="slogan">Observer, comprendre, anticiper.</string>
+    <string name="widget_stations_label">Mes stations HydroScope</string>
+    <string name="widget_stations_description">Débit ou hauteur, tendance et heure de mesure de vos stations favorites, et température de l\'eau suivie.</string>
 </resources>
