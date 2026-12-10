@@ -52,6 +52,21 @@ class HubEauEnvironmentLiveTest {
         notice("Chronique $code sur 1 an : ${ch.getOrNull()?.size} ${ch.exceptionOrNull() ?: ""} plus récente ${ch.getOrNull()?.firstOrNull()} plus ancienne ${ch.getOrNull()?.lastOrNull()}")
     }
 
+    @Test fun vigieau() = runBlocking {
+        val api = VigiEauApi(http)
+        // Besançon (centre), Vuillafans (Loue), et un point en mer (aucune zone attendue).
+        for ((lon, lat) in listOf(6.0241 to 47.2378, 6.2077 to 47.0743, -6.0 to 46.0)) {
+            for (t in listOf("SUP", "SOU")) {
+                val raw = runCatching { api.raw("zones", mapOf("lon" to "$lon", "lat" to "$lat", "zoneType" to t)) }
+                notice("VigiEau $lon,$lat $t : " + raw.fold({ it.take(500) }, { "ERREUR $it" }))
+            }
+        }
+        val r = runCatching { api.zonesAt(6.0241, 47.2378) }
+        notice("VigiEau analysé Besançon : ${r.getOrNull() ?: r.exceptionOrNull()}".take(600))
+        val noAlert = runCatching { api.raw("zones", mapOf("commune" to "25056")) }
+        notice("VigiEau commune 25056 : " + noAlert.fold({ it.take(300) }, { "ERREUR $it" }))
+    }
+
     @Test fun ecoulement() = runBlocking {
         val api = HubEauEcoulementApi(http)
         val obs = api.observations(LocalDate.now().minusDays(400))
