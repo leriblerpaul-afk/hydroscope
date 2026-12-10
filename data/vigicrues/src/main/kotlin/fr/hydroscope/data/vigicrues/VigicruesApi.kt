@@ -1,5 +1,7 @@
 package fr.hydroscope.data.vigicrues
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import fr.hydroscope.core.model.FloodSection
 import fr.hydroscope.core.model.FloodStationInfo
 import fr.hydroscope.core.model.Forecast
@@ -43,12 +45,14 @@ class VigicruesApi(
         private val geoDate = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss.SSS")
     }
 
-    private fun parse(url: String, body: String): JsonElement =
+    /** Analyse hors du fil principal (le GeoJSON national pèse plusieurs Mo). */
+    private suspend fun parse(url: String, body: String): JsonElement = withContext(Dispatchers.Default) {
         try {
             json.parseToJsonElement(body)
         } catch (e: Exception) {
             throw ApiError.Parse(url, e)
         }
+    }
 
     /** Tronçons de vigilance (référentiel national). */
     suspend fun sections(): List<FloodSection> {

@@ -1,5 +1,7 @@
 package fr.hydroscope.data.hubeau
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import fr.hydroscope.core.model.Quantity
 import fr.hydroscope.core.network.ApiError
 import fr.hydroscope.core.network.JsonHttp
@@ -50,11 +52,14 @@ class HubEauHydrometryApi(
             (1..95).filter { it != 20 }.map { "%02d".format(it) } + listOf("2A", "2B", "971", "972", "973", "974", "976")
     }
 
-    private fun <T> parse(url: String, body: String, ser: KSerializer<HubEauPage<T>>): HubEauPage<T> =
-        try {
-            json.decodeFromString(ser, body)
-        } catch (e: Exception) {
-            throw ApiError.Parse(url, e)
+    /** Analyse hors du fil principal (une page peut contenir 20 000 valeurs). */
+    private suspend fun <T> parse(url: String, body: String, ser: KSerializer<HubEauPage<T>>): HubEauPage<T> =
+        withContext(Dispatchers.Default) {
+            try {
+                json.decodeFromString(ser, body)
+            } catch (e: Exception) {
+                throw ApiError.Parse(url, e)
+            }
         }
 
     /** Parcourt toutes les pages en suivant le lien `next` fourni par l'API. */

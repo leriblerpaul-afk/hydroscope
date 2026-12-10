@@ -1,6 +1,7 @@
 package fr.hydroscope.core.network
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -22,6 +23,28 @@ class JsonHttpTest {
 
     private fun http(retry: RetryPolicy = fast, breaker: CircuitBreaker = CircuitBreaker()) =
         JsonHttp(OkHttpClient(), retry, breaker = breaker)
+
+    /** Android interdit la lecture réseau sur le fil principal : la réponse doit être lue sur le dispatcher IO. */
+    @Test fun responseIsReadOnIoDispatcher() {
+        val io = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "io-test") }
+        val readThreads = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val tracking = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                io.execute { readThreads += Thread.currentThread().name; block.run() }
+            }
+        }
+        try {
+            server.enqueue(MockResponse().setBody("{}"))
+            val main = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "faux-principal") }
+            val dispatcherMain = main.asCoroutineDispatcher()
+            val r = runBlocking(dispatcherMain) { JsonHttp(OkHttpClient(), fast, ioDispatcher = tracking).get(server.url("/x").toString()) }
+            assertEquals("{}", r.body)
+            assertTrue("lecture attendue sur io-test, vu : $readThreads", readThreads.contains("io-test"))
+            main.shutdown()
+        } finally {
+            io.shutdown()
+        }
+    }
 
     @Test fun partialContentIsSuccess() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(206).setBody("{\"data\":[]}"))

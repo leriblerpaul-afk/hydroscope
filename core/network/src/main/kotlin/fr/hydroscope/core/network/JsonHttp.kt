@@ -1,6 +1,8 @@
 package fr.hydroscope.core.network
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -10,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
@@ -32,6 +35,8 @@ class JsonHttp(
     maxConcurrentRequests: Int = 4,
     private val breaker: CircuitBreaker = CircuitBreaker(),
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Lecture des réponses hors du fil principal (interdit par Android pour le réseau). */
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val semaphore = Semaphore(maxConcurrentRequests)
     private val inflightLock = Mutex()
@@ -95,7 +100,9 @@ class JsonHttp(
         }
     }
 
-    private suspend fun execute(url: String): HttpBody {
+    private suspend fun execute(url: String): HttpBody = withContext(ioDispatcher) { executeBlocking(url) }
+
+    private suspend fun executeBlocking(url: String): HttpBody {
         val request = Request.Builder().url(url).get().build()
         val response = try {
             client.newCall(request).await()
