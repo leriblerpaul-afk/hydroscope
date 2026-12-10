@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import fr.hydroscope.app.util.CsvExport
+import fr.hydroscope.app.util.imageColors
+import fr.hydroscope.app.util.rememberChartCapture
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Glossary
@@ -68,6 +71,8 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
     val unit = unitOf(quantity)
     val candidates = (if (isQ) refCandidates(ref) else emptyList()) + state.historicFloodLines(quantity)
     val points = remember(state.discharge, state.height, quantity, range) { state.seriesFor(quantity, range) }
+    val capture = rememberChartCapture()
+    val colors = imageColors()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (available.size > 1) {
@@ -96,6 +101,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             state = state,
             quantity = quantity,
             points = points,
+            modifier = capture.modifier,
             refLines = candidates.filter { it.label in shown },
             forecast = state.forecastSeries(quantity, MaterialTheme.colorScheme.primary),
             height = 280.dp,
@@ -143,12 +149,33 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
         TrendCard(state, quantity)
         if (isQ) SeasonalCard(state)
         FloodCard(state, expert = true)
+        StationAlerts(state, ref)
         Text(
             "Hub'Eau ne conserve qu'environ 30 jours de temps réel : au-delà, consultez l'onglet Historique (valeurs élaborées).",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         )
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    val st = state.station ?: return@launch
+                    capture.share(
+                        context,
+                        colors,
+                        title = chartTitle(state),
+                        subtitle = "${if (isQ) "Débit (m³/s)" else "Hauteur (m)"} · ${range.label} · mesures temps réel brutes",
+                        source = chartSource(state, "temps réel brutes, non validées"),
+                        fileName = "${st.id.code}_${quantity.symbol}_${range.name}.png",
+                    )
+                }
+            },
+            enabled = points.isNotEmpty(),
+        ) {
+            Icon(Icons.Outlined.Image, null)
+            Text("  Partager l'image")
+        }
         OutlinedButton(
             onClick = {
                 scope.launch {
@@ -163,10 +190,10 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
                 }
             },
             enabled = points.isNotEmpty(),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Icon(Icons.Outlined.FileDownload, null)
             Text("  Exporter en CSV")
+        }
         }
         SourcesNote(state)
         Spacer(Modifier.height(16.dp).navigationBarsPadding())

@@ -11,7 +11,7 @@ Reprend les phases du cahier des charges (§42). État au 10/12/2026.
 | Référentiel national, recherche, cache local | Fait |
 | Débits et hauteurs, historiques, favoris | Fait |
 | Mode grand public / expert, fiche d'identité | Fait |
-| Carte nationale | À faire (MapLibre ou carte maison, à décider : taille de l'APK) |
+| Carte nationale | Fait (carte maison, fonds IGN) |
 
 ## Phase 2 — Compréhension hydrologique
 
@@ -19,9 +19,9 @@ Reprend les phases du cahier des charges (§42). État au 10/12/2026.
 |---|---|
 | Situation saisonnière, percentiles, tendances | Fait (testé) |
 | Crues historiques, vigilance, prévisions officielles | Fait (formats confirmés en CI) |
-| Statistiques (débits caractéristiques, records, années) | À faire |
-| Alertes simples (seuils personnels, WorkManager) | À faire |
-| Graphiques partageables (image) | À faire (partage texte déjà présent) |
+| Statistiques (débits caractéristiques, records, années) | Fait |
+| Alertes simples (seuils personnels, WorkManager) | Fait (crue et étiage, prévision Vigicrues) |
+| Graphiques partageables (image) | Fait |
 
 ## Phase 3 — Généralisation environnementale
 

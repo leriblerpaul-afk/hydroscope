@@ -1,6 +1,8 @@
 package fr.hydroscope.app
 
 import android.content.Context
+import fr.hydroscope.app.alerts.AlertStore
+import fr.hydroscope.app.alerts.AlertWorker
 import fr.hydroscope.core.data.FavoritesRepository
 import fr.hydroscope.core.data.FloodRepository
 import fr.hydroscope.core.data.ObservationRepository
@@ -43,4 +45,5 @@ class AppContainer(context: Context) {
     val stats by lazy { StatsRepository(observations) }
     val favorites by lazy { FavoritesRepository(database) }
     val preferences by lazy { PreferencesRepository(appContext) }
+    val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
 }

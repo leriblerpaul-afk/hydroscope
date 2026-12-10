@@ -2,6 +2,15 @@
 
 ## 0.1.0 (en cours, non publiée)
 
+Fin de la phase 2 (demande du 10/12/2026 : « passer aux phases suivantes »).
+
+- Alertes personnelles : seuil de débit ou de hauteur sur n'importe quelle station, au-dessus (crue)
+  ou au-dessous (étiage), avec repères proposés (module, QMNA5, crues calculées, crues historiques
+  Vigicrues). Contrôle sur le téléphone environ toutes les 15 min, notification au franchissement
+  puis au retour (marge de 2 %), et dépassement prévu si Vigicrues publie une prévision.
+  Onglet « Alertes » : liste, pause, suppression, dernière mesure contrôlée.
+- Partage d'un graphique en image (titre, période, source et date de consultation).
+
 Identité et fiche station de Débits Doubs-Loue (demande du 10/12/2026).
 
 - Couleurs, formes, typographie Raleway et en-têtes ondulés identiques à Débits Doubs-Loue.

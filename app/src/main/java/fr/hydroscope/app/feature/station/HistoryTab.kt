@@ -1,6 +1,9 @@
 package fr.hydroscope.app.feature.station
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,6 +42,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.hydroscope.app.util.CsvExport
+import fr.hydroscope.app.util.imageColors
+import fr.hydroscope.app.util.rememberChartCapture
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.designsystem.EtatColors
@@ -70,6 +75,8 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
     var picking by remember { mutableStateOf<Boolean?>(null) } // true = début, false = fin
     val today = LocalDate.now(station.zone)
     val kinds = remember(station.station, station.daily.isNotEmpty()) { vm.elabKinds() }
+    val capture = rememberChartCapture()
+    val colors = imageColors()
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
@@ -132,7 +139,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                 gapThreshold = if (kind?.monthly == true) 62 * 86400.0 else 3 * 86400.0,
                 yFormatter = fmt,
                 unit = unit,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = capture.modifier.padding(horizontal = 8.dp),
                 height = 260.dp,
                 description = "Graphique ${kind?.label ?: ""}",
             )
@@ -148,6 +155,26 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                     KeyValue("Nombre de valeurs", "${s.points.size}")
                     val validated = s.points.count { it.statusCode == 16 }
                     KeyValue("Valeurs validées", "${validated * 100 / s.points.size} %")
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            val st = station.station ?: return@launch
+                            val validated = s.points.count { it.statusCode == 16 } * 100 / s.points.size
+                            capture.share(
+                                context,
+                                colors,
+                                title = chartTitle(station),
+                                subtitle = "${kind?.label ?: ""} (${unit}) · ${dateLabel(s.points.first().day)} → ${dateLabel(s.points.last().day)}",
+                                source = chartSource(station, "élaborées (${kind?.code}), $validated % validées"),
+                                fileName = "${st.id.code}_${kind?.code}_${s.from}_${s.to}.png",
+                            )
+                        }
+                    },
+                ) {
+                    Icon(Icons.Outlined.Image, null)
+                    Text("  Partager l'image")
                 }
                 OutlinedButton(
                     onClick = {
@@ -169,10 +196,10 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                             CsvExport.share(context, f, "${st.label} – ${kind?.label}")
                         }
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Icon(Icons.Outlined.FileDownload, null)
-                    Text("  Exporter en CSV / partager")
+                    Text("  Exporter en CSV")
+                }
                 }
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Text("Tableau (le plus récent en premier)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)

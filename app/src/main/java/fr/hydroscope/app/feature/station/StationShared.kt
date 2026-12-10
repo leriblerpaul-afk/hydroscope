@@ -290,3 +290,32 @@ internal fun openInMaps(context: Context, state: StationUiState) {
 internal fun SectionKeyValues(items: List<Pair<String, String?>>) {
     items.forEach { (k, v) -> if (!v.isNullOrBlank()) KeyValue(k, v) }
 }
+
+/** Grandeurs sur lesquelles une alerte a du sens (mesures temps réel publiées). */
+internal fun StationUiState.alertQuantities(): List<Quantity> = listOfNotNull(
+    Quantity.DISCHARGE.takeIf { discharge?.series?.isNotEmpty() == true },
+    Quantity.HEIGHT.takeIf { height?.series?.isNotEmpty() == true },
+)
+
+/** Carte d'alertes de la fiche, avec les repères disponibles (références calculées, crues historiques). */
+@Composable
+internal fun StationAlerts(state: StationUiState, ref: fr.hydroscope.core.hydrology.RefValues) {
+    val st = state.station ?: return
+    fr.hydroscope.app.feature.alerts.AlertSection(
+        station = st,
+        available = state.alertQuantities(),
+        suggestions = { q -> (if (q == Quantity.DISCHARGE) refCandidates(ref) else emptyList()) + state.historicFloodLines(q) },
+    )
+}
+
+/** Titre de l'image partagée : « Loue – Chenecey-Buillon ». */
+internal fun chartTitle(state: StationUiState): String {
+    val st = state.station ?: return "Station"
+    return st.riverLabel?.let { "${FrenchFormat.placeName(it)} – ${st.label}" } ?: st.label
+}
+
+/** Mention de source de l'image partagée (producteur, nature des données, date de consultation). */
+internal fun chartSource(state: StationUiState, nature: String): String {
+    val code = state.station?.id?.code.orEmpty()
+    return "Source : Hub'Eau Hydrométrie (station $code), données $nature. Consulté le ${FrenchDates.dateTime(state.now, state.zone)}."
+}

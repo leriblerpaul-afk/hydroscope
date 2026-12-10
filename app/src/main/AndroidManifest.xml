@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Seule autorisation : Internet. Ni localisation, ni compte, ni publicité. -->
+    <!-- Internet, et notifications pour les alertes personnelles (demandées seulement à la création
+         d'une alerte). Ni localisation, ni compte, ni publicité. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".HydroScopeApplication"

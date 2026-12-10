@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -25,10 +26,12 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import fr.hydroscope.app.util.imageColors
+import fr.hydroscope.app.util.rememberChartCapture
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Freshness
@@ -52,6 +57,7 @@ import fr.hydroscope.core.hydrology.SeasonalAssessment
 import fr.hydroscope.core.hydrology.SeasonalIndex
 import fr.hydroscope.core.hydrology.TrendEngine
 import fr.hydroscope.core.model.Quantity
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 internal val MONTH_INITIALS = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
@@ -64,6 +70,7 @@ internal fun PublicStationPage(vm: StationViewModel, state: StationUiState, stat
         EvolutionCard(state, ref)
         YearCard(state, stats)
         FloodCard(state, expert = false)
+        StationAlerts(state, ref)
         PlaceCard(state)
         Disclaimer()
         SourcesNote(state)
@@ -176,6 +183,10 @@ private fun EvolutionCard(state: StationUiState, ref: RefValues) {
     var shown by rememberSaveable { mutableStateOf(listOf("Module")) }
     val points = remember(state.discharge, state.height, quantity, range) { state.seriesFor(quantity, range) }
     val forecastColor = MaterialTheme.colorScheme.primary
+    val capture = rememberChartCapture()
+    val colors = imageColors()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     SectionCard("Évolution", subtitle = "${quantity.label} en ${unitOf(quantity)}, heure locale de la station") {
         if (available.size > 1) {
@@ -197,6 +208,7 @@ private fun EvolutionCard(state: StationUiState, ref: RefValues) {
             state = state,
             quantity = quantity,
             points = points,
+            modifier = capture.modifier,
             refLines = candidates.filter { it.label in shown },
             forecast = state.forecastSeries(quantity, forecastColor),
             height = 240.dp,
@@ -217,6 +229,24 @@ private fun EvolutionCard(state: StationUiState, ref: RefValues) {
                     )
                 }
             }
+        }
+        TextButton(
+            onClick = {
+                scope.launch {
+                    capture.share(
+                        context,
+                        colors,
+                        title = chartTitle(state),
+                        subtitle = "${quantity.label} (${unitOf(quantity)}) · ${range.label} · mesures temps réel brutes",
+                        source = chartSource(state, "temps réel brutes, non validées"),
+                        fileName = "${state.station?.id?.code}_${quantity.symbol}_${range.name}.png",
+                    )
+                }
+            },
+            enabled = points.isNotEmpty(),
+        ) {
+            Icon(Icons.Outlined.Share, contentDescription = null)
+            Text("  Partager le graphique")
         }
     }
     PeriodTiles(points, quantity, state)

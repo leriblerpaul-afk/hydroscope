@@ -114,7 +114,8 @@ private val modules = listOf(
     Module("Nappes phréatiques", "Niveaux des piézomètres (Hub'Eau Piézométrie).", ModuleStatus.PLANNED),
     Module("Sécheresse", "Restrictions d'usage de l'eau en vigueur.", ModuleStatus.PLANNED),
     Module("Qualité et température de l'eau", "Températures et analyses publiées par les réseaux officiels.", ModuleStatus.PLANNED),
-    Module("Alertes personnelles", "Seuils personnels sur vos stations favorites.", ModuleStatus.PLANNED),
+    Module("Alertes personnelles", "Seuils de débit ou de hauteur choisis sur n'importe quelle station, en crue ou en étiage, vérifiés sur le téléphone.", ModuleStatus.AVAILABLE),
+    Module("Graphiques partageables", "Partage d'un graphique en image, avec la station, la période et la source.", ModuleStatus.AVAILABLE),
 )
 
 @Composable

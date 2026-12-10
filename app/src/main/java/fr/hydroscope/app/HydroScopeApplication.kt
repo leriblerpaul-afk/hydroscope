@@ -1,6 +1,8 @@
 package fr.hydroscope.app
 
 import android.app.Application
+import fr.hydroscope.app.alerts.AlertWorker
+import fr.hydroscope.app.alerts.Notifier
 import fr.hydroscope.core.data.ReferentialSyncWorker
 import fr.hydroscope.core.data.RepositoryProvider
 import fr.hydroscope.core.data.StationRepository
@@ -23,5 +25,7 @@ class HydroScopeApplication : Application(), RepositoryProvider {
         // Ne jamais empêcher l'application de démarrer si la planification échoue
         // (WorkManager peut ne pas être encore initialisé, notamment sous Robolectric).
         appScope.launch { runCatching { ReferentialSyncWorker.schedule(this@HydroScopeApplication) } }
+        runCatching { Notifier.createChannels(this) }
+        appScope.launch { runCatching { AlertWorker.sync(this@HydroScopeApplication, container.alerts.all()) } }
     }
 }

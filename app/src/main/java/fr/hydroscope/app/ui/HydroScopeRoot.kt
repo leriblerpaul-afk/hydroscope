@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -31,6 +32,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.feature.alerts.AlertsScreen
 import fr.hydroscope.app.feature.explore.AboutScreen
 import fr.hydroscope.app.feature.explore.ComingSoonScreen
 import fr.hydroscope.app.feature.explore.ExploreScreen
@@ -59,7 +61,7 @@ private val topLevels = listOf(
 )
 
 @Composable
-fun HydroScopeRoot(container: AppContainer) {
+fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStationOpened: () -> Unit = {}) {
     val prefs by container.preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
     val dark = when (prefs.theme) {
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
@@ -70,6 +72,8 @@ fun HydroScopeRoot(container: AppContainer) {
     CompositionLocalProvider(LocalAppContainer provides container) {
         HydroScopeTheme(darkTheme = dark) {
             AppNavigation(
+                openStation = openStation,
+                onStationOpened = onStationOpened,
                 readingMode = prefs.readingMode,
                 onToggleReadingMode = {
                     scope.launch {
@@ -82,8 +86,14 @@ fun HydroScopeRoot(container: AppContainer) {
 }
 
 @Composable
-private fun AppNavigation(readingMode: ReadingMode, onToggleReadingMode: () -> Unit) {
+private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, readingMode: ReadingMode, onToggleReadingMode: () -> Unit) {
     val nav = rememberNavController()
+    LaunchedEffect(openStation) {
+        if (openStation != null) {
+            nav.navigate(StationRoute(openStation)) { launchSingleTop = true }
+            onStationOpened()
+        }
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
     Scaffold(
@@ -136,10 +146,7 @@ private fun AppNavigation(readingMode: ReadingMode, onToggleReadingMode: () -> U
                 )
             }
             composable<AlertsRoute> {
-                ComingSoonScreen(
-                    title = "Alertes",
-                    message = "Les alertes personnelles (seuils de débit ou de hauteur, changements de vigilance) arrivent dans une prochaine version. HydroScope n'est pas un dispositif officiel d'alerte.",
-                )
+                AlertsScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute) })
             }
             composable<ExploreRoute> {
                 ExploreScreen(
