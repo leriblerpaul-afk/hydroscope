@@ -220,4 +220,22 @@ class AppStartTest {
             shot("24_carte_nappes")
         }.onFailure { println("[nappes] carte : $it") }
     }
+
+    @Test fun carteAssecsEtTemperature() {
+        waitAny("Mes stations")
+        clickText("Carte")
+        waitAny("Assecs")
+        clickText("Assecs")
+        runCatching {
+            waitAny("sites ONDE", "ONDE indisponibles", timeoutMs = 180_000)
+            repeat(6) { Thread.sleep(1_000); rule.waitForIdle() }
+            shot("25_carte_assecs")
+        }.onFailure { println("[env] carte assecs : $it") }
+        clickText("Température")
+        runCatching {
+            waitAny("stations de température de l'eau", "température indisponibles", timeoutMs = 180_000)
+            repeat(6) { Thread.sleep(1_000); rule.waitForIdle() }
+            shot("26_carte_temperature")
+        }.onFailure { println("[env] carte température : $it") }
+    }
 }

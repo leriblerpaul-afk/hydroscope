@@ -113,7 +113,9 @@ private val modules = listOf(
     Module("Radar de pluie", "Lames d'eau radar, sous réserve d'un accès conforme aux conditions de Météo-France.", ModuleStatus.PLANNED),
     Module("Nappes phréatiques", "Piézomètres de toute la France sur la carte et en recherche : niveau actuel, situation par rapport aux années passées, chronique, statistiques (Hub'Eau Piézométrie).", ModuleStatus.AVAILABLE),
     Module("Sécheresse", "Restrictions d'usage de l'eau en vigueur.", ModuleStatus.PLANNED),
-    Module("Qualité et température de l'eau", "Températures et analyses publiées par les réseaux officiels.", ModuleStatus.PLANNED),
+    Module("Température de l'eau", "Stations de mesure en continu sur la carte : dernière mesure publiée, courbe sur 30 jours ou un an, jours au-dessus de 20 et 25 °C (Hub'Eau Température).", ModuleStatus.AVAILABLE),
+    Module("Assecs (observations ONDE)", "Observations visuelles d'été de l'OFB sur la carte : écoulement visible, faible, non visible ou assec, avec l'historique de chaque site.", ModuleStatus.AVAILABLE),
+    Module("Qualité de l'eau", "Analyses physico-chimiques publiées par les réseaux officiels.", ModuleStatus.PLANNED),
     Module("Alertes personnelles", "Seuils de débit ou de hauteur choisis sur n'importe quelle station, en crue ou en étiage, vérifiés sur le téléphone.", ModuleStatus.AVAILABLE),
     Module("Graphiques partageables", "Partage d'un graphique en image, avec la station, la période et la source.", ModuleStatus.AVAILABLE),
 )

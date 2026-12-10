@@ -69,7 +69,34 @@ avant publication sur Google Play.
 ## Non utilisées pour l'instant
 
 - Météo-France (radar) : impossible sans clé secrète ; nécessite un relais conforme (voir COSTS.md).
-- Hub'Eau Température, Qualité, Hydrobiologie, Poissons ; ONDE ; VigiEau : prévus.
+- Hub'Eau Qualité, Hydrobiologie, Poissons ; VigiEau : prévus.
+
+## Hub'Eau Température des cours d'eau (v1)
+
+`https://hubeau.eaufrance.fr/api/v1/temperature/` : `station` et `chronique`.
+
+- Constaté le 10/12/2026 : sans `format=json`, l'API répond HTTP 500. Le paramètre est toujours envoyé.
+- `station` : `code_station` (ex. 06462950 « CUSANCIN A BAUME-LES-DAMES 1 »), libellé, localisation,
+  commune, département, cours d'eau, masse d'eau, coordonnées WGS84. Référentiel gardé 7 jours dans
+  `filesDir/env/temperature-stations.json`.
+- `chronique` : `date_mesure_temp` + `heure_mesure_temp`, `resultat` en °C. **Hypothèse documentée** :
+  date et heure sont lues comme l'heure légale de Paris (heure locale de la station) ; à confirmer.
+  Les 400 derniers jours (au plus 15 000 mesures), gardés 30 min en mémoire. Les valeurs hors
+  −5…45 °C sont écartées des moyennes journalières. Les données arrivent souvent avec retard :
+  la fiche affiche toujours la date de la dernière mesure publiée, jamais « en ce moment ».
+- Repères 20 et 25 °C : indicatifs (espèces d'eau froide), pas des seuils réglementaires.
+
+## Hub'Eau Écoulement des cours d'eau (ONDE, OFB, v1)
+
+`https://hubeau.eaufrance.fr/api/v1/ecoulement/` : `observations` (aussi `stations`, `campagnes`).
+
+- Constaté le 10/12/2026 : 374 825 observations, 3 548 sites ; tri `sort=desc` ; sur 400 jours,
+  20 000 lignes (profondeur maximale) couvrant 3 302 sites. Codes : 1 et 1a (écoulement visible),
+  1f (visible faible), 2 (non visible), 3 (assec), 4 (observation impossible), parfois vide.
+- Les codes de site peuvent contenir des espaces (ex. « O968 5312 ») : ils sont gardés tels quels.
+- Carte : dernière observation de chaque site sur 400 jours (`filesDir/env/onde-recent.json`, 12 h).
+  Fiche : toutes les observations du site depuis 2010 (6 h en mémoire).
+- ONDE est une observation visuelle : ce n'est ni un débit ni une restriction d'usage.
 
 ## Données fictives
 

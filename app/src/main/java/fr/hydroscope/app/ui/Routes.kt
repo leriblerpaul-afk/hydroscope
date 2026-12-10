@@ -19,3 +19,9 @@ import kotlinx.serialization.Serializable
 
 /** Piézomètre (nappe), identifiant ADES `bss_id`, ex. « BSS001KWDK ». */
 @Serializable data class PiezoRoute(val bssId: String)
+
+/** Site d'observation ONDE (écoulement visuel, OFB), code tel que publié par Hub'Eau. */
+@Serializable data class OndeRoute(val code: String)
+
+/** Station de mesure de la température de l'eau (Hub'Eau Température). */
+@Serializable data class TemperatureRoute(val code: String)

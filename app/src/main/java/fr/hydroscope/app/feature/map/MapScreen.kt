@@ -1,6 +1,9 @@
 package fr.hydroscope.app.feature.map
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
@@ -54,7 +57,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.env.OndeObs
+import fr.hydroscope.app.env.TempStation
+import fr.hydroscope.app.feature.env.OndeColors
+import fr.hydroscope.app.feature.env.OndeLegend
+import fr.hydroscope.app.feature.env.TEMP_COLOR
 import fr.hydroscope.app.piezo.Piezometer
+import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.data.StationPin
@@ -75,13 +84,21 @@ data class MapUiState(
     val piezoLoading: Boolean = false,
     val piezoError: String? = null,
     val piezoProgress: String? = null,
+    /** Dernière observation ONDE de chaque station (400 derniers jours). */
+    val onde: List<OndeObs> = emptyList(),
+    val ondeLoading: Boolean = false,
+    val ondeError: String? = null,
+    /** Stations de mesure de la température de l'eau. */
+    val temps: List<TempStation> = emptyList(),
+    val tempLoading: Boolean = false,
+    val tempError: String? = null,
 )
 
 /** Données affichées sur la carte. */
-enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes") }
+enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes"), TEMPERATURE("Température"), ASSECS("Assecs") }
 
 /** Point générique de la carte : station hydrométrique ou piézomètre. */
-internal data class MapPoint(val key: String, val lon: Double, val lat: Double, val active: Boolean?)
+internal data class MapPoint(val key: String, val lon: Double, val lat: Double, val active: Boolean?, val color: Color? = null)
 
 class MapViewModel(private val c: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(MapUiState())
@@ -100,6 +117,38 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                     pins = pins,
                     loading = false,
                     error = if (pins.isEmpty()) "Référentiel des stations indisponible (connexion ?). Réessayez plus tard." else null,
+                )
+            }
+        }
+    }
+
+    fun loadOnde() {
+        val st = _state.value
+        if (st.ondeLoading || st.onde.isNotEmpty()) return
+        _state.update { it.copy(ondeLoading = true, ondeError = null) }
+        viewModelScope.launch {
+            val r = c.onde.latestByStation()
+            val list = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
+            _state.update {
+                it.copy(
+                    onde = list, ondeLoading = false,
+                    ondeError = if (list.isEmpty()) "Observations ONDE indisponibles pour le moment (Hub'Eau). Réessayez plus tard." else null,
+                )
+            }
+        }
+    }
+
+    fun loadTemps() {
+        val st = _state.value
+        if (st.tempLoading || st.temps.isNotEmpty()) return
+        _state.update { it.copy(tempLoading = true, tempError = null) }
+        viewModelScope.launch {
+            val r = c.temperature.stations()
+            val list = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
+            _state.update {
+                it.copy(
+                    temps = list, tempLoading = false,
+                    tempError = if (list.isEmpty()) "Stations de température indisponibles pour le moment (Hub'Eau). Réessayez plus tard." else null,
                 )
             }
         }
@@ -161,7 +210,13 @@ private val NAPPE_COLOR = Color(0xFF6D4C41)
 private val FRANCE = doubleArrayOf(-5.2, 41.3, 9.6, 51.1)
 
 @Composable
-fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, onSearch: (nappes: Boolean) -> Unit) {
+fun MapScreen(
+    onOpenStation: (String) -> Unit,
+    onOpenPiezo: (String) -> Unit,
+    onOpenOnde: (String) -> Unit,
+    onOpenTemperature: (String) -> Unit,
+    onSearch: (nappes: Boolean) -> Unit,
+) {
     val container = LocalAppContainer.current
     val context = LocalContext.current
     remember { IgnTiles.init(container.httpClient, context.cacheDir) }
@@ -172,17 +227,52 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
     val layer = BaseLayer.valueOf(layerName)
     var dataName by rememberSaveable { mutableStateOf(MapData.RIVIERES.name) }
     val data = MapData.valueOf(dataName)
-    androidx.compose.runtime.LaunchedEffect(data) { if (data == MapData.NAPPES) vm.loadPiezos() }
-    val points = remember(ui.pins, ui.piezos, data) {
+    androidx.compose.runtime.LaunchedEffect(data) {
+        when (data) {
+            MapData.NAPPES -> vm.loadPiezos()
+            MapData.ASSECS -> vm.loadOnde()
+            MapData.TEMPERATURE -> vm.loadTemps()
+            MapData.RIVIERES -> Unit
+        }
+    }
+    val points = remember(ui.pins, ui.piezos, ui.onde, ui.temps, data) {
         when (data) {
             MapData.RIVIERES -> ui.pins.map { MapPoint(it.id.toString(), it.longitude, it.latitude, it.active) }
             MapData.NAPPES -> ui.piezos.map { MapPoint(it.bssId, it.longitude!!, it.latitude!!, true) }
+            // Les assecs sont dessinés en dernier (par-dessus), pour rester visibles.
+            MapData.ASSECS -> ui.onde.sortedBy { it.status?.severity ?: -1 }
+                .map { MapPoint(it.code, it.longitude!!, it.latitude!!, true, OndeColors.of(it.status)) }
+            MapData.TEMPERATURE -> ui.temps.map { MapPoint(it.code, it.longitude!!, it.latitude!!, true) }
         }
     }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = if (data == MapData.RIVIERES) ui.pins.firstOrNull { it.id.toString() == selectedId } else null
     val selectedPiezo = if (data == MapData.NAPPES) ui.piezos.firstOrNull { it.bssId == selectedId } else null
-    val accent = if (data == MapData.NAPPES) NAPPE_COLOR else Palette.Canard
+    val selectedOnde = if (data == MapData.ASSECS) ui.onde.firstOrNull { it.code == selectedId } else null
+    val selectedTemp = if (data == MapData.TEMPERATURE) ui.temps.firstOrNull { it.code == selectedId } else null
+    val accent = when (data) {
+        MapData.NAPPES -> NAPPE_COLOR
+        MapData.TEMPERATURE -> TEMP_COLOR
+        MapData.ASSECS -> Color(0xFF2E86C1)
+        MapData.RIVIERES -> Palette.Canard
+    }
+    val clusterColor = when (data) {
+        MapData.NAPPES -> NAPPE_COLOR
+        MapData.TEMPERATURE -> TEMP_COLOR
+        else -> Palette.Marine
+    }
+    val layerLoading = when (data) {
+        MapData.RIVIERES -> ui.loading
+        MapData.NAPPES -> ui.piezoLoading
+        MapData.ASSECS -> ui.ondeLoading
+        MapData.TEMPERATURE -> ui.tempLoading
+    }
+    val layerError = when (data) {
+        MapData.RIVIERES -> ui.error
+        MapData.NAPPES -> ui.piezoError
+        MapData.ASSECS -> ui.ondeError
+        MapData.TEMPERATURE -> ui.tempError
+    }
     val density = LocalDensity.current
     val cellPx = with(density) { 54.dp.toPx() }
     val measurer = rememberTextMeasurer()
@@ -196,7 +286,12 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
             state = mapState,
             base = layer,
             modifier = Modifier.fillMaxSize(),
-            attribution = if (data == MapData.NAPPES) "© IGN – Plan IGN · Piézomètres : ADES / Hub'Eau" else "© IGN – Plan IGN · Stations : Hub'Eau",
+            attribution = when (data) {
+                MapData.NAPPES -> "© IGN – Plan IGN · Piézomètres : ADES / Hub'Eau"
+                MapData.ASSECS -> "© IGN – Plan IGN · Observations : OFB ONDE / Hub'Eau"
+                MapData.TEMPERATURE -> "© IGN – Plan IGN · Température : Hub'Eau"
+                MapData.RIVIERES -> "© IGN – Plan IGN · Stations : Hub'Eau"
+            },
             onTap = { lon, lat ->
                 val p = mapState.projector()
                 val tap = p.toScreen(lon, lat)
@@ -226,7 +321,7 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
                         val fill = when {
                             isSel -> selectedColor
                             pin.active == false -> Color(0xFF8A9198)
-                            else -> accent
+                            else -> pin.color ?: accent
                         }
                         val r = if (isSel) pinRadius * 1.6f else pinRadius
                         drawCircle(Color.White, r + stroke, o)
@@ -235,7 +330,9 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
                         val n = c.pins.size
                         val r = with(density) { (9.dp + (ln(n.toDouble()) * 1.6).dp).toPx() }
                         drawCircle(accent.copy(alpha = 0.25f), r + stroke * 3, o)
-                        drawCircle(if (data == MapData.NAPPES) NAPPE_COLOR else Palette.Marine, r, o)
+                        // Groupe ONDE : couleur de la situation la plus sévère du groupe.
+                        val worst = c.pins.mapNotNull { it.color }.let { cs -> if (data == MapData.ASSECS && cs.isNotEmpty()) cs.last() else null }
+                        drawCircle(worst ?: clusterColor, r, o)
                         drawCircle(Color.White, r, o, style = Stroke(stroke))
                         val t = measurer.measure(if (n >= 1000) "${n / 1000},${(n % 1000) / 100} k" else "$n", countStyle)
                         drawText(t, topLeft = Offset(o.x - t.size.width / 2f, o.y - t.size.height / 2f))
@@ -247,7 +344,7 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
         // Barre du haut : recherche + fonds de carte.
         Column(Modifier.statusBarsPadding().padding(12.dp).fillMaxWidth()) {
             Surface(
-                onClick = { onSearch(data == MapData.NAPPES) },
+                onClick = { if (data == MapData.RIVIERES || data == MapData.NAPPES) onSearch(data == MapData.NAPPES) },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 3.dp,
@@ -260,6 +357,10 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
                         when {
                             data == MapData.NAPPES && ui.piezoLoading -> ui.piezoProgress ?: "Chargement des piézomètres…"
                             data == MapData.NAPPES -> "${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} piézomètres actifs · rechercher"
+                            data == MapData.ASSECS && ui.ondeLoading -> "Chargement des observations ONDE…"
+                            data == MapData.ASSECS -> "${FrenchFormat.number(ui.onde.size.toDouble(), 0)} sites ONDE · dernière observation"
+                            data == MapData.TEMPERATURE && ui.tempLoading -> "Chargement des stations de température…"
+                            data == MapData.TEMPERATURE -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau"
                             ui.loading -> "Chargement des stations…"
                             else -> "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations"
                         },
@@ -293,8 +394,20 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
                     )
                 }
             }
-            if (ui.loading || (data == MapData.NAPPES && ui.piezoLoading)) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
-            (if (data == MapData.NAPPES) ui.piezoError else ui.error)?.let {
+            if (layerLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
+            if (data == MapData.ASSECS && ui.onde.isNotEmpty()) {
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), modifier = Modifier.padding(top = 6.dp)) {
+                    Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        OndeLegend()
+                        Text(
+                            "Dernière observation de chaque site (campagnes de mai à septembre surtout)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            layerError?.let {
                 Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(top = 6.dp)) {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(8.dp))
                 }
@@ -315,6 +428,35 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
             SmallFloatingActionButton(onClick = { mapState.fit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) }) {
                 Icon(Icons.Outlined.ZoomOutMap, contentDescription = "Toute la France")
             }
+        }
+
+        if (selectedOnde != null) {
+            SelectionCard(
+                title = selectedOnde.libelle ?: selectedOnde.code.trim(),
+                lines = listOf(
+                    "${selectedOnde.statusLabel ?: "Non renseigné"} · observé le ${selectedOnde.day?.let { FrenchDates.day(it) } ?: selectedOnde.date}",
+                    listOfNotNull(selectedOnde.commune?.let { FrenchFormat.placeName(it) }, selectedOnde.departement?.let { "($it)" }).joinToString(" "),
+                ),
+                dot = OndeColors.of(selectedOnde.status),
+                button = "Ouvrir l'historique ONDE",
+                onClose = { selectedId = null },
+                onOpen = { onOpenOnde(selectedOnde.code) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        if (selectedTemp != null) {
+            SelectionCard(
+                title = selectedTemp.libelle?.let { FrenchFormat.placeName(it) } ?: selectedTemp.code,
+                lines = listOf(
+                    listOfNotNull(selectedTemp.coursEau, selectedTemp.commune?.let { FrenchFormat.placeName(it) }, selectedTemp.departement?.let { "($it)" }).joinToString(" · "),
+                    "Température de l'eau · station ${selectedTemp.code}",
+                ),
+                dot = TEMP_COLOR,
+                button = "Ouvrir la fiche température",
+                onClose = { selectedId = null },
+                onOpen = { onOpenTemperature(selectedTemp.code) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
 
         // Piézomètre sélectionné.
@@ -390,6 +532,45 @@ fun MapScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit, on
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SelectionCard(
+    title: String,
+    lines: List<String>,
+    dot: Color,
+    button: String,
+    onClose: () -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 6.dp,
+        modifier = modifier.padding(12.dp).fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(Modifier.padding(top = 6.dp).size(12.dp).background(dot, CircleShape))
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    lines.filter { it.isNotBlank() }.forEachIndexed { i, l ->
+                        Text(
+                            l,
+                            style = if (i == 0) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                            color = if (i == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Fermer") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text(button) }
         }
     }
 }

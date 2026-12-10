@@ -19,6 +19,15 @@ Phase 3, première partie : nappes (fiche reprise de Débits Doubs-Loue).
   (bandes colorées très bas → très haut), années superposées, chronique zoomable, statistiques
   (records, battement, IPS mensuel sur 24 mois, années les plus basses), infos et lien ADES.
 
+Phase 3, suite : température de l'eau et assecs.
+
+- Couche « Température » sur la carte (stations Hub'Eau Température des cours d'eau) et fiche :
+  dernière mesure publiée avec sa date (et son retard s'il dépasse 3 jours), courbe 30 jours
+  ou un an (moyennes journalières), repères 20 et 25 °C, résumé par année, image partageable.
+- Couche « Assecs » sur la carte : dernière observation ONDE (OFB) de chaque site sur 400 jours,
+  en couleurs (visible, faible, non visible, assec), et fiche avec les observations de l'année
+  et le décompte des années précédentes.
+
 Identité et fiche station de Débits Doubs-Loue (demande du 10/12/2026).
 
 - Couleurs, formes, typographie Raleway et en-têtes ondulés identiques à Débits Doubs-Loue.

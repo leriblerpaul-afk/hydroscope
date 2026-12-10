@@ -27,12 +27,12 @@ class HubEauEnvironmentLiveTest {
         val api = HubEauTemperatureApi(http)
         for ((path, params) in listOf(
             "station" to mapOf("format" to "json", "size" to "2", "code_departement" to "25"),
-            "station" to mapOf("size" to "2"),
-            "chronique" to mapOf("size" to "2", "code_departement" to "25", "sort" to "desc"),
-            "chronique" to mapOf("size" to "2", "date_debut_mesure" to LocalDate.now().minusDays(20).toString()),
+            "station" to mapOf("format" to "json", "size" to "1"),
+            "chronique" to mapOf("format" to "json", "size" to "2", "code_station" to "06462950", "sort" to "desc"),
+            "chronique" to mapOf("format" to "json", "size" to "1", "date_debut_mesure" to LocalDate.now().minusDays(20).toString(), "fields" to "code_station,date_mesure_temp"),
         )) {
             val r = runCatching { api.raw(path, params) }
-            notice("Température $path $params : " + r.fold({ it.substringAfter("\"data\"").take(900) + " | count=" + it.substringAfter("\"count\":").take(8) }, { "ERREUR $it" }))
+            notice("Température $path $params : count=" + r.fold({ it.substringAfter("\"count\":").take(8) + " " + it.substringAfter("\"data\"").take(700) }, { "ERREUR $it" }))
         }
         val st = runCatching { api.stations("25") }
         notice("Température stations Doubs : ${st.getOrNull()?.size} ${st.exceptionOrNull() ?: ""} exemple ${st.getOrNull()?.firstOrNull()}")

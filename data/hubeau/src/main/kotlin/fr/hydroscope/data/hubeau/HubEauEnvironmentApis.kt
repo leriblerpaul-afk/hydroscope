@@ -82,10 +82,12 @@ class HubEauTemperatureApi(private val http: JsonHttp, private val baseUrl: Stri
         buildUrl(
             baseUrl, "chronique",
             mapOf(
+                // Constaté le 10/12/2026 : sans « format=json », l'API Température répond HTTP 500.
+                "format" to "json",
                 "code_station" to code,
                 "date_debut_mesure" to from?.toString(),
                 "date_fin_mesure" to to?.toString(),
-                "size" to "20000",
+                "size" to PAGE_SIZE.toString(),
                 "sort" to "desc",
                 "fields" to "code_station,date_mesure_temp,heure_mesure_temp,resultat,symbole_unite,code_qualification,libelle_qualification",
             ),

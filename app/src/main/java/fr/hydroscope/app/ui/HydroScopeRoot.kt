@@ -33,6 +33,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import fr.hydroscope.app.AppContainer
 import fr.hydroscope.app.feature.alerts.AlertsScreen
+import fr.hydroscope.app.feature.env.OndeScreen
+import fr.hydroscope.app.feature.env.TemperatureScreen
 import fr.hydroscope.app.feature.explore.AboutScreen
 import fr.hydroscope.app.feature.explore.ComingSoonScreen
 import fr.hydroscope.app.feature.explore.ExploreScreen
@@ -155,8 +157,16 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                 MapScreen(
                     onOpenStation = { nav.navigate(StationRoute(it)) },
                     onOpenPiezo = { nav.navigate(PiezoRoute(it)) },
+                    onOpenOnde = { nav.navigate(OndeRoute(it)) },
+                    onOpenTemperature = { nav.navigate(TemperatureRoute(it)) },
                     onSearch = { nappes -> nav.navigate(SearchRoute(nappes)) },
                 )
+            }
+            composable<OndeRoute> { entry ->
+                OndeScreen(code = entry.toRoute<OndeRoute>().code, onBack = { nav.popBackStack() })
+            }
+            composable<TemperatureRoute> { entry ->
+                TemperatureScreen(code = entry.toRoute<TemperatureRoute>().code, onBack = { nav.popBackStack() })
             }
             composable<RadarRoute> {
                 ComingSoonScreen(

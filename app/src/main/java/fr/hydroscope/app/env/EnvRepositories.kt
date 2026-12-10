@@ -1,0 +1,185 @@
+package fr.hydroscope.app.env
+
+import android.content.Context
+import fr.hydroscope.core.common.TextSearch
+import fr.hydroscope.core.common.Zones
+import fr.hydroscope.core.hydrology.OndeStatus
+import fr.hydroscope.core.hydrology.TempPoint
+import fr.hydroscope.data.hubeau.HubEauEcoulementApi
+import fr.hydroscope.data.hubeau.HubEauTemperatureApi
+import fr.hydroscope.data.hubeau.OndeObservationDto
+import fr.hydroscope.data.hubeau.TempStationDto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.concurrent.ConcurrentHashMap
+
+private val envJson = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+
+/** Petit cache fichier : la dernière version reste utilisable (avec sa date) si le service ne répond pas. */
+private class FileCache<T>(private val file: File, private val ser: KSerializer<List<T>>, private val maxAge: Duration) {
+    private val lock = Mutex()
+    private var memory: List<T>? = null
+
+    fun age(): Duration? = file.takeIf { it.exists() }?.let { Duration.between(Instant.ofEpochMilli(it.lastModified()), Instant.now()) }
+    fun savedAt(): Instant? = file.takeIf { it.exists() }?.let { Instant.ofEpochMilli(it.lastModified()) }
+
+    suspend fun get(force: Boolean, fetch: suspend () -> List<T>): Result<List<T>> = lock.withLock {
+        val fresh = (age() ?: Duration.ofDays(9999)) < maxAge
+        if (!force && fresh) {
+            memory?.let { return Result.success(it) }
+            readLocal()?.let { memory = it; return Result.success(it) }
+        }
+        val r = runCatching { fetch().also { check(it.isNotEmpty()) { "Réponse vide" } } }
+        r.onSuccess { list ->
+            memory = list
+            withContext(Dispatchers.IO) {
+                file.parentFile?.mkdirs()
+                val tmp = File(file.parentFile, file.name + ".tmp")
+                tmp.writeText(envJson.encodeToString(ser, list))
+                if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+            }
+        }
+        if (r.isFailure) (memory ?: readLocal())?.let { return Result.success(it) }
+        r
+    }
+
+    private suspend fun readLocal(): List<T>? = withContext(Dispatchers.IO) {
+        runCatching { if (file.exists()) envJson.decodeFromString(ser, file.readText()) else null }.getOrNull()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// ONDE : observations visuelles de l'écoulement (OFB)
+// ---------------------------------------------------------------------------------------------
+
+@Serializable
+data class OndeObs(
+    val code: String,
+    val libelle: String? = null,
+    val date: String,
+    val codeEcoulement: String? = null,
+    val libelleEcoulement: String? = null,
+    val typeCampagne: String? = null,
+    val commune: String? = null,
+    val departement: String? = null,
+    val longitude: Double? = null,
+    val latitude: Double? = null,
+) {
+    val status: OndeStatus? get() = OndeStatus.fromCode(codeEcoulement)
+    val day: LocalDate? get() = runCatching { LocalDate.parse(date.take(10)) }.getOrNull()
+
+    /** Libellé officiel publié, à défaut celui de la modalité. */
+    val statusLabel: String? get() = libelleEcoulement?.takeIf { it.isNotBlank() } ?: status?.label
+
+    val searchText: String by lazy { TextSearch.normalize(listOfNotNull(libelle, commune, departement, code).joinToString(" ")) }
+
+    companion object {
+        fun from(d: OndeObservationDto): OndeObs? {
+            val code = d.code?.takeIf { it.isNotBlank() } ?: return null
+            val date = d.date?.takeIf { it.isNotBlank() } ?: return null
+            return OndeObs(code, d.libelle, date, d.codeEcoulement, d.libelleEcoulement, d.typeCampagne, d.commune, d.departement, d.longitude, d.latitude)
+        }
+    }
+}
+
+class OndeRepository(context: Context, private val api: HubEauEcoulementApi) {
+    private val recent = FileCache(
+        File(context.applicationContext.filesDir, "env/onde-recent.json"),
+        ListSerializer(OndeObs.serializer()),
+        Duration.ofHours(12),
+    )
+    private val history = ConcurrentHashMap<String, Pair<Instant, List<OndeObs>>>()
+
+    fun savedAt(): Instant? = recent.savedAt()
+
+    /** Observations des 400 derniers jours (France entière, les plus récentes d'abord). */
+    suspend fun recent(force: Boolean = false): Result<List<OndeObs>> =
+        recent.get(force) { api.observations(LocalDate.now().minusDays(400)).mapNotNull { OndeObs.from(it) } }
+
+    /** Dernière observation de chaque station. */
+    suspend fun latestByStation(force: Boolean = false): Result<List<OndeObs>> = recent(force).map { list ->
+        withContext(Dispatchers.Default) { list.groupBy { it.code }.mapNotNull { (_, l) -> l.maxByOrNull { it.date } } }
+    }
+
+    /** Toutes les observations publiées pour une station (ordre chronologique). */
+    suspend fun history(code: String): Result<List<OndeObs>> {
+        history[code]?.takeIf { Duration.between(it.first, Instant.now()) < Duration.ofHours(6) }?.let { return Result.success(it.second) }
+        return runCatching {
+            api.observations(LocalDate.of(2010, 1, 1), code = code).mapNotNull { OndeObs.from(it) }.sortedBy { it.date }
+        }.onSuccess { history[code] = Instant.now() to it }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Température des cours d'eau (réseaux de mesure en continu, Naïades)
+// ---------------------------------------------------------------------------------------------
+
+@Serializable
+data class TempStation(
+    val code: String,
+    val libelle: String? = null,
+    val localisation: String? = null,
+    val longitude: Double? = null,
+    val latitude: Double? = null,
+    val commune: String? = null,
+    val departement: String? = null,
+    val nomDepartement: String? = null,
+    val coursEau: String? = null,
+    val masseEau: String? = null,
+    val bassin: String? = null,
+    val altitude: Double? = null,
+    val dateMaj: String? = null,
+) {
+    val searchText: String by lazy { TextSearch.normalize(listOfNotNull(libelle, commune, coursEau, departement, nomDepartement, code).joinToString(" ")) }
+
+    companion object {
+        fun from(d: TempStationDto): TempStation? {
+            val code = d.code?.takeIf { it.isNotBlank() } ?: return null
+            return TempStation(
+                code, d.libelle, d.localisation, d.longitude, d.latitude, d.commune, d.departement, d.nomDepartement,
+                d.coursEau, d.masseEau, d.bassin, d.altitude, d.dateMaj,
+            )
+        }
+    }
+}
+
+class TemperatureRepository(context: Context, private val api: HubEauTemperatureApi) {
+    private val stations = FileCache(
+        File(context.applicationContext.filesDir, "env/temperature-stations.json"),
+        ListSerializer(TempStation.serializer()),
+        Duration.ofDays(7),
+    )
+    private val series = ConcurrentHashMap<String, Pair<Instant, List<TempPoint>>>()
+
+    suspend fun stations(force: Boolean = false): Result<List<TempStation>> =
+        stations.get(force) { api.stations().mapNotNull { TempStation.from(it) }.distinctBy { it.code } }
+
+    suspend fun station(code: String): TempStation? = stations().getOrNull()?.firstOrNull { it.code == code }
+
+    /**
+     * Mesures des [days] derniers jours publiés (au plus 15 000 valeurs). Date et heure Hub'Eau
+     * interprétées en heure de Paris (heure locale de la station).
+     */
+    suspend fun series(code: String, days: Long = 400): Result<List<TempPoint>> {
+        series[code]?.takeIf { Duration.between(it.first, Instant.now()) < Duration.ofMinutes(30) }?.let { return Result.success(it.second) }
+        return runCatching {
+            api.chronique(code, LocalDate.now().minusDays(days), maxPages = 3).mapNotNull { m ->
+                val v = m.resultat ?: return@mapNotNull null
+                val d = m.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
+                val t = m.heure?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: LocalTime.NOON
+                TempPoint(d.atTime(t).atZone(Zones.PARIS).toInstant(), v)
+            }.distinctBy { it.time }.sortedBy { it.time }
+        }.onSuccess { series[code] = Instant.now() to it }
+    }
+}
