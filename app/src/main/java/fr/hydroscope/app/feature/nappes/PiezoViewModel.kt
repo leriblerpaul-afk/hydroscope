@@ -76,6 +76,8 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
             }
             val days = repo.refreshDays(id)
             val tr = repo.realtime(id)
+            // Calculs d'abord, fin du chargement ensuite : pas d'état intermédiaire « aucune mesure ».
+            publish()
             _state.update {
                 it.copy(
                     loading = null,
@@ -86,7 +88,6 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
                     },
                 )
             }
-            publish()
         }
     }
 
