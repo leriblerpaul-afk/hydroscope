@@ -39,7 +39,15 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /** Une ligne du widget, déjà mise en forme (aucune valeur n'est inventée : « — » si absente). */
-data class WidgetRow(val title: String, val subtitle: String, val value: String, val detail: String, val stationId: String?)
+data class WidgetRow(
+    val title: String,
+    val subtitle: String,
+    val value: String,
+    val detail: String,
+    val stationId: String?,
+    /** Clé de choix (« station:… » ou « temperature:… ») utilisée par [WidgetChoice]. */
+    val key: String = stationId?.let { "station:$it" } ?: subtitle,
+)
 
 /**
  * Widget « Mes stations » : stations favorites rangées comme à l'accueil (cours d'eau, amont → aval),
@@ -88,6 +96,15 @@ object StationsWidget {
         private set
 
     private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    /** Lignes visibles sur le plus grand widget posé (selon sa hauteur), null si aucun widget. */
+    fun capacity(ctx: Context): Int? {
+        val manager = AppWidgetManager.getInstance(ctx)
+        return ids(ctx).maxOfOrNull { id ->
+            val minH = manager.getAppWidgetOptions(id)?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 110
+            ((minH - 36) / 46).coerceIn(1, MAX_ROWS)
+        }
+    }
 
     fun ids(ctx: Context): IntArray = runCatching {
         AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, StationsWidgetProvider::class.java))
@@ -169,9 +186,10 @@ object StationsWidget {
                 value = p?.let { "${FrenchFormat.number(it.celsius, 1)} °C" } ?: "—",
                 detail = p?.let { "publiée ${time(it.time, Zones.PARIS, now)}" } ?: "aucune mesure",
                 stationId = null,
+                key = f.key,
             )
         }
-        return rows
+        return WidgetChoice.apply(rows, WidgetChoice.load(app)) { it.key }
     }
 
     /** Dessine tous les widgets posés ; le nombre de lignes dépend de la hauteur de chacun. */

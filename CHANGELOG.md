@@ -38,6 +38,14 @@ Suite du cahier des charges (10/12/2026, soir).
   la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
   Oracle « Always Free » en un copier-coller.
 
+Retours sur test11 (10/12/2026, soir).
+
+- Carte : les points Nappes, Température et Assecs se touchent de nouveau (le toucher utilisait
+  encore les points de la couche Rivières affichée au départ).
+- Widget : « Choisir les stations du widget » (accueil) : cocher les stations et les ranger avec
+  des flèches ; les premières sont celles affichées. « Ordre automatique » rétablit le rangement
+  par cours d'eau. Indique le nombre de lignes visibles à la taille actuelle du widget.
+
 Retours sur test10 (10/12/2026, soir).
 
 - Radar mis de côté à la demande du propriétaire (écran et relais conservés, inactifs).

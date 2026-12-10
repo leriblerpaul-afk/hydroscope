@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -233,6 +234,11 @@ fun TileMap(
 ) {
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
+    // Les gestes sont installés une fois (clé : l'état de la carte) : ils doivent appeler les
+    // DERNIERS rappels reçus, sinon un toucher utilise les points de la couche affichée au départ.
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentMaxZoom by rememberUpdatedState(base.maxZoom)
     // Demande des tuiles visibles dès que la vue change (indépendamment du dessin).
     val needed by remember(base) {
         androidx.compose.runtime.derivedStateOf { visibleTiles(state.lon, state.lat, state.zoom, state.size, base.maxZoom) }
@@ -254,7 +260,7 @@ fun TileMap(
                     detectTransformGestures { centroid, pan, zoom, _ ->
                         val p = state.projector()
                         val (aLon, aLat) = p.toLonLat(centroid)
-                        val newZoom = (state.zoom + log2(zoom.toDouble())).coerceIn(MIN_ZOOM, base.maxZoom.toDouble())
+                        val newZoom = (state.zoom + log2(zoom.toDouble())).coerceIn(MIN_ZOOM, currentMaxZoom.toDouble())
                         // garder le point sous les doigts immobile pendant le zoom, puis appliquer le déplacement
                         val ax = WebMercator.worldX(aLon, newZoom); val ay = WebMercator.worldY(aLat, newZoom)
                         val cx = ax - (centroid.x - state.size.width / 2.0) - pan.x
@@ -264,10 +270,13 @@ fun TileMap(
                         state.lat = WebMercator.lat(cy, newZoom).coerceIn(-85.0, 85.0)
                     }
                 }
-                .pointerInput(state) {
+                .pointerInput(state, onLongPress != null) {
                     detectTapGestures(
-                        onLongPress = onLongPress?.let { lp -> { off: Offset -> val (lo, la) = state.projector().toLonLat(off); lp(lo, la) } },
-                    ) { off -> val (lo, la) = state.projector().toLonLat(off); onTap(lo, la) }
+                        onLongPress = if (onLongPress == null) null else { off: Offset ->
+                            val (lo, la) = state.projector().toLonLat(off)
+                            currentOnLongPress?.invoke(lo, la)
+                        },
+                    ) { off -> val (lo, la) = state.projector().toLonLat(off); currentOnTap(lo, la) }
                 },
         ) {
             @Suppress("UNUSED_EXPRESSION") tick
