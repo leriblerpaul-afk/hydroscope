@@ -1,0 +1,4 @@
+{"count":3,"first":"FIRST","prev":null,"next":"NEXT_URL","api_version":"2.0.1","data":[
+{"code_site":"U2552010","libelle_site":"Le Doubs à Dole","code_station":"U255201001","libelle_station":"Le Doubs à Dole","type_station":"STD","longitude_station":5.492693623,"latitude_station":47.088633379,"influence_locale_station":1,"commentaire_station":"Commentaire d'essai","altitude_ref_alti_station":195.0,"code_commune_station":"39198","libelle_commune":"DOLE","code_departement":"39","code_region":"27","libelle_region":"BOURGOGNE-FRANCHE-COMTE","code_cours_eau":"U2--0200","libelle_cours_eau":"Le Doubs","date_maj_station":"2025-10-03T00:00:00Z","date_ouverture_station":"1992-10-01T00:00:00Z","date_fermeture_station":null,"qualification_donnees_station":20,"libelle_departement":"JURA","en_service":true,"champ_inconnu":[1,2]},
+{"code_station":"X000000001","libelle_station":"Station fermée d'essai","en_service":false,"date_fermeture_station":"2001-05-01T00:00:00Z"}
+]}

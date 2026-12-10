@@ -1,0 +1,43 @@
+package fr.hydroscope.app
+
+import android.content.Context
+import fr.hydroscope.core.data.FavoritesRepository
+import fr.hydroscope.core.data.FloodRepository
+import fr.hydroscope.core.data.ObservationRepository
+import fr.hydroscope.core.data.PreferencesRepository
+import fr.hydroscope.core.data.SiteRepository
+import fr.hydroscope.core.data.StationRepository
+import fr.hydroscope.core.database.HydroScopeDatabase
+import fr.hydroscope.core.network.HttpClients
+import fr.hydroscope.core.network.HttpConfig
+import fr.hydroscope.core.network.JsonHttp
+import fr.hydroscope.data.hubeau.HubEauHydrometryApi
+import fr.hydroscope.data.vigicrues.VigicruesApi
+import okhttp3.Cache
+import java.io.File
+
+/** Injection de dépendances manuelle : un seul graphe d'objets pour toute l'application. */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    private val httpClient = HttpClients.create(
+        HttpConfig(userAgent = "HydroScope/${BuildConfig.VERSION_NAME} (Android; application de consultation des données publiques)"),
+        cache = Cache(File(appContext.cacheDir, "http"), 20L * 1024 * 1024),
+    )
+
+    // Concurrence limitée par fournisseur : jamais de rafale de requêtes vers un service public.
+    private val hubEauHttp = JsonHttp(httpClient, maxConcurrentRequests = 3)
+    private val vigicruesHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
+
+    val database: HydroScopeDatabase by lazy { HydroScopeDatabase.build(appContext) }
+
+    private val hubEau = HubEauHydrometryApi(hubEauHttp)
+    private val vigicrues = VigicruesApi(vigicruesHttp)
+
+    val stations by lazy { StationRepository(database, hubEau) }
+    val observations by lazy { ObservationRepository(database, hubEau) }
+    val sites by lazy { SiteRepository(database, hubEau) }
+    val floods by lazy { FloodRepository(database, vigicrues) }
+    val favorites by lazy { FavoritesRepository(database) }
+    val preferences by lazy { PreferencesRepository(appContext) }
+}

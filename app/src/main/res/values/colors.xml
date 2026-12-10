@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette provisoire (voir core/designsystem/Color.kt). -->
+    <color name="marine">#084873</color>
+    <color name="canard">#009BBD</color>
+    <color name="nuit">#211841</color>
+    <color name="splash_bg">#084873</color>
+    <color name="icon_bg">#084873</color>
+</resources>

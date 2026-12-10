@@ -1,0 +1,54 @@
+package fr.hydroscope.core.model
+
+import java.time.Instant
+
+/** Niveaux de vigilance crues officiels. Jamais déduits d'un débit ou d'un percentile. */
+enum class VigilanceLevel(val code: Int, val label: String, val meaning: String) {
+    GREEN(1, "Vert", "Pas de vigilance particulière requise."),
+    YELLOW(2, "Jaune", "Risque de crue génératrice de débordements et de dommages localisés."),
+    ORANGE(3, "Orange", "Risque de crue génératrice de débordements importants."),
+    RED(4, "Rouge", "Risque de crue majeure."),
+    ;
+
+    companion object {
+        fun fromCode(code: Int?): VigilanceLevel? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/** Vigilance officielle d'un tronçon Vigicrues. */
+data class OfficialVigilance(
+    val sectionCode: String,
+    val sectionLabel: String,
+    val level: VigilanceLevel,
+    /** Date de mise à jour fournie par Vigicrues, si présente. */
+    val updatedAt: Instant?,
+    /** Date à laquelle HydroScope a récupéré l'information. */
+    val acquiredAt: Instant,
+)
+
+data class FloodSection(val code: String, val label: String)
+
+data class ForecastPoint(val time: Instant, val min: Double?, val mean: Double, val max: Double?)
+
+/** Prévision officielle Vigicrues (hauteur en m ou débit en m³/s). */
+data class Forecast(
+    val stationCode: String,
+    val quantity: Quantity,
+    val producedAt: Instant?,
+    val points: List<ForecastPoint>,
+    val comment: String?,
+    val producer: String = "Vigicrues",
+) {
+    val horizon: Instant? get() = points.maxOfOrNull { it.time }
+}
+
+/** Crue historique de référence publiée par Vigicrues pour une station. */
+data class HistoricFlood(val label: String, val heightM: Double?, val dischargeM3s: Double?)
+
+data class FloodStationInfo(
+    val code: String,
+    val label: String,
+    val riverLabel: String?,
+    val isForecastStation: Boolean,
+    val historicFloods: List<HistoricFlood>,
+)

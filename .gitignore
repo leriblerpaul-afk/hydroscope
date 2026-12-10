@@ -1,0 +1,27 @@
+# Gradle / Android Studio
+.gradle/
+build/
+/local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signature : JAMAIS dans le dépôt
+*.jks
+*.keystore
+keystore.properties
+keystore.b64
+
+# Secrets
+.env
+*.env
+secrets.properties
+google-services.json
+service-account*.json
+
+# Divers
+.DS_Store
+*.log

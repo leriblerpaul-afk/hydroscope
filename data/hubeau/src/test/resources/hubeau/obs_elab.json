@@ -1,0 +1,4 @@
+{"count":2,"first":"FIRST","prev":null,"next":null,"api_version":"2.0.1","data":[
+{"code_site":"U2634010","code_station":"U263401001","date_obs_elab":"1963-01-01","resultat_obs_elab":49400.0,"date_prod":"2026-08-18T06:41:01Z","code_statut":16,"libelle_statut":"Donnée validée","code_methode":10,"libelle_methode":"Expertisée","code_qualification":20,"libelle_qualification":"Bonne","longitude":5.815070542,"latitude":47.043455799,"grandeur_hydro_elab":"QmnJ"},
+{"code_site":"U2634010","date_obs_elab":"1963-01-02","resultat_obs_elab":47000.0,"code_statut":16,"code_qualification":20,"grandeur_hydro_elab":"QmnJ"}
+]}

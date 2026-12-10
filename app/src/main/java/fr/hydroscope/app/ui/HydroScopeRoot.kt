@@ -1,0 +1,163 @@
+package fr.hydroscope.app.ui
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.feature.explore.AboutScreen
+import fr.hydroscope.app.feature.explore.ComingSoonScreen
+import fr.hydroscope.app.feature.explore.ExploreScreen
+import fr.hydroscope.app.feature.explore.SettingsScreen
+import fr.hydroscope.app.feature.explore.SourcesScreen
+import fr.hydroscope.app.feature.home.HomeScreen
+import fr.hydroscope.app.feature.search.SearchScreen
+import fr.hydroscope.app.feature.station.StationScreen
+import fr.hydroscope.core.data.UserPreferences
+import fr.hydroscope.core.designsystem.HydroScopeTheme
+import fr.hydroscope.core.model.ReadingMode
+import fr.hydroscope.core.model.ThemePreference
+import kotlinx.coroutines.launch
+
+val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer absent") }
+
+private data class TopLevel(val route: Any, val label: String, val icon: ImageVector)
+
+private val topLevels = listOf(
+    TopLevel(HomeRoute, "Accueil", Icons.Outlined.Home),
+    TopLevel(MapRoute, "Carte", Icons.Outlined.Map),
+    TopLevel(RadarRoute, "Radar", Icons.Outlined.Radar),
+    TopLevel(AlertsRoute, "Alertes", Icons.Outlined.NotificationsNone),
+    TopLevel(ExploreRoute, "Explorer", Icons.Outlined.Explore),
+)
+
+@Composable
+fun HydroScopeRoot(container: AppContainer) {
+    val prefs by container.preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
+    val dark = when (prefs.theme) {
+        ThemePreference.SYSTEM -> isSystemInDarkTheme()
+        ThemePreference.LIGHT -> false
+        ThemePreference.DARK -> true
+    }
+    val scope = rememberCoroutineScope()
+    CompositionLocalProvider(LocalAppContainer provides container) {
+        HydroScopeTheme(darkTheme = dark) {
+            AppNavigation(
+                readingMode = prefs.readingMode,
+                onToggleReadingMode = {
+                    scope.launch {
+                        container.preferences.setReadingMode(if (prefs.readingMode == ReadingMode.PUBLIC) ReadingMode.EXPERT else ReadingMode.PUBLIC)
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppNavigation(readingMode: ReadingMode, onToggleReadingMode: () -> Unit) {
+    val nav = rememberNavController()
+    val backStack by nav.currentBackStackEntryAsState()
+    val destination = backStack?.destination
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            NavigationBar {
+                topLevels.forEach { item ->
+                    val selected = destination?.hierarchy?.any { it.hasRoute(item.route::class) } == true
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            nav.navigate(item.route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(item.icon, contentDescription = null) },
+                        label = { Text(item.label) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(nav, startDestination = HomeRoute, modifier = Modifier.padding(padding)) {
+            composable<HomeRoute> {
+                HomeScreen(
+                    onOpenStation = { nav.navigate(StationRoute(it)) },
+                    onSearch = { nav.navigate(SearchRoute) },
+                )
+            }
+            composable<SearchRoute> {
+                SearchScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onBack = { nav.popBackStack() })
+            }
+            composable<StationRoute> { entry ->
+                StationScreen(
+                    stationId = entry.toRoute<StationRoute>().stationId,
+                    readingMode = readingMode,
+                    onToggleReadingMode = onToggleReadingMode,
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            composable<MapRoute> {
+                ComingSoonScreen(
+                    title = "Carte nationale",
+                    message = "La carte interactive des stations, des tronçons de vigilance et des cours d'eau est en cours de développement. En attendant, retrouvez toutes les stations françaises par la recherche.",
+                    actionLabel = "Rechercher une station",
+                    onAction = { nav.navigate(SearchRoute) },
+                )
+            }
+            composable<RadarRoute> {
+                ComingSoonScreen(
+                    title = "Radar de pluie",
+                    message = "Le radar national exige un relais de données respectant les conditions de Météo-France sans clé secrète dans l'application. Il est prévu dans une prochaine version.",
+                )
+            }
+            composable<AlertsRoute> {
+                ComingSoonScreen(
+                    title = "Alertes",
+                    message = "Les alertes personnelles (seuils de débit ou de hauteur, changements de vigilance) arrivent dans une prochaine version. HydroScope n'est pas un dispositif officiel d'alerte.",
+                )
+            }
+            composable<ExploreRoute> {
+                ExploreScreen(
+                    readingMode = readingMode,
+                    onToggleReadingMode = onToggleReadingMode,
+                    onOpenSettings = { nav.navigate(SettingsRoute) },
+                    onOpenSources = { nav.navigate(SourcesRoute) },
+                    onOpenAbout = { nav.navigate(AboutRoute) },
+                    onSearch = { nav.navigate(SearchRoute) },
+                )
+            }
+            composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }
+            composable<SourcesRoute> { SourcesScreen(onBack = { nav.popBackStack() }) }
+            composable<AboutRoute> { AboutScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+}
