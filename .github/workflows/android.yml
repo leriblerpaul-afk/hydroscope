@@ -31,6 +31,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Clé debug stable d'un build à l'autre : l'APK de test s'installe par-dessus le précédent
+      # sans désinstaller (favoris conservés). Clé de debug uniquement, jamais la clé de publication.
+      - name: Clé de debug persistante
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: hydroscope-debug-keystore-v1
+
       - name: Tests unitaires (tous les modules)
         run: |
           set -o pipefail
@@ -57,11 +65,27 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
+      # APK de test toujours au même endroit (pré-version « test »), installable depuis le téléphone.
+      - name: APK de test (pré-version « test »)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk HydroScope-test.apk
+          gh release delete test --cleanup-tag -y >/dev/null 2>&1 || true
+          gh release create test HydroScope-test.apk --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "APK de test HydroScope $(tr -d '[:space:]' < VERSION)" \
+            --notes "APK de test (debug, s'installe à côté de la future version Play Store). Construit depuis ${GITHUB_SHA::7}. Non destiné à la publication."
+
       - name: Lint
         continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew :app:lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
+          ./gradlew :app:lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log" || {
+            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null
+            exit 1
+          }
+          cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null || true
 
       - name: Rapport lint (artefact)
         if: always()

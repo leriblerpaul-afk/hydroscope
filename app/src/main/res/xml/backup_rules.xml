@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sauvegarde Android : préférences et favoris uniquement ; les caches de données publiques sont exclus. -->
+<!-- Sauvegarde Android : préférences (DataStore) et base locale (favoris). Le cache HTTP n est pas inclus. -->
 <full-backup-content>
     <include domain="sharedpref" path="." />
     <include domain="file" path="datastore/" />
     <include domain="database" path="hydroscope.db" />
-    <exclude domain="file" path="cache/" />
 </full-backup-content>
