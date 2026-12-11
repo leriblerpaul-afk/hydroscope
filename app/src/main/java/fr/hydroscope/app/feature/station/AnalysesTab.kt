@@ -250,11 +250,37 @@ private fun ThresholdCard(a: AnalysesState, onQuery: (ThresholdQuery) -> Unit) {
                 )
             }
         }
+        val first = remember(a.daily) { Interannual.usable(a.daily).firstOrNull()?.day }
+        val last = remember(a.daily) { Interannual.usable(a.daily).lastOrNull()?.day }
+        var picking by remember { mutableStateOf(false) }
         Text("Période", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Du ${(q.from ?: first)?.format(dayFmt) ?: "début"} au ${(q.to ?: last)?.format(dayFmt) ?: "dernier jour mesuré"}",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.OutlinedButton(onClick = { picking = true }) { Text("Choisir les dates") }
+        }
+        val maxY = last?.year ?: a.currentYear
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(null to "Toute la chronique", 30 to "30 dernières années", 10 to "10 dernières années").forEach { (n, label) ->
-                FilterChip(selected = q.lastYears == n, onClick = { submit(q.copy(lastYears = n)) }, label = { Text(label) })
+            listOf<Pair<Int?, String>>(null to "Toute la chronique", maxY - 29 to "30 dernières années", maxY - 9 to "10 dernières années").forEach { (y, label) ->
+                val f = y?.let { LocalDate.of(it, 1, 1) }?.takeIf { first == null || it.isAfter(first) }
+                FilterChip(selected = q.from == f && q.to == null, onClick = { submit(q.copy(from = f, to = null)) }, label = { Text(label) })
             }
+        }
+        if (picking) {
+            PeriodPickerDialog(
+                initialFrom = q.from ?: first,
+                initialTo = q.to ?: last,
+                firstYear = first?.year ?: a.currentYear,
+                lastYear = maxY,
+                onDismiss = { picking = false },
+                onPicked = { f, t ->
+                    picking = false
+                    submit(q.copy(from = f?.takeIf { first == null || it.isAfter(first) }, to = t?.takeIf { last == null || it.isBefore(last) }))
+                },
+            )
         }
         Text("Saison (mois retenus)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -455,5 +481,42 @@ private fun MonthGrid(rows: Map<Int, List<fr.hydroscope.core.hydrology.NappeClas
                 drawText(tl, topLeft = Offset(0f, yy + (rowH - tl.size.height) / 2))
             }
         }
+    }
+}
+
+private val UTC = java.time.ZoneOffset.UTC
+
+/** Choix libre d'une période sur calendrier (Material 3). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodPickerDialog(
+    initialFrom: LocalDate?,
+    initialTo: LocalDate?,
+    firstYear: Int,
+    lastYear: Int,
+    onDismiss: () -> Unit,
+    onPicked: (LocalDate?, LocalDate?) -> Unit,
+) {
+    val state = androidx.compose.material3.rememberDateRangePickerState(
+        initialSelectedStartDateMillis = initialFrom?.atStartOfDay(UTC)?.toInstant()?.toEpochMilli(),
+        initialSelectedEndDateMillis = initialTo?.atStartOfDay(UTC)?.toInstant()?.toEpochMilli(),
+        yearRange = firstYear..lastYear,
+    )
+    fun toDate(ms: Long?) = ms?.let { java.time.Instant.ofEpochMilli(it).atZone(UTC).toLocalDate() }
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { onPicked(toDate(state.selectedStartDateMillis), toDate(state.selectedEndDateMillis ?: state.selectedStartDateMillis)) },
+                enabled = state.selectedStartDateMillis != null,
+            ) { Text("Valider") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Annuler") } },
+    ) {
+        androidx.compose.material3.DateRangePicker(
+            state = state,
+            title = { Text("Période analysée", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
+            modifier = Modifier.weight(1f),
+        )
     }
 }

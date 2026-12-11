@@ -230,10 +230,12 @@ fun SituationChart(
             envelope.getOrNull(k - 1)?.let { e ->
                 lines += "min ${valueText(e.min)} · médiane ${valueText((e.q[3] + e.q[4]) / 2)} · max ${valueText(e.max)}" to scheme.inverseOnSurface.copy(alpha = 0.8f)
             }
-            val measured = lines.map { (s, col) -> measurer.measure(s, tipStyle.copy(color = col)) }
+            val maxTipW = (size.width - 16.dp.toPx()).toInt().coerceAtLeast(1)
+            val measured = lines.map { (s, col) -> measurer.measure(s, tipStyle.copy(color = col), constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxTipW)) }
             val bw = measured.maxOf { it.size.width } + 16.dp.toPx()
             val bh = measured.sumOf { it.size.height } + 10.dp.toPx()
-            val bx = (x - bw / 2).coerceIn(left, size.width - bw)
+            // Infobulle plus large que le graphique : calée à gauche (jamais d'intervalle vide).
+            val bx = (x - bw / 2).coerceAtMost(size.width - bw).coerceAtLeast(0f)
             drawRoundRect(scheme.inverseSurface, Offset(bx, top), Size(bw, bh), CornerRadius(8.dp.toPx()))
             var yy = top + 5.dp.toPx()
             measured.forEach { drawText(it, topLeft = Offset(bx + 8.dp.toPx(), yy)); yy += it.size.height }

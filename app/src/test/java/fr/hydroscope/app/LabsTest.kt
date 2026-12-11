@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.After
 import org.junit.Assert.assertNull
@@ -95,6 +97,13 @@ class LabsTest {
         waitAny("Comparaison interannuelle", "Chronique impossible", "ne publie pas", timeoutMs = 300_000)
         Thread.sleep(1_000)
         shot("L1_analyses_interannuel")
+        // Infobulle aux bords du graphique (plantage du 11/12/2026 : infobulle plus large que le graphique).
+        listOf(0.02f, 0.5f, 0.98f).forEach { fx ->
+            rule.onAllNodesWithContentDescription("Débits de l'année comparés aux années passées").onFirst()
+                .performTouchInput { click(androidx.compose.ui.geometry.Offset(width * fx, height / 2f)) }
+            rule.waitForIdle()
+        }
+        shot("L1b_infobulle")
         assertTrue("Comparaison interannuelle absente", hasAny("Comparaison interannuelle"))
         scrollTo("Années remarquables")
         shot("L2_analyses_annees")

@@ -135,11 +135,12 @@ data class AnalysesState(
     val threshold: fr.hydroscope.core.hydrology.ThresholdAnalysis? = null,
 )
 
-/** Analyse de seuil demandée : [value] en m³/s ; [lastYears] null = toute la chronique ; [months] null = toute l'année. */
+/** Analyse de seuil demandée : [value] en m³/s ; dates [from]..[to] incluses (null = début / fin de la chronique) ; [months] null = toute l'année. */
 data class ThresholdQuery(
     val value: Double? = null,
     val above: Boolean = true,
-    val lastYears: Int? = null,
+    val from: LocalDate? = null,
+    val to: LocalDate? = null,
     val months: Set<Int>? = null,
 )
 
@@ -417,11 +418,11 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
         val v = q.value ?: run { _analyses.update { it.copy(threshold = null) }; return }
         val a = _analyses.value
         thresholdJob = viewModelScope.launch {
-            val today = LocalDate.now(_state.value.zone)
             val res = withContext(Dispatchers.Default) {
                 fr.hydroscope.core.hydrology.ThresholdStats.analyse(
                     a.daily, v, q.above,
-                    from = q.lastYears?.let { LocalDate.of(today.year - it, 1, 1) },
+                    from = q.from,
+                    to = q.to,
                     months = q.months,
                 )
             }

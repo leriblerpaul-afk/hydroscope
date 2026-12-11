@@ -314,10 +314,11 @@ private fun MultiSeriesChart(series: List<Series>, logY: Boolean, unit: String) 
                 drawCircle(s.color, 3.5.dp.toPx(), Offset(px(p.first.toDouble()), py(p.second)))
                 lines += "${s.label.take(22)} : ${FrenchFormat.discharge(p.second)} $unit" to s.color.readableOn(scheme.inverseSurface, 3f)
             }
-            val measured = lines.map { (t, col) -> measurer.measure(t, tipStyle.copy(color = col)) }
+            val maxTipW = (size.width - 16.dp.toPx()).toInt().coerceAtLeast(1)
+            val measured = lines.map { (t, col) -> measurer.measure(t, tipStyle.copy(color = col), constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxTipW)) }
             val bw = measured.maxOf { it.size.width } + 16.dp.toPx()
             val bh = measured.sumOf { it.size.height } + 10.dp.toPx()
-            val bx = (px(x.toDouble()) - bw / 2).coerceIn(left, size.width - bw)
+            val bx = (px(x.toDouble()) - bw / 2).coerceAtMost(size.width - bw).coerceAtLeast(0f)
             drawRoundRect(scheme.inverseSurface, Offset(bx, top), Size(bw, bh), CornerRadius(8.dp.toPx()))
             var yy = top + 5.dp.toPx()
             measured.forEach { drawText(it, topLeft = Offset(bx + 8.dp.toPx(), yy)); yy += it.size.height }
