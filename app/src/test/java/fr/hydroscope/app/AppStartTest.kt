@@ -313,7 +313,7 @@ class AppStartTest {
             rule.onAllNodesWithText("Voir le détail en mode expert").onFirst().performScrollTo().performClick()
             waitAny("Indices par prélèvement", timeoutMs = 30_000)
             repeat(2) { Thread.sleep(1_000); rule.waitForIdle() }
-            rule.onAllNodesWithText("valeurs depuis", substring = true).onFirst().performScrollTo()
+            rule.onAllNodesWithText("Arrêté du 27 juillet 2018 (tableau 16", substring = true).onFirst().performScrollTo()
             shot("29d_fiche_biologie_expert")
             clickText("Poissons")
             waitAny("Indice poissons rivière", "Pêches indisponibles", "Aucune pêche", timeoutMs = 120_000)
@@ -375,6 +375,8 @@ class AppStartTest {
                 scrollTo("Évolution")
                 Thread.sleep(2_000)
                 shot("D4_station_graphique_sombre")
+                // Fiche → recherche → accueil.
+                rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
                 rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
             }.onFailure { println("[sombre] station : $it") }
             // Qualité : bandes de classes et pastilles.

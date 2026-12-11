@@ -468,18 +468,21 @@ private fun PublicHint(onToggleReadingMode: () -> Unit) {
     TextButton(onClick = onToggleReadingMode, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Revenir au mode grand public") }
 }
 
-/** Pastilles de classe d'un indice biologique (deux pour l'IBG quand la taille du cours d'eau change la classe). */
+/**
+ * Pastilles de classe d'un indice biologique. Quand la taille du cours d'eau change la classe
+ * (IBG), une ligne par grille sous le nom de l'indice.
+ */
 @Composable
 private fun BioClassPills(i: BioIndex, v: Double) {
     val single = i.classOf(v)
     if (single != null) {
         ClassPill(single.label, single)
     } else {
-        Column(horizontalAlignment = Alignment.End) {
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             i.classes(v).forEach { (g, c) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text((g.name ?: "") + "  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     ClassPill(c.label, c)
+                    Text("  si ${g.name ?: ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -517,7 +520,8 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
         shown.forEachIndexed { n, i ->
             val last = s.bio.filter { it.index == i }.maxBy { it.day }
             if (n > 0) HorizontalDivider()
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val single = i.classOf(last.value) != null
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = if (single) 8.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("${i.short} · ${i.group}", style = MaterialTheme.typography.bodyMedium)
                     Text(
@@ -525,8 +529,9 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                BioClassPills(i, last.value)
+                if (single) BioClassPills(i, last.value)
             }
+            if (!single) Box(Modifier.padding(bottom = 8.dp)) { BioClassPills(i, last.value) }
         }
         Text(
             "Plus la note est haute, meilleur est l'état. I2M2 : macroinvertébrés (insectes, mollusques…) ; IBG : ancien indice macroinvertébrés sur 20 ; " +
