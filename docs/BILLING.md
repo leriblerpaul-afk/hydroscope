@@ -81,8 +81,8 @@ L'écran de statut renvoie alors vers Google Play au lieu d'afficher une estimat
 - Le code de l'application est prêt à l'accueillir (`BillingGateway` : une étape de validation
   serveur s'insère avant l'octroi des droits).
 
-Choix proposé : publier la V1.0 avec l'architecture A, puis passer à B si la fraude ou les
-remboursements le justifient. Cette décision t'appartient.
+**Décision de l'éditeur (11/12/2026) : architecture A pour la V1.0.** Passage à B envisageable
+plus tard si la fraude ou les remboursements le justifient.
 
 ## Tests
 

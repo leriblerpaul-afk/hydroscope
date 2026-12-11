@@ -81,6 +81,28 @@ jobs:
             --target "$GITHUB_SHA" --title "APK de test HydroScope $(tr -d '[:space:]' < VERSION)" \
             --notes "APK de test (debug, s'installe à côté de la future version Play Store). Construit depuis ${GITHUB_SHA::7}. Non destiné à la publication."
 
+      # Vérification de la version de publication (R8, réduction des ressources, AAB) sans clé de
+      # signature : à la demande ou avec [release] dans le message de commit. Artefacts non signés,
+      # NON publiables (la signature se fait avec la clé d'envoi de l'éditeur, voir docs/SIGNING.md).
+      - name: Release non signée (R8 + AAB)
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+        run: |
+          set -o pipefail
+          ./gradlew --stacktrace :app:assembleRelease :app:bundleRelease 2>&1 | tee -a "$RUNNER_TEMP/gradle.log"
+          ls -la app/build/outputs/apk/release/ app/build/outputs/bundle/release/
+          echo "::notice title=Release non signée::$(ls app/build/outputs/bundle/release/*.aab | xargs -n1 basename) $(du -h app/build/outputs/bundle/release/*.aab | cut -f1), APK $(du -h app/build/outputs/apk/release/*.apk | cut -f1)"
+
+      - name: Release non signée (artefacts)
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: hydroscope-release-non-signee
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+            app/build/outputs/mapping/release/mapping.txt
+          retention-days: 14
+
       - name: Lint
         continue-on-error: true
         run: |
@@ -150,6 +172,9 @@ jobs:
   # Vérifications sur les API publiques réelles (quelques requêtes). Les constats sont publiés
   # en annotations « notice » ; un échec ici n'empêche pas le build.
   api-reelles:
+    # Économie de minutes GitHub Actions (11/12/2026) : seulement à la demande (bouton « Run
+    # workflow ») ou si le message de commit contient [api].
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[api]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
@@ -182,6 +207,9 @@ jobs:
   # Si le propriétaire a enregistré le secret MF_APPLICATION_ID, une vraie image Météo-France est
   # aussi récupérée une fois pour vérifier le format (la clé n'apparaît jamais dans les journaux).
   relais-radar:
+    # Économie de minutes GitHub Actions (11/12/2026) : seulement à la demande (bouton « Run
+    # workflow ») ou si le message de commit contient [api].
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[api]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     continue-on-error: true
