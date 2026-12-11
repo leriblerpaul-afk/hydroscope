@@ -168,4 +168,35 @@ class HubEauEnvironmentLiveTest {
         val lib2 = runCatching { q.analyses("06017100", "1319,1314,1439,1295", LocalDate.now().minusYears(10)).map { "${it.codeParametre}=${it.libelleParametre} ${it.unite}" }.distinct() }
         notice("Libellés (06017100) : ${lib2.getOrNull()} ${lib2.exceptionOrNull()}")
     }
+
+    /** Bulletin national : volume des observations temps réel de toutes les stations sur une fenêtre courte. */
+    @Test fun bulletinDebits() = runBlocking {
+        val base = HubEauHydrometryApi.BASE_URL
+        val now = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+        for ((label, from, to) in listOf(
+            Triple("derniere heure", now.minusSeconds(3600), null),
+            Triple("il y a 24 h (+-1 h)", now.minusSeconds(25 * 3600), now.minusSeconds(23 * 3600)),
+        )) {
+            for (g in listOf("Q", "H")) {
+                val t0 = System.currentTimeMillis()
+                var url: String? = fr.hydroscope.core.network.buildUrl(base, "observations_tr", mapOf(
+                    "grandeur_hydro" to g,
+                    "date_debut_obs" to from.toString(),
+                    "date_fin_obs" to to?.toString(),
+                    "fields" to "code_station,date_obs,resultat_obs",
+                    "size" to "20000",
+                ))
+                var rows = 0; var bytes = 0L; var pages = 0; val stations = HashSet<String>(); var err: Throwable? = null
+                while (url != null && pages < 12) {
+                    val body = runCatching { http.getString(url!!) }.onFailure { err = it }.getOrNull() ?: break
+                    pages++; bytes += body.length
+                    Regex("\"code_station\":\"([^\"]+)\"").findAll(body).forEach { stations += it.groupValues[1]; rows++ }
+                    url = Regex("\"next\":\"([^\"]+)\"").find(body)?.groupValues?.get(1)?.replace("\\/", "/")
+                }
+                notice("Bulletin obs_tr $g $label : lignes=$rows stations=${stations.size} pages=$pages octets=$bytes temps=${System.currentTimeMillis() - t0} ms ${err ?: ""}")
+            }
+        }
+        val first = runCatching { http.getString(fr.hydroscope.core.network.buildUrl(base, "observations_tr", mapOf("grandeur_hydro" to "Q", "date_debut_obs" to now.minusSeconds(1800).toString(), "size" to "2"))) }
+        notice("Bulletin obs_tr exemple : " + first.fold({ it.take(600) }, { "ERREUR $it" }))
+    }
 }
