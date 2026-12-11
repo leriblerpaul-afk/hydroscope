@@ -74,4 +74,28 @@ class HubEauEnvironmentLiveTest {
         notice("ONDE exemple analysé : ${obs.firstOrNull()} ; avec coordonnées ${obs.count { it.latitude != null }}/${obs.size}")
         notice("ONDE : ${obs.size} observations sur 400 j, ${latest.size} stations, plus récente ${obs.maxOfOrNull { it.date ?: "" }}, codes ${obs.groupingBy { "${it.codeEcoulement}=${it.libelleEcoulement}" }.eachCount()}")
     }
+
+    /** Qualité des cours d'eau (v2) : champs, volumes, délais de publication (sonde avant développement). */
+    @Test fun qualiteRivieres() = runBlocking {
+        val base = "https://hubeau.eaufrance.fr/api/v2/qualite_rivieres/"
+        suspend fun get(path: String, q: String): String = runCatching { http.getString(base + path + "?" + q) }.getOrElse { "ERREUR $it" }
+        val st = get("station_pc", "format=json&size=3&code_departement=25")
+        notice("Qualité station_pc dép. 25 : count=${st.substringAfter("\"count\":").take(8)} ${st.substringAfter("\"data\"").take(1400)}")
+        val all = get("station_pc", "format=json&size=1&fields=code_station")
+        notice("Qualité station_pc France : count=${all.substringAfter("\"count\":").take(10)}")
+        val recent = get("station_pc", "format=json&size=1&fields=code_station&date_debut_prelevement=" + LocalDate.now().minusDays(365))
+        notice("Qualité stations avec prélèvement depuis 1 an : count=${recent.substringAfter("\"count\":").take(10)}")
+        val code = Regex("\"code_station\":\"([^\"]+)\"").find(st)?.groupValues?.get(1)
+        if (code != null) {
+            val an = get("analyse_pc", "format=json&size=3&sort=desc&code_station=$code")
+            notice("Qualité analyse_pc $code (3 dernières) : count=${an.substringAfter("\"count\":").take(10)} ${an.substringAfter("\"data\"").take(2200)}")
+        }
+        for ((p, lib) in listOf("1340" to "nitrates", "1311" to "O2 dissous", "1433" to "orthophosphates", "1350" to "P total", "1335" to "ammonium",
+            "1339" to "nitrites", "1313" to "DBO5", "1302" to "pH", "1303" to "conductivité", "1301" to "température", "1312" to "saturation O2", "1305" to "MES")) {
+            val r = get("analyse_pc", "format=json&size=1&sort=desc&code_parametre=$p&code_departement=25&fields=libelle_parametre,symbole_unite,date_prelevement,resultat,code_remarque,mnemo_remarque,code_station")
+            notice("Qualité param $p ($lib) : count=${r.substringAfter("\"count\":").take(8)} ${r.substringAfter("\"data\"").take(330)}")
+        }
+        val last = get("analyse_pc", "format=json&size=1&sort=desc&fields=date_prelevement,code_station&date_debut_prelevement=" + LocalDate.now().minusDays(120))
+        notice("Qualité prélèvement le plus récent (France) : ${last.substringAfter("\"data\"").take(200)}")
+    }
 }
