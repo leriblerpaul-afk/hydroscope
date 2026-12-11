@@ -56,8 +56,8 @@ incorrectes, seuils « Données insuffisantes »), `PercentilesTest`, `SeasonalI
 | Point | État |
 |---|---|
 | targetSdk 37 (≥ 36 exigé), compileSdk 37, minSdk 26 | ✅ configuration |
-| Bibliothèques natives (pages 16 Ko) | ✅ compté automatiquement dans l'AAB à chaque build release (notice CI « Bibliothèques natives ») |
-| Version release R8 + AAB | ✅ compilée en CI le 11/12/2026 (run 48776043800, `minifyReleaseWithR8` + `bundleRelease`, BUILD SUCCESSFUL), **non signée** |
+| Bibliothèques natives (pages 16 Ko) | ✅ 8 .so AndroidX, tous alignés sur 16 Ko (0x4000) en 64 bits ; contrôle bloquant à chaque build release |
+| Version release R8 + AAB | ✅ compilée en CI le 11/12/2026 (AAB 7,3 Mo, APK 3,2 Mo), **non signée** |
 | Téléphone réel, Samsung, Android 16, mémoire limitée | 🧑 |
 
 ## 68. Publication
