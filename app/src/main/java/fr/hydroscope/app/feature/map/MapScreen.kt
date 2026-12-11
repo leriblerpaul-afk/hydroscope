@@ -257,24 +257,49 @@ internal data class Cluster(val x: Float, val y: Float, val pins: List<MapPoint>
 /** Au-delà de ce zoom, chaque station est dessinée individuellement. */
 private const val CLUSTER_UNTIL_ZOOM = 10.5
 
-internal fun clusters(pins: List<MapPoint>, p: Projector, cellPx: Float, zoom: Double): List<Cluster> {
+/**
+ * Regroupements calculés une fois par niveau de zoom entier, sur une grille fixée au monde (et non à
+ * l'écran) : quand on déplace la carte, les ronds restent accrochés au fond ; ils ne changent qu'en
+ * passant d'un niveau de zoom à l'autre (demande du 11/12/2026).
+ */
+internal class StableClusters {
+    private var source: List<MapPoint>? = null
+    private var level = Int.MIN_VALUE
+    private var cell = 0f
+    private var groups: List<Pair<DoubleArray, List<MapPoint>>> = emptyList()
+
+    /** Groupes (lon, lat du centre ; stations) pour ce niveau de zoom. */
+    fun groups(pins: List<MapPoint>, zoom: Double, cellPx: Float): List<Pair<DoubleArray, List<MapPoint>>> {
+        val lv = kotlin.math.floor(zoom).toInt()
+        if (pins === source && lv == level && cellPx == cell) return groups
+        val cells = HashMap<Long, MutableList<MapPoint>>()
+        for (pin in pins) {
+            val cx = kotlin.math.floor(WebMercator.worldX(pin.lon, lv.toDouble()) / cellPx).toLong()
+            val cy = kotlin.math.floor(WebMercator.worldY(pin.lat, lv.toDouble()) / cellPx).toLong()
+            cells.getOrPut(cx * 1_000_000 + cy) { ArrayList() } += pin
+        }
+        groups = cells.values.map { list ->
+            val wx = list.sumOf { WebMercator.worldX(it.lon, lv.toDouble()) } / list.size
+            val wy = list.sumOf { WebMercator.worldY(it.lat, lv.toDouble()) } / list.size
+            doubleArrayOf(WebMercator.lon(wx, lv.toDouble()), WebMercator.lat(wy, lv.toDouble())) to list
+        }
+        source = pins; level = lv; cell = cellPx
+        return groups
+    }
+}
+
+internal fun clusters(pins: List<MapPoint>, p: Projector, cellPx: Float, zoom: Double, stable: StableClusters): List<Cluster> {
     val w = p.size.width
     val h = p.size.height
     val margin = cellPx
-    val visible = ArrayList<Pair<Offset, MapPoint>>()
-    for (pin in pins) {
-        val o = p.toScreen(pin.lon, pin.lat)
-        if (o.x >= -margin && o.x <= w + margin && o.y >= -margin && o.y <= h + margin) visible += o to pin
+    fun inView(o: Offset) = o.x >= -margin && o.x <= w + margin && o.y >= -margin && o.y <= h + margin
+    if (zoom >= CLUSTER_UNTIL_ZOOM) {
+        return pins.mapNotNull { pin -> p.toScreen(pin.lon, pin.lat).takeIf { inView(it) }?.let { Cluster(it.x, it.y, listOf(pin)) } }
     }
-    if (zoom >= CLUSTER_UNTIL_ZOOM) return visible.map { (o, pin) -> Cluster(o.x, o.y, listOf(pin)) }
-    val cells = HashMap<Long, MutableList<Pair<Offset, MapPoint>>>()
-    for (e in visible) {
-        val cx = kotlin.math.floor(e.first.x / cellPx).toLong()
-        val cy = kotlin.math.floor(e.first.y / cellPx).toLong()
-        cells.getOrPut(cx * 100_000 + cy) { ArrayList() } += e
-    }
-    return cells.values.map { list ->
-        Cluster(list.map { it.first.x }.average().toFloat(), list.map { it.first.y }.average().toFloat(), list.map { it.second })
+    return stable.groups(pins, zoom, cellPx).mapNotNull { (c, list) ->
+        // Une station seule est dessinée à sa place exacte ; un groupe au centre de ses stations.
+        val o = if (list.size == 1) p.toScreen(list[0].lon, list[0].lat) else p.toScreen(c[0], c[1])
+        if (inView(o)) Cluster(o.x, o.y, list) else null
     }
 }
 
@@ -364,6 +389,7 @@ fun MapScreen(
     val density = LocalDensity.current
     val cellPx = with(density) { 54.dp.toPx() }
     val measurer = rememberTextMeasurer()
+    val stable = remember { StableClusters() }
     val countStyle = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     val pinRadius = with(density) { 5.5.dp.toPx() }
     val stroke = with(density) { 1.5.dp.toPx() }
@@ -385,7 +411,7 @@ fun MapScreen(
             onTap = { lon, lat ->
                 val p = mapState.projector()
                 val tap = p.toScreen(lon, lat)
-                val cl = clusters(points, p, cellPx, mapState.zoom)
+                val cl = clusters(points, p, cellPx, mapState.zoom, stable)
                 val hit = cl.minByOrNull { (it.x - tap.x).pow(2) + (it.y - tap.y).pow(2) }
                 val dist2 = hit?.let { (it.x - tap.x).pow(2) + (it.y - tap.y).pow(2) } ?: Float.MAX_VALUE
                 val tol = with(density) { 26.dp.toPx() }
@@ -406,7 +432,7 @@ fun MapScreen(
             },
             overlay = { p ->
                 if (showVigilance) drawVigilance(ui.vigilance, p, sectionCode, density)
-                val cl = clusters(points, p, cellPx, mapState.zoom)
+                val cl = clusters(points, p, cellPx, mapState.zoom, stable)
                 for (c in cl) {
                     val o = Offset(c.x, c.y)
                     if (c.pins.size == 1) {

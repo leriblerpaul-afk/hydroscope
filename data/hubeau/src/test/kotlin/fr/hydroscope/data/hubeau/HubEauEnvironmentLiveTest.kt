@@ -113,4 +113,39 @@ class HubEauEnvironmentLiveTest {
         val big = get("analyse_pc", "format=json&size=3&sort=desc&code_station=06017100&fields=date_prelevement,code_parametre,resultat")
         notice("Qualité 06017100 toutes analyses : count=${big.substringAfter("\"count\":").take(10)} ${big.substringAfter("\"data\"").take(300)}")
     }
+
+    /** Hydrobiologie, poissons et bactériologie : champs et volumes (sonde du 11/12/2026). */
+    @Test fun biologieEtBacterio() = runBlocking {
+        val api = "https://hubeau.eaufrance.fr/api/"
+        suspend fun get(path: String, q: String): String = runCatching { http.getString(api + path + "?" + q) }.getOrElse { "ERREUR $it" }
+        fun count(b: String) = b.substringAfter("\"count\":").take(9)
+        fun data(b: String, n: Int) = b.substringAfter("\"data\"").take(n)
+        val since = LocalDate.now().minusYears(6)
+        val sh = get("v1/hydrobio/stations_hydrobio", "format=json&size=1&code_departement=25")
+        notice("Bio stations_hydrobio dép. 25 : count=${count(sh)} ${data(sh, 1500)}")
+        notice("Bio stations_hydrobio France : count=${count(get("v1/hydrobio/stations_hydrobio", "format=json&size=1&fields=code_station_hydrobio"))}")
+        val ind = get("v1/hydrobio/indices", "format=json&size=2&sort=desc&code_indice=7613&code_departement=25")
+        notice("Bio indices I2M2 dép. 25 : count=${count(ind)} ${data(ind, 1800)}")
+        for (c in listOf("7613", "5910", "5856", "2928")) {
+            notice("Bio indice $c depuis $since : count=${count(get("v1/hydrobio/indices", "format=json&size=1&fields=code_station_hydrobio&code_indice=$c&date_debut_prelevement=$since"))}")
+        }
+        val t0 = System.currentTimeMillis()
+        val big = get("v1/hydrobio/indices", "format=json&size=20000&fields=code_station_hydrobio,code_indice,date_prelevement,resultat_indice,longitude,latitude&code_indice=7613,5910&date_debut_prelevement=$since")
+        notice("Bio indices I2M2+IBGN 6 ans : ${big.length} octets en ${System.currentTimeMillis() - t0} ms, count=${count(big)} next=${big.substringAfter("\"next\":").take(40)} ${data(big, 300)}")
+        val ps = get("v1/etat_piscicole/stations", "format=json&size=1&code_departement=25")
+        notice("Poissons stations dép. 25 : count=${count(ps)} ${data(ps, 1500)}")
+        val pi = get("v1/etat_piscicole/indicateurs", "format=json&size=1&code_departement=25")
+        notice("Poissons indicateurs dép. 25 : count=${count(pi)} ${data(pi, 1800)}")
+        notice("Poissons indicateurs France depuis $since : count=${count(get("v1/etat_piscicole/indicateurs", "format=json&size=1&fields=code_station&date_operation_min=$since"))}")
+        val t1 = System.currentTimeMillis()
+        val fbig = get("v1/etat_piscicole/indicateurs", "format=json&size=20000&fields=code_station,date_operation,ipr_note,ipr_code_classe,ipr_libelle_classe,longitude,latitude,libelle_station&date_operation_min=$since")
+        notice("Poissons indicateurs 6 ans : ${fbig.length} octets en ${System.currentTimeMillis() - t1} ms, count=${count(fbig)} ${data(fbig, 400)}")
+        for (c in listOf("1449", "6455", "1447", "1448")) {
+            val b = get("v2/qualite_rivieres/analyse_pc", "format=json&size=1&code_parametre=$c&date_debut_prelevement=" + LocalDate.now().minusYears(1) +
+                "&fields=code_station,libelle_parametre,resultat,symbole_unite,code_remarque,date_prelevement")
+            notice("Bactério $c depuis 1 an : count=${count(b)} ${data(b, 400)}")
+        }
+        val b25 = get("v2/qualite_rivieres/analyse_pc", "format=json&size=3&code_parametre=1449,6455&code_departement=25&sort=desc&fields=code_station,libelle_station,libelle_parametre,resultat,symbole_unite,date_prelevement")
+        notice("Bactério dép. 25 : count=${count(b25)} ${data(b25, 700)}")
+    }
 }
