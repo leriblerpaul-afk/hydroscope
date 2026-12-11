@@ -13,6 +13,11 @@ import kotlinx.serialization.Serializable
 @Serializable object SourcesRoute
 @Serializable object AboutRoute
 @Serializable object BulletinRoute
+@Serializable object PremiumRoute
+/** Choix des favoris et alertes actifs en version gratuite. */
+@Serializable object ManageActiveRoute
+/** [doc] : « confidentialite » ou « conditions ». */
+@Serializable data class LegalRoute(val doc: String)
 
 /** [stationId] = « fournisseur:code », ex. « hubeau-hydrometrie:U255201001 ». */
 @Serializable data class StationRoute(val stationId: String)

@@ -216,11 +216,27 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                     onOpenSources = { nav.navigate(SourcesRoute) },
                     onOpenAbout = { nav.navigate(AboutRoute) },
                     onSearch = { nav.navigate(SearchRoute()) },
+                    onOpenPremium = { nav.navigate(PremiumRoute) },
                 )
             }
-            composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenPremium = { nav.navigate(PremiumRoute) },
+                    onManageActive = { nav.navigate(ManageActiveRoute) },
+                )
+            }
             composable<SourcesRoute> { SourcesScreen(onBack = { nav.popBackStack() }) }
-            composable<AboutRoute> { AboutScreen(onBack = { nav.popBackStack() }) }
+            composable<AboutRoute> { AboutScreen(onBack = { nav.popBackStack() }, onOpenLegal = { nav.navigate(LegalRoute(it)) }) }
+            composable<PremiumRoute> {
+                fr.hydroscope.app.feature.premium.PremiumScreen(onBack = { nav.popBackStack() }, onOpenLegal = { nav.navigate(LegalRoute(it)) })
+            }
+            composable<ManageActiveRoute> {
+                fr.hydroscope.app.feature.premium.ManageActiveScreen(onBack = { nav.popBackStack() }, onOpenPremium = { nav.navigate(PremiumRoute) })
+            }
+            composable<LegalRoute> { entry ->
+                fr.hydroscope.app.feature.premium.LegalScreen(doc = entry.toRoute<LegalRoute>().doc, onBack = { nav.popBackStack() })
+            }
         }
     }
 }

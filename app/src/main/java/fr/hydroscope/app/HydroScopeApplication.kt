@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import fr.hydroscope.app.widget.StationsWidget
 
-class HydroScopeApplication : Application(), RepositoryProvider {
+open class HydroScopeApplication : Application(), RepositoryProvider {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     lateinit var container: AppContainer
         private set
@@ -29,6 +29,8 @@ class HydroScopeApplication : Application(), RepositoryProvider {
         // (WorkManager peut ne pas être encore initialisé, notamment sous Robolectric).
         appScope.launch { runCatching { ReferentialSyncWorker.schedule(this@HydroScopeApplication) } }
         runCatching { Notifier.createChannels(this) }
+        // Restauration automatique de l'abonnement au démarrage (et à chaque retour au premier plan).
+        runCatching { container.premium.refresh(force = true) }
         appScope.launch { runCatching { AlertWorker.sync(this@HydroScopeApplication, container.alerts.all()) } }
         // Widget : redessiné dès que les favoris changent (rien n'est fait sans widget posé).
         appScope.launch {

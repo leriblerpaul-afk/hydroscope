@@ -56,7 +56,28 @@ class PremiumTest {
         val all = listOf("a", "b", "c", "d", "e", "f", "g")
         assertEquals(all, ActiveSelection.active(all, emptySet(), null))
         assertEquals(listOf("a", "b", "c", "d", "e"), ActiveSelection.active(all, emptySet(), 5))
-        assertEquals(listOf("f", "g", "a", "b", "c"), ActiveSelection.active(all, setOf("f", "g"), 5))
+        // Choix explicite : seuls les éléments choisis sont actifs (l'utilisateur peut en libérer un pour en choisir un autre).
+        assertEquals(listOf("f", "g"), ActiveSelection.active(all, setOf("f", "g", "z"), 5))
+        assertEquals(listOf("a", "b", "c", "d", "e"), ActiveSelection.active(all, setOf("a", "b", "c", "d", "e", "f"), 5))
         assertEquals(listOf("a", "b"), ActiveSelection.active(listOf("a", "b"), setOf("z"), 5))
+    }
+}
+
+class PurchaseSignatureTest {
+    @Test fun verifiesRealSignatureAndRejectsTampering() {
+        val kp = java.security.KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val pub = java.util.Base64.getEncoder().encodeToString(kp.public.encoded)
+        val data = """{"productId":"hydroscope_premium","purchaseState":0}"""
+        val sig = java.security.Signature.getInstance("SHA1withRSA").run {
+            initSign(kp.private); update(data.toByteArray()); java.util.Base64.getEncoder().encodeToString(sign())
+        }
+        assertTrue(PurchaseSignature.verify(pub, data, sig))
+        assertFalse(PurchaseSignature.verify(pub, data.replace("0", "1"), sig))
+        assertFalse(PurchaseSignature.verify("pas une clé", data, sig))
+    }
+
+    @Test fun suspendedGivesNothing() {
+        val cache = VerifiedEntitlement(true, Instant.parse("2026-12-11T11:00:00Z"))
+        assertFalse(Entitlement.resolve(SubscriptionState.Suspended, cache, Instant.parse("2026-12-11T12:00:00Z")).premium)
     }
 }

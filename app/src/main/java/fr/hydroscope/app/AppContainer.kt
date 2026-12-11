@@ -74,4 +74,20 @@ class AppContainer(context: Context) {
     val vigieau by lazy { VigiEauApi(vigieauHttp) }
     val envFavorites by lazy { EnvFavorites(appContext) }
     val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
+
+    /** Droits Free / Premium (Google Play Billing) : seule source de vérité pour toute l'application. */
+    val premium by lazy {
+        fr.hydroscope.app.premium.PremiumManager(appContext, billingGatewayFactory(appContext), favorites, piezo, envFavorites, alerts)
+    }
+
+    companion object {
+        /**
+         * Fabrique de l'accès Google Play. Remplacée uniquement par les tests automatisés (faux Google
+         * Play pour vérifier l'affichage) : l'application publiée utilise toujours Google Play Billing.
+         */
+        @androidx.annotation.VisibleForTesting
+        var billingGatewayFactory: (Context) -> fr.hydroscope.app.premium.BillingGateway = { ctx ->
+            fr.hydroscope.app.premium.PlayBillingGateway(ctx, BuildConfig.PLAY_LICENSE_KEY)
+        }
+    }
 }

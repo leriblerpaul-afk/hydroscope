@@ -30,6 +30,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        runCatching { (application as HydroScopeApplication).container.premium.refresh() }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(Notifier.EXTRA_STATION)?.let { pendingStation.value = it }

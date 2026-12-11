@@ -82,7 +82,10 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
     override suspend fun doWork(): Result {
         val app = applicationContext as? HydroScopeApplication ?: return Result.failure()
         val c = app.container
-        val rules = c.alerts.all().filter { it.enabled }
+        // Seules les alertes actives selon la formule sont contrôlées (2 en version gratuite) :
+        // les autres restent enregistrées et sont réactivées avec Premium.
+        val active = runCatching { c.premium.activeAlertsNow() }.getOrNull()
+        val rules = c.alerts.all().filter { it.enabled && (active == null || it.id in active) }
         if (rules.isEmpty()) return Result.success()
         val now = Instant.now()
         runCatching { BackgroundCheck.record(app, now.epochSecond, BackgroundCheck.appVisible()) }

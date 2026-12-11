@@ -40,6 +40,10 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         vectorDrawables { useSupportLibrary = true }
+        // Clé PUBLIQUE de licence Google Play (pas un secret) : vérification locale des signatures
+        // d'achat. Vide tant que l'application n'existe pas dans la Play Console.
+        val licenseKey = (findProperty("playLicenseKey") as String?) ?: System.getenv("PLAY_LICENSE_KEY") ?: ""
+        buildConfigField("String", "PLAY_LICENSE_KEY", "\"" + licenseKey.trim() + "\"")
     }
 
     signingConfigs {
@@ -108,6 +112,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.play.billing)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

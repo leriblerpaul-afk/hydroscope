@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Source
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -129,6 +130,7 @@ fun ExploreScreen(
     onOpenSources: () -> Unit,
     onOpenAbout: () -> Unit,
     onSearch: () -> Unit,
+    onOpenPremium: () -> Unit = {},
 ) {
     ScreenScaffold(title = "Explorer") { padding ->
         LazyColumn(
@@ -175,7 +177,8 @@ fun ExploreScreen(
                 }
             }
             item { HorizontalDivider(Modifier.padding(top = Spacing.sm)) }
-            item { NavRow(Icons.Outlined.Settings, "Réglages", "Affichage, thème, données locales", onOpenSettings) }
+            item { NavRow(Icons.Outlined.WorkspacePremium, "HydroScope Premium", "Historiques longs, statistiques avancées, export", onOpenPremium) }
+            item { NavRow(Icons.Outlined.Settings, "Réglages", "Abonnement, affichage, thème, données locales", onOpenSettings) }
             item { NavRow(Icons.Outlined.Source, "Sources et licences", "Producteurs des données, conditions de réutilisation", onOpenSources) }
             item { NavRow(Icons.Outlined.Info, "À propos", "Version, confidentialité, avertissements", onOpenAbout) }
         }
@@ -243,7 +246,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageActive: () -> Unit = {}) {
     val container = LocalAppContainer.current
     val vm: SettingsViewModel = viewModel { SettingsViewModel(container) }
     val prefs by container.preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
@@ -255,6 +258,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
+            fr.hydroscope.app.feature.premium.SubscriptionStatusCard(onOpenPremium = onOpenPremium, onManageActive = onManageActive)
             HydroCard {
                 Text("Niveau de lecture", style = MaterialTheme.typography.titleMedium)
                 Column(Modifier.selectableGroup()) {
@@ -398,7 +402,7 @@ fun SourcesScreen(onBack: () -> Unit) {
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit = {}) {
     ScreenScaffold(title = "À propos", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.lg),
@@ -422,6 +426,10 @@ fun AboutScreen(onBack: () -> Unit) {
                         "L'application interroge directement les services publics de données : ceux-ci voient votre adresse IP comme pour tout site web.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                Row {
+                    TextButton(onClick = { onOpenLegal("confidentialite") }) { Text("Politique de confidentialité") }
+                    TextButton(onClick = { onOpenLegal("conditions") }) { Text("Conditions") }
+                }
             }
         }
     }

@@ -95,6 +95,8 @@ sealed interface SubscriptionState {
     /** Paiement en attente : aucun droit Premium tant qu'il n'est pas confirmé. */
     data object Pending : SubscriptionState
     data class Active(val plan: String?, val autoRenewing: Boolean, val purchasedAt: Instant?) : SubscriptionState
+    /** Abonnement suspendu (paiement refusé ou pause) : aucun droit tant qu'il n'est pas régularisé. */
+    data object Suspended : SubscriptionState
     /** Google Play injoignable : droits du cache s'ils datent de moins de 7 jours. */
     data class Error(val message: String) : SubscriptionState
 }
@@ -134,7 +136,8 @@ data class Entitlement(
          */
         fun resolve(state: SubscriptionState, cache: VerifiedEntitlement?, now: Instant): Entitlement = when (state) {
             is SubscriptionState.Active -> Entitlement(true, state, lastVerifiedAt = now)
-            SubscriptionState.Free, SubscriptionState.Pending -> Entitlement(false, state, lastVerifiedAt = now)
+            SubscriptionState.Free, SubscriptionState.Pending, SubscriptionState.Suspended ->
+                Entitlement(false, state, lastVerifiedAt = now)
             SubscriptionState.Unknown, is SubscriptionState.Error -> {
                 val valid = cache != null && cache.premium &&
                     !cache.verifiedAt.isAfter(now) &&
@@ -147,12 +150,13 @@ data class Entitlement(
 
 /**
  * Favoris ou alertes actifs quand le nombre dépasse la limite gratuite (§ 10 et § 22) : rien n'est
- * supprimé ; les éléments choisis par l'utilisateur restent actifs, puis les plus anciens.
+ * supprimé. Si l'utilisateur a fait un choix, seuls les éléments choisis (encore existants) sont
+ * actifs, dans la limite ; sans choix, les plus anciens.
  */
 object ActiveSelection {
     fun <K> active(allInOrder: List<K>, chosen: Set<K>, limit: Int?): List<K> {
         if (limit == null || allInOrder.size <= limit) return allInOrder
-        val picked = allInOrder.filter { it in chosen }.take(limit)
-        return picked + allInOrder.filter { it !in picked }.take(limit - picked.size)
+        val picked = allInOrder.filter { it in chosen }
+        return if (picked.isEmpty()) allInOrder.take(limit) else picked.take(limit)
     }
 }
