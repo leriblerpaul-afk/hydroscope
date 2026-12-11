@@ -103,6 +103,14 @@ class HubEauEnvironmentLiveTest {
                 notice("Qualité $code param $pc : ${byParam[pc]?.size ?: 0} analyses ; dernière=${first?.let { f -> listOf("libelle_parametre", "resultat", "symbole_unite", "date_prelevement", "code_remarque", "mnemo_remarque", "libelle_qualification", "libelle_fraction").joinToString(" | ") { k -> f[k].toString() } }}")
             }
             notice("Qualité groupes $code : ${data.groupingBy { (it as kotlinx.serialization.json.JsonObject)["code_groupe_parametres"].toString() }.eachCount().entries.take(10)}")
+            val multi = get("analyse_pc", "format=json&size=5&sort=desc&code_station=$code&code_parametre=1340,1311,1433,1335&date_debut_prelevement=" +
+                LocalDate.now().minusDays(3650) + "&fields=code_parametre,date_prelevement,heure_prelevement,resultat,symbole_unite,code_remarque,code_qualification,code_statut,libelle_statut")
+            notice("Qualité liste de paramètres $code sur 10 ans : count=${multi.substringAfter("\"count\":").take(8)} ${multi.substringAfter("\"data\"").take(900)}")
         }
+        val t0 = System.currentTimeMillis()
+        val map = get("station_pc", "format=json&size=20000&fields=code_station,libelle_station,longitude,latitude,nom_cours_eau,libelle_commune,code_departement&date_debut_prelevement=" + LocalDate.now().minusDays(365))
+        notice("Qualité stations carte (1 an) : ${map.length} octets en ${System.currentTimeMillis() - t0} ms, count=${map.substringAfter("\"count\":").take(8)} next=${map.substringAfter("\"next\":").take(60)}")
+        val big = get("analyse_pc", "format=json&size=3&sort=desc&code_station=06017100&fields=date_prelevement,code_parametre,resultat")
+        notice("Qualité 06017100 toutes analyses : count=${big.substringAfter("\"count\":").take(10)} ${big.substringAfter("\"data\"").take(300)}")
     }
 }

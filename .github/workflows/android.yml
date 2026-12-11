@@ -175,6 +175,8 @@ jobs:
           python3 tools/ci/annotate.py report "$RUNNER_TEMP/live.txt" "API réelles"
           python3 tools/ci/annotate.py junit . "API réelles : échecs"
           [ -f "$RUNNER_TEMP/live.txt" ] && cat "$RUNNER_TEMP/live.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          # Constats complets dans le journal (les annotations sont tronquées).
+          [ -f "$RUNNER_TEMP/live.txt" ] && sed 's/^/CONSTAT| /' "$RUNNER_TEMP/live.txt" || true
 
   # Relais radar (programme du serveur Oracle, pas dans l'APK) : tests sur un fichier fictif.
   # Si le propriétaire a enregistré le secret MF_APPLICATION_ID, une vraie image Météo-France est
