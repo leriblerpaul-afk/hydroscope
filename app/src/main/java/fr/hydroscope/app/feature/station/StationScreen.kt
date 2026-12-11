@@ -56,7 +56,12 @@ import fr.hydroscope.core.hydrology.RefValues
 import fr.hydroscope.core.model.ReadingMode
 import fr.hydroscope.core.model.StationId
 
-private val TABS = listOf("Direct", "Historique", "Statistiques", "Infos")
+private val TABS = if (fr.hydroscope.app.BuildConfig.LABS) {
+    listOf("Direct", "Historique", "Statistiques", "Analyses", "Infos")
+} else {
+    listOf("Direct", "Historique", "Statistiques", "Infos")
+}
+private val ANALYSES_TAB = if (fr.hydroscope.app.BuildConfig.LABS) 3 else -1
 
 @Composable
 fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMode: () -> Unit, onBack: () -> Unit) {
@@ -91,6 +96,7 @@ fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMo
     LaunchedEffect(tab, expert) {
         if (expert && tab == 1) vm.openHistory()
         if (expert && tab == 2) vm.loadStats()
+        if (expert && tab == ANALYSES_TAB) vm.loadAnalyses()
     }
 
     Column(Modifier.fillMaxSize().background(bg)) {
@@ -111,6 +117,7 @@ fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMo
                     0 -> DirectTab(vm, state, ref)
                     1 -> HistoryTab(vm, state)
                     2 -> StatsTab(vm, state, flowState)
+                    ANALYSES_TAB -> AnalysesTab(vm)
                     else -> InfoTab(state, stats)
                 }
             }

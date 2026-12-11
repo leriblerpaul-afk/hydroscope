@@ -117,11 +117,11 @@ object PiezoStats {
 
     private fun circular(a: Int, b: Int): Int { val d = abs(a - b); return min(d, 366 - d) }
 
-    fun compute(daily: List<DailyValue>, currentYear: Int = LocalDate.now().year): PiezoStatsResult {
-        val clean = daily.distinctBy { it.day }.sortedBy { it.day }
-        val ref = clean.filter { it.day.year < currentYear }
-        val byYear = ref.groupBy { it.day.year }
-
+    /**
+     * Enveloppe des valeurs passées, jour par jour (fenêtre ±[WINDOW] jours, au moins [MIN_YEARS]
+     * années par jour), lissée. Sert aux nappes et à la comparaison interannuelle des débits.
+     */
+    fun envelope(ref: List<DailyValue>): List<DayEnvelope?> {
         // Enveloppe par jour (fenêtre ±7 jours)
         val buckets = Array(367) { ArrayList<Double>() }
         val yearsByBucket = Array(367) { HashSet<Int>() }
@@ -140,7 +140,15 @@ object PiezoStats {
                 DayEnvelope(ENVELOPE_P.map { Distributions.quantileSorted(vals, it) }, years.size)
             }
         }
-        val envelope = smooth(raw, SMOOTH)
+        return smooth(raw, SMOOTH)
+    }
+
+    fun compute(daily: List<DailyValue>, currentYear: Int = LocalDate.now().year): PiezoStatsResult {
+        val clean = daily.distinctBy { it.day }.sortedBy { it.day }
+        val ref = clean.filter { it.day.year < currentYear }
+        val byYear = ref.groupBy { it.day.year }
+
+        val envelope = envelope(ref)
 
         // Référence mensuelle (moyennes mensuelles avec ≥ 15 jours)
         val monthlyMeans = monthlyMeans(ref)

@@ -43,6 +43,11 @@ import fr.hydroscope.core.hydrology.PiezoStats
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.round
 import kotlin.math.max
 import kotlin.math.min
 
@@ -63,6 +68,11 @@ fun SituationChart(
     todayKey: Int?,
     modifier: Modifier = Modifier,
     height: Dp = 300.dp,
+    /** Texte d'une valeur dans l'infobulle (par défaut : niveau de nappe en mètres). */
+    valueText: (Double) -> String = { "${axisLabel(it, 0.01)} m" },
+    /** Échelle logarithmique (débits : étiages et crues lisibles sur le même graphique). */
+    logY: Boolean = false,
+    description: String = "Graphique de situation de la nappe par rapport aux années passées",
 ) {
     val measurer = rememberTextMeasurer()
     val scheme = MaterialTheme.colorScheme
@@ -79,7 +89,7 @@ fun SituationChart(
         modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { contentDescription = "Graphique de situation de la nappe par rapport aux années passées" }
+            .semantics { contentDescription = description }
             .pointerInput(curves, envelope) {
                 val left = 44.dp.toPx()
                 val right = 8.dp.toPx()
@@ -107,23 +117,44 @@ fun SituationChart(
         val w = size.width - left - right; val h = size.height - top - bottom
         if (w <= 0 || h <= 0) return@Canvas
 
+        // Échelle : linéaire, ou logarithmique (valeurs ≤ 0 ramenées au plancher, jamais inventées).
+        var minPos = Double.MAX_VALUE
+        envelope.forEach { it?.q?.forEach { v -> if (v > 0) minPos = min(minPos, v) } }
+        curves.forEach { c -> c.points.forEach { if (it.value > 0) minPos = min(minPos, it.value) } }
+        val logFloor = if (minPos == Double.MAX_VALUE) 1e-3 else minPos / 2
+        fun tf(v: Double) = if (logY) log10(max(v, logFloor)) else v
         var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE
-        envelope.forEach { it?.let { e -> lo = min(lo, e.min); hi = max(hi, e.max) } }
-        curves.forEach { c -> c.points.forEach { lo = min(lo, it.value); hi = max(hi, it.value) } }
-        thresholds.forEach { lo = min(lo, it.y); hi = max(hi, it.y) }
+        envelope.forEach { it?.let { e -> lo = min(lo, tf(e.min)); hi = max(hi, tf(e.max)) } }
+        curves.forEach { c -> c.points.forEach { lo = min(lo, tf(it.value)); hi = max(hi, tf(it.value)) } }
+        thresholds.forEach { lo = min(lo, tf(it.y)); hi = max(hi, tf(it.y)) }
         if (lo == Double.MAX_VALUE) return@Canvas
         val pad = max((hi - lo) * 0.06, 0.05); lo -= pad; hi += pad
         fun px(k: Int) = left + (k - 1) / 365f * w
-        fun py(v: Double) = (top + h - (v - lo) / (hi - lo) * h).toFloat()
+        fun py(v: Double) = (top + h - (tf(v) - lo) / (hi - lo) * h).toFloat()
 
         // Graduations Y
-        val ticks = niceTicks(lo, hi, 4)
-        val step = if (ticks.size >= 2) ticks[1] - ticks[0] else 1.0
-        ticks.forEach { v ->
-            val y = py(v)
-            drawLine(scheme.outlineVariant, Offset(left, y), Offset(left + w, y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
-            val t = measurer.measure(axisLabel(v, step), labelStyle)
-            drawText(t, topLeft = Offset(left - t.size.width - 5.dp.toPx(), y - t.size.height / 2))
+        if (logY) {
+            val ticks = ArrayList<Double>()
+            for (e in floor(lo).toInt()..ceil(hi).toInt()) for (m in listOf(1.0, 2.0, 5.0)) {
+                val v = m * 10.0.pow(e)
+                if (log10(v) in lo..hi) ticks += v
+            }
+            val shown = if (ticks.size > 6) ticks.filter { abs(log10(it) - round(log10(it))) < 1e-9 } else ticks
+            shown.forEach { v ->
+                val y = py(v)
+                drawLine(scheme.outlineVariant, Offset(left, y), Offset(left + w, y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+                val t = measurer.measure(axisLabel(v, v), labelStyle)
+                drawText(t, topLeft = Offset(left - t.size.width - 5.dp.toPx(), y - t.size.height / 2))
+            }
+        } else {
+            val ticks = niceTicks(lo, hi, 4)
+            val step = if (ticks.size >= 2) ticks[1] - ticks[0] else 1.0
+            ticks.forEach { v ->
+                val y = py(v)
+                drawLine(scheme.outlineVariant, Offset(left, y), Offset(left + w, y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+                val t = measurer.measure(axisLabel(v, step), labelStyle)
+                drawText(t, topLeft = Offset(left - t.size.width - 5.dp.toPx(), y - t.size.height / 2))
+            }
         }
 
         // Bandes de l'enveloppe (par segments continus)
@@ -193,11 +224,11 @@ fun SituationChart(
                 c.points.minByOrNull { abs(it.key - k) }?.takeIf { abs(it.key - k) <= 3 }?.let { p ->
                     drawCircle(c.color, 3.5.dp.toPx(), Offset(px(p.key), py(p.value)))
                     val cls = envelope.getOrNull(k - 1)?.let { e -> NappeClass.fromQuantile(e.quantileOf(p.value)).label }
-                    lines += "${c.year} : ${axisLabel(p.value, 0.01)} m" + (cls?.let { " · $it" } ?: "") to scheme.inverseOnSurface
+                    lines += "${c.year} : ${valueText(p.value)}" + (cls?.let { " · $it" } ?: "") to scheme.inverseOnSurface
                 }
             }
             envelope.getOrNull(k - 1)?.let { e ->
-                lines += "min ${axisLabel(e.min, 0.01)} · médiane ${axisLabel((e.q[3] + e.q[4]) / 2, 0.01)} · max ${axisLabel(e.max, 0.01)}" to scheme.inverseOnSurface.copy(alpha = 0.8f)
+                lines += "min ${valueText(e.min)} · médiane ${valueText((e.q[3] + e.q[4]) / 2)} · max ${valueText(e.max)}" to scheme.inverseOnSurface.copy(alpha = 0.8f)
             }
             val measured = lines.map { (s, col) -> measurer.measure(s, tipStyle.copy(color = col)) }
             val bw = measured.maxOf { it.size.width } + 16.dp.toPx()

@@ -100,6 +100,20 @@ data class StatsState(
     val error: String? = null,
 )
 
+/** Onglet « Analyses » (nouveautés en test, version perso) : chronique journalière complète des débits. */
+const val MAX_YEARS_SHOWN = 8
+
+data class AnalysesState(
+    val daily: List<DailyValue> = emptyList(),
+    val inter: fr.hydroscope.core.hydrology.InterannualResult? = null,
+    val selectedYears: Set<Int> = emptySet(),
+    val currentYear: Int = LocalDate.now().year,
+    val loading: String? = null,
+    val error: String? = null,
+    /** true : la station ne publie pas de débits journaliers. */
+    val noDischarge: Boolean = false,
+)
+
 class StationViewModel(private val c: AppContainer, private val id: StationId) : ViewModel() {
     private val _state = MutableStateFlow(StationUiState())
     private val publishLock = Mutex()
@@ -111,6 +125,9 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
     val stats: StateFlow<StatsState> = _stats
     private var historyJob: Job? = null
     private var statsJob: Job? = null
+    private val _analyses = MutableStateFlow(AnalysesState())
+    val analyses: StateFlow<AnalysesState> = _analyses
+    private var analysesJob: Job? = null
 
     val isFavorite: StateFlow<Boolean> = c.favorites.observeIsFavorite(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -290,6 +307,39 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
             }
         }
     }
+
+    // ------------------------------------------------------------------ Analyses (nouveautés en test)
+
+    fun loadAnalyses() {
+        if (analysesJob?.isActive == true || _analyses.value.inter != null || _analyses.value.noDischarge) return
+        val station = _state.value.station ?: return
+        analysesJob = viewModelScope.launch {
+            _analyses.update { it.copy(loading = "Téléchargement de la chronique des débits journaliers…", error = null) }
+            val today = LocalDate.now(_state.value.zone)
+            val res = c.stats.compute(station, false, today)
+            if (res.isFailure) {
+                _analyses.update { it.copy(loading = null, error = "Chronique impossible à télécharger : vérifiez la connexion puis réessayez.") }
+                return@launch
+            }
+            val daily = c.observations.elab(c.stats.dischargeEntity(station), ElabQuantity.QMNJ)
+            if (daily.isEmpty()) {
+                _analyses.update { it.copy(loading = null, noDischarge = true) }
+                return@launch
+            }
+            val inter = withContext(Dispatchers.Default) { fr.hydroscope.core.hydrology.Interannual.compute(daily, today.year) }
+            val defaults = inter.years.filter { it == today.year || it == today.year - 1 }.toSet()
+            _analyses.update {
+                it.copy(daily = daily, inter = inter, selectedYears = defaults, currentYear = today.year, loading = null)
+            }
+        }
+    }
+
+    fun toggleAnalysisYear(year: Int) = _analyses.update {
+        val sel = it.selectedYears
+        it.copy(selectedYears = if (year in sel) sel - year else if (sel.size >= MAX_YEARS_SHOWN) sel else sel + year)
+    }
+
+    fun retryAnalyses() { _analyses.update { AnalysesState() }; loadAnalyses() }
 
     // ------------------------------------------------------------------ Statistiques
 
