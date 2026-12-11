@@ -131,12 +131,16 @@ class LabsTest {
         if (other != null) {
             scrollTo("Comparer avec d'autres stations")
             rule.onAllNodesWithText(other.label.take(40), substring = true).onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-            waitAny("Décalage temporel", "Chronique impossible", "Pas de débits", timeoutMs = 300_000)
+            waitAny("Décalage temporel", "Chronique impossible à télécharger", "Pas de débits journaliers", timeoutMs = 300_000)
             Thread.sleep(1_000)
+            val msgs = listOf("Décalage temporel", "Chronique impossible à télécharger", "Pas de débits journaliers", "Téléchargement de").filter { hasAny(it) }
+            println("[labs] comparateur : $msgs")
             scrollTo("Comparer avec d'autres stations")
             shot("L9_comparateur")
-            scrollTo("Décalage temporel")
-            shot("L10_decalage")
+            if (hasAny("Décalage temporel")) {
+                scrollTo("Décalage temporel")
+                shot("L10_decalage")
+            }
         }
     }
 }
