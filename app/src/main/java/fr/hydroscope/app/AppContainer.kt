@@ -73,6 +73,8 @@ class AppContainer(context: Context) {
     private val vigieauHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
     val vigieau by lazy { VigiEauApi(vigieauHttp) }
     val envFavorites by lazy { EnvFavorites(appContext) }
+    /** Dossiers de favoris (nouveauté en test, version perso). */
+    val folders by lazy { fr.hydroscope.app.favorites.FavoriteFolders(appContext) }
     val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
 
     /** Droits Free / Premium (Google Play Billing) : seule source de vérité pour toute l'application. */

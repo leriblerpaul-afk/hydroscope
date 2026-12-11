@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -268,6 +269,26 @@ fun HomeScreen(
 /** Onglet « Débits » : vigilance, stations suivies rangées par cours d'eau, widget. */
 @Composable
 private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch: () -> Unit, footer: @Composable () -> Unit) {
+    // Dossiers de favoris : nouveauté en test (version perso).
+    val labsFolders = fr.hydroscope.app.Labs.enabled
+    val container = fr.hydroscope.app.ui.LocalAppContainer.current
+    val folders by remember(container) { container.folders.observe() }
+        .collectAsStateWithLifecycle(initialValue = fr.hydroscope.app.favorites.Folders())
+    var folderMode by rememberSaveable { mutableStateOf(false) }
+    var manage by rememberSaveable { mutableStateOf(false) }
+    var moving by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun edit(change: (fr.hydroscope.app.favorites.Folders) -> fr.hydroscope.app.favorites.Folders) {
+        scope.launch { container.folders.edit(change) }
+    }
+    moving?.let { (key, label) ->
+        MoveToFolderDialog(label, folders, current = folders.folderOf(key), onDismiss = { moving = null }) { target, newName ->
+            edit { f -> (if (newName != null) f.create(newName) else f).move(key, newName?.trim() ?: target) }
+            moving = null
+        }
+    }
+    if (manage) ManageFoldersDialog(folders, onDismiss = { manage = false }, onCreate = { n -> edit { it.create(n) } }, onDelete = { n -> edit { it.delete(n) } })
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.lg),
@@ -297,8 +318,14 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
         }
         // Rangement par cours d'eau, puis de l'amont vers l'aval : le code hydrographique Sandre des
         // stations (ex. U2634010) est attribué de l'amont vers l'aval le long d'un même cours d'eau.
-        val groups = groupFavoritesByRiver(state.favorites)
-        if (groups.isNotEmpty()) {
+        val byFolder = labsFolders && folderMode
+        val groups = if (byFolder) groupFavoritesByFolder(state.favorites, folders) else groupFavoritesByRiver(state.favorites)
+        if (labsFolders && state.favorites.isNotEmpty()) {
+            item(key = "dossiers") {
+                FolderModeBar(folderMode, { folderMode = it }, onManage = { manage = true })
+            }
+        }
+        if (groups.isNotEmpty() && !byFolder) {
             item(key = "ordre") {
                 Text(
                     "Rangées par cours d'eau, de l'amont vers l'aval (ordre du code hydrographique des stations).",
@@ -317,11 +344,23 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
             }
             items(list, key = { it.station.id.toString() }) { f ->
                 FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
+                if (byFolder) {
+                    TextButton(onClick = { moving = f.station.id.toString() to f.station.label }, modifier = Modifier.padding(start = 20.dp)) {
+                        Text("Ranger dans un dossier…", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
             }
         }
         item(key = "widget") { fr.hydroscope.app.widget.WidgetPromo() }
         item { footer() }
     }
+}
+
+/** Favoris rangés par dossier (ordre des dossiers), puis « Sans dossier » ; dans un dossier, ordre amont-aval. */
+internal fun groupFavoritesByFolder(favs: List<FavoriteSummary>, folders: fr.hydroscope.app.favorites.Folders): List<Pair<String, List<FavoriteSummary>>> {
+    val by = favs.groupBy { folders.folderOf(it.station.id.toString()) }
+    return folders.names.mapNotNull { n -> by[n]?.let { n to it.sortedBy { f -> f.station.id.code } } } +
+        listOfNotNull(by[null]?.let { "Sans dossier" to it.sortedBy { f -> f.station.id.code } })
 }
 
 /** Favoris groupés par cours d'eau (ordre alphabétique), chaque groupe trié par code de station. */
