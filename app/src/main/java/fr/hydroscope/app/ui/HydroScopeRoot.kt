@@ -168,7 +168,12 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                 OndeScreen(code = entry.toRoute<OndeRoute>().code, onBack = { nav.popBackStack() })
             }
             composable<QualityRoute> { entry ->
-                fr.hydroscope.app.feature.env.QualityScreen(code = entry.toRoute<QualityRoute>().code, onBack = { nav.popBackStack() })
+                fr.hydroscope.app.feature.env.QualityScreen(
+                    code = entry.toRoute<QualityRoute>().code,
+                    readingMode = readingMode,
+                    onToggleReadingMode = onToggleReadingMode,
+                    onBack = { nav.popBackStack() },
+                )
             }
             composable<TemperatureRoute> { entry ->
                 TemperatureScreen(code = entry.toRoute<TemperatureRoute>().code, onBack = { nav.popBackStack() })

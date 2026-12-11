@@ -276,27 +276,49 @@ class AppStartTest {
         }.onFailure { println("[env] carte température : $it") }
     }
 
-    /** Couche « Qualité » (Naïades) puis fiche d'une station suivie, ouverte depuis l'onglet « Qualité » de l'accueil. */
+    /** Couche « Qualité » (Naïades, hydrobiologie, poissons) et fiches ouvertes depuis l'onglet « Qualité » de l'accueil. */
     @Test fun qualiteDeLEau() {
         waitAny("Mes stations")
-        // Station du Doubs prélevée en 2026 (constaté en CI le 11/12/2026).
+        // Stations du Doubs constatées en CI le 11/12/2026 : 06003100 (physico-chimie 2026), 06018200 (I2M2 2025).
         val c = (rule.activity.application as HydroScopeApplication).container
-        kotlinx.coroutines.runBlocking { c.envFavorites.set(fr.hydroscope.app.env.EnvFavorite(fr.hydroscope.app.env.EnvKind.QUALITE, "06003100"), true) }
+        kotlinx.coroutines.runBlocking {
+            c.envFavorites.set(fr.hydroscope.app.env.EnvFavorite(fr.hydroscope.app.env.EnvKind.QUALITE, "06003100"), true)
+            c.envFavorites.set(fr.hydroscope.app.env.EnvFavorite(fr.hydroscope.app.env.EnvKind.QUALITE, "06018200"), true)
+        }
         rule.onAllNodesWithText("Qualité").onFirst().performScrollTo().performClick()
         waitAny("Prélèvement du", "Analyses indisponibles", "Aucune analyse publiée", timeoutMs = 120_000)
         shot("27_accueil_qualite")
-        runCatching { rule.onAllNodesWithText("Prélèvement du", substring = true).onFirst().performClick() }
-            .recoverCatching { rule.onAllNodesWithText("Sancey", substring = true).onFirst().performClick() }
+        runCatching { rule.onAllNodesWithText("Sancey", substring = true).onFirst().performClick() }
         waitAny("Dernières analyses", "Analyses indisponibles", "Aucune analyse", timeoutMs = 120_000)
         repeat(3) { Thread.sleep(1_000); rule.waitForIdle() }
         shot("28_fiche_qualite")
-        rule.onAllNodesWithText("Comprendre").onFirst().performScrollTo()
-        shot("29_fiche_qualite_suite")
-        rule.activity.onBackPressedDispatcher.let { d -> rule.runOnUiThread { d.onBackPressed() } }
+        runCatching {
+            rule.onAllNodesWithText("Classes par année").onFirst().performScrollTo()
+            shot("29_fiche_qualite_classes")
+            rule.onAllNodesWithText("SEQ-Eau").onFirst().performScrollTo().performClick()
+            rule.onAllNodesWithText("analyses depuis", substring = true).onFirst().performScrollTo()
+            repeat(2) { Thread.sleep(1_000); rule.waitForIdle() }
+            shot("29b_fiche_qualite_seq_eau")
+        }.onFailure { println("[qualite] fiche : $it") }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        runCatching {
+            waitAny("Arcon", "ARCON", timeoutMs = 60_000)
+            rule.onAllNodesWithText("Arcon", substring = true, ignoreCase = true).onFirst().performClick()
+            waitAny("Macroinvertébrés et indices", "Hydrobiologie indisponible", timeoutMs = 120_000)
+            rule.onAllNodesWithText("Voir le détail en mode expert").onFirst().performScrollTo().performClick()
+            repeat(3) { Thread.sleep(1_000); rule.waitForIdle() }
+            rule.onAllNodesWithText("Macroinvertébrés et indices", substring = true).onFirst().performScrollTo()
+            shot("29c_fiche_biologie_expert")
+            rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        }.onFailure { println("[qualite] biologie : $it") }
         openMap()
         rule.onAllNodesWithText("Qualité").onFirst().performScrollTo().performClick()
         runCatching {
-            waitAny("stations prélevées depuis un an", "Stations de qualité de l'eau indisponibles", timeoutMs = 180_000)
+            waitAny("stations · physico", "Stations de qualité de l'eau indisponibles", timeoutMs = 180_000)
+            rule.onAllNodesWithText("Macroinvertébrés").onFirst().performScrollTo().performClick()
+            rule.onAllNodesWithText("Poissons").onFirst().performScrollTo().performClick()
+            waitAny("poissons", "indisponibles", timeoutMs = 240_000)
+            rule.waitUntil(240_000) { !hasAny("Chargement des stations de qualité") }
             repeat(6) { Thread.sleep(1_000); rule.waitForIdle() }
             shot("27b_carte_qualite")
         }.onFailure { println("[qualite] carte : $it") }

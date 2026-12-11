@@ -61,7 +61,14 @@ class AppContainer(context: Context) {
     val piezo by lazy { PiezoRepository(appContext, HubEauPiezoApi(piezoHttp)) }
     val onde by lazy { OndeRepository(appContext, HubEauEcoulementApi(ondeHttp)) }
     val temperature by lazy { TemperatureRepository(appContext, HubEauTemperatureApi(temperatureHttp)) }
-    val quality by lazy { fr.hydroscope.app.env.QualityRepository(appContext, fr.hydroscope.data.hubeau.HubEauQualiteApi(qualityHttp)) }
+    val quality by lazy {
+        fr.hydroscope.app.env.QualityRepository(
+            appContext,
+            fr.hydroscope.data.hubeau.HubEauQualiteApi(qualityHttp),
+            fr.hydroscope.data.hubeau.HubEauHydrobioApi(qualityHttp),
+            fr.hydroscope.data.hubeau.HubEauFishApi(qualityHttp),
+        )
+    }
     private val vigieauHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
     val vigieau by lazy { VigiEauApi(vigieauHttp) }
     val envFavorites by lazy { EnvFavorites(appContext) }

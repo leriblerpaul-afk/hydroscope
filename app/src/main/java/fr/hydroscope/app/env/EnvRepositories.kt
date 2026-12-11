@@ -38,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap
 private val envJson = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
 /** Petit cache fichier : la dernière version reste utilisable (avec sa date) si le service ne répond pas. */
-private class FileCache<T>(private val file: File, private val ser: KSerializer<List<T>>, private val maxAge: Duration) {
+internal class FileCache<T>(private val file: File, private val ser: KSerializer<List<T>>, private val maxAge: Duration) {
     private val lock = Mutex()
     private var memory: List<T>? = null
 

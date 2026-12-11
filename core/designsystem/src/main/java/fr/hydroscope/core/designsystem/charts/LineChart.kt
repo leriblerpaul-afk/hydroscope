@@ -57,6 +57,9 @@ import kotlin.math.pow
 data class XY(val x: Double, val y: Double)
 data class RefLine(val label: String, val y: Double, val color: Color)
 
+/** Bande horizontale colorée (classe de qualité) entre [from] et [to] ; null = sans borne. */
+data class Band(val from: Double?, val to: Double?, val color: Color)
+
 /** Prévision affichée après les observations : valeur centrale (pointillés) et fourchette min–max (bande). */
 data class ForecastSeries(val mean: List<XY>, val low: List<Double>? = null, val high: List<Double>? = null, val color: Color)
 
@@ -96,6 +99,8 @@ fun LineChart(
     highlightLast: Boolean = false,
     /** Marque chaque mesure d'un point (prélèvements espacés : analyses de laboratoire). */
     showPoints: Boolean = false,
+    /** Bandes de fond (classes de qualité), dessinées sous la courbe. */
+    bands: List<Band> = emptyList(),
 ) {
     val data = remember(points, logY) { if (logY) points.filter { it.y > 0 } else points }
     val fc = forecast?.takeIf { it.mean.isNotEmpty() }
@@ -180,7 +185,7 @@ fun LineChart(
         ) {
             drawChart(
                 data, viewMin, viewMax, selection, xAxis, yFormatter, unit, color, refLines, logY,
-                measurer, labelStyle, tipStyle, tipBold, gridColor, tipBg, surface, fc, gapThreshold, highlightLast, showPoints,
+                measurer, labelStyle, tipStyle, tipBold, gridColor, tipBg, surface, fc, gapThreshold, highlightLast, showPoints, bands,
             )
         }
         if (zoomed) {
@@ -217,6 +222,7 @@ private fun DrawScope.drawChart(
     gapThreshold: Double? = null,
     highlightLast: Boolean = false,
     showPoints: Boolean = false,
+    bands: List<Band> = emptyList(),
 ) {
     val left = 48.dp.toPx()
     val right = 10.dp.toPx()
@@ -263,6 +269,12 @@ private fun DrawScope.drawChart(
     fun px(x: Double) = (left + (x - viewMin) / xSpan * w).toFloat()
     fun py(y: Double) = (top + h - (tr(y) - lo) / (hi - lo) * h).toFloat()
 
+    // Bandes de classes (sous la grille et la courbe)
+    for (b in bands) {
+        val yTop = py(b.to ?: (if (logY) 10.0.pow(hi) else hi)).coerceIn(top, top + h)
+        val yBottom = py(b.from ?: (if (logY) 10.0.pow(lo) else lo)).coerceIn(top, top + h)
+        if (yBottom - yTop > 0.5f) drawRect(b.color.copy(alpha = 0.16f), topLeft = Offset(left, yTop), size = Size(w, yBottom - yTop))
+    }
     // Grille et graduations Y
     val yTicks = if (logY) logTicks(10.0.pow(lo), 10.0.pow(hi)) else niceTicks(lo, hi, 4)
     val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))

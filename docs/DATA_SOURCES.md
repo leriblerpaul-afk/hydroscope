@@ -149,11 +149,30 @@ avant publication sur Google Play.
   13 paramètres (1340, 1433, 1350, 1335, 1339, 1311, 1312, 1313, 1841, 1302, 1303, 1305, 1301).
 - Délai : à la station 06003100 (Buhin à Sancey), dernier prélèvement publié le 03/04/2026, soit
   8 mois avant la consultation. La fiche affiche toujours la date du prélèvement et ce retard.
-- Repères : limite bon/moyen de l'arrêté du 25 janvier 2010 (état écologique), relue sur la fiche
-  « physico-chimie » de la DRIEAT Île-de-France : nitrates 50 mg NO3/l, orthophosphates 0,5 mg PO4/l,
-  phosphore total 0,2 mg P/l, ammonium 0,5 mg NH4/l, nitrites 0,3 mg NO2/l, oxygène dissous ≥ 6 mg/l,
-  saturation ≥ 70 %, DBO5 6 mg O2/l, pH 6 à 9. Comparaison seulement si l'unité publiée est celle du
-  repère. Aucun état officiel n'est calculé ni affiché (il relève des agences de l'eau).
+- Grilles (code : `QualityGrid`, relues le 11/12/2026) ; comparaison seulement si l'unité publiée
+  est celle de la grille ; classes indicatives, jamais présentées comme l'état officiel :
+  - DCE : arrêté du 27 juillet 2018, annexe 3, tableau 38 (cours d'eau, cas général) : O2 8/6/4/3,
+    saturation 90/70/50/30, DBO5 3/6/10/25, COD 5/7/10/15, PO4 0,1/0,5/1/2, Ptot 0,05/0,2/0,5/1,
+    NH4 0,1/0,5/2/5, NO2 0,1/0,3/0,5/1, NO3 10/50 (pas de limite plus fine), pH min 6,5/6/5,5/4,5 et
+    max 8,2/9/9,5/10. Règle : 90e percentile (10e pour l'oxygène et le pH min), < LQ = LQ/2.
+  - SEQ-Eau v2 (MEDD et agences, 21/03/2003), classes par altération (grille de Débits Doubs-Loue
+    vérifiée ligne à ligne ; MES et turbidité laissées sans classe faute de lecture concordante des
+    sources) ; règle : 90e percentile dès 10 analyses, sinon la plus défavorable.
+  - Baignade : directive 2006/7/CE, eaux intérieures : E. coli 500/1 000, entérocoques 200/400 par
+    100 ml (95e percentile). Constaté : E. coli (1449) et entérocoques (6455) rares dans Naïades
+    (234 et 184 analyses en un an, France entière).
+- Les températures de la grille DCE dépendent du type piscicole (salmonicole ou cyprinicole), non
+  connu par station : pas de classe DCE pour la température.
+
+## Hub'Eau Hydrobiologie (v1) et État piscicole (v1)
+
+- Hydrobiologie `indices` : constaté le 11/12/2026, `size=20000` refusé (HTTP 400) ; pages de 5 000.
+  Codes : 7613 I2M2, 5910 IBG équivalent IBGN, 5856 IBD, 2928 IBMR ; 19 341 I2M2 publiés depuis 6 ans.
+  Classe I2M2 : limites du cas le plus courant de l'arrêté du 27/07/2018 (tableau 16) :
+  0,665 / 0,443 / 0,295 / 0,148 ; IBG, IBD, IBMR affichés sans classe.
+- État piscicole `indicateurs` : `ipr_note`, `ipr_code_classe` (1 à 5) et `ipr_libelle_classe`
+  publiés par l'OFB : affichés tels quels. 8 991 pêches depuis 6 ans (2,3 Mo, 20 s) ; la carte
+  garde 4 ans, liste gardée 7 jours sur le téléphone.
 
 ## Données fictives
 

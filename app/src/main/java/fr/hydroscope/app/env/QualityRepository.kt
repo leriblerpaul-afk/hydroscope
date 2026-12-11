@@ -6,6 +6,11 @@ import fr.hydroscope.core.common.Zones
 import fr.hydroscope.core.hydrology.QualityParam
 import fr.hydroscope.core.hydrology.QualityResult
 import fr.hydroscope.core.hydrology.QualityStats
+import fr.hydroscope.core.hydrology.BioIndex
+import fr.hydroscope.core.hydrology.BioResult
+import fr.hydroscope.core.hydrology.FishResult
+import fr.hydroscope.data.hubeau.HubEauFishApi
+import fr.hydroscope.data.hubeau.HubEauHydrobioApi
 import fr.hydroscope.data.hubeau.HubEauQualiteApi
 import fr.hydroscope.data.hubeau.QualiteAnalyseDto
 import fr.hydroscope.data.hubeau.QualiteStationDto
@@ -59,7 +64,95 @@ object QualityMapping {
     }
 }
 
-class QualityRepository(context: Context, private val api: HubEauQualiteApi) {
+/** Site suivi pour la biologie (macroinvertébrés : I2M2 ; poissons : IPR), dernier résultat publié. */
+@Serializable
+data class BioSite(
+    val code: String,
+    val libelle: String? = null,
+    val longitude: Double? = null,
+    val latitude: Double? = null,
+    val coursEau: String? = null,
+    val commune: String? = null,
+    val departement: String? = null,
+    val lastDay: String? = null,
+    val lastValue: Double? = null,
+    /** Classe IPR publiée (poissons) : 1 très bon … 5 mauvais. */
+    val lastClass: Int? = null,
+)
+
+class QualityRepository(
+    context: Context,
+    private val api: HubEauQualiteApi,
+    private val hydrobio: HubEauHydrobioApi,
+    private val fishApi: HubEauFishApi,
+) {
+    private val bioSites = FileCache(
+        File(context.applicationContext.filesDir, "env/hydrobio-i2m2.json"), ListSerializer(BioSite.serializer()), Duration.ofDays(7),
+    )
+    private val fishSites = FileCache(
+        File(context.applicationContext.filesDir, "env/poissons-ipr.json"), ListSerializer(BioSite.serializer()), Duration.ofDays(7),
+    )
+    private val bio = ConcurrentHashMap<String, Pair<Instant, List<BioResult>>>()
+    private val fish = ConcurrentHashMap<String, Pair<Instant, List<FishResult>>>()
+
+    /** Stations dont l'I2M2 (macroinvertébrés) a été publié depuis 3 ans, avec le dernier résultat. */
+    suspend fun macroinvertebrateSites(force: Boolean = false): Result<List<BioSite>> = bioSites.get(force) {
+        hydrobio.indicesSince(BioIndex.I2M2.code, LocalDate.now(Zones.PARIS).minusYears(3))
+            .filter { !it.code.isNullOrBlank() && it.resultat != null }
+            .groupBy { it.code!! }
+            .map { (code, l) ->
+                val last = l.maxBy { it.date.orEmpty() }
+                BioSite(code, last.libelle?.trim(), last.longitude, last.latitude, last.coursEau, last.commune, last.departement, last.date?.take(10), last.resultat)
+            }
+    }
+
+    /** Stations pêchées depuis 4 ans, avec la dernière note IPR et sa classe publiée. */
+    suspend fun fishSites(force: Boolean = false): Result<List<BioSite>> = fishSites.get(force) {
+        fishApi.indicateursSince(LocalDate.now(Zones.PARIS).minusYears(4))
+            .filter { !it.code.isNullOrBlank() }
+            .groupBy { it.code!! }
+            .map { (code, l) ->
+                val last = l.maxBy { it.date.orEmpty() }
+                BioSite(
+                    code, last.libelle?.trim(), last.longitude, last.latitude, last.coursEau, last.commune, last.departement,
+                    last.date?.take(10), last.ipr, FishResult.classOf(last.iprClasse)?.let { it.ordinal + 1 },
+                )
+            }
+    }
+
+    /** Indices biologiques d'une station (tous les prélèvements publiés), cache 6 h. */
+    suspend fun biology(code: String): Result<List<BioResult>> {
+        bio[code]?.takeIf { Duration.between(it.first, Instant.now()) < Duration.ofHours(6) }?.let { return Result.success(it.second) }
+        return runCatching {
+            hydrobio.indices(code, BioIndex.codes).mapNotNull { d ->
+                val i = BioIndex.fromCode(d.codeIndice) ?: return@mapNotNull null
+                val v = d.resultat ?: return@mapNotNull null
+                val day = d.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
+                BioResult(i, day, v)
+            }.distinct().sortedBy { it.day }
+        }.onSuccess { bio[code] = Instant.now() to it }
+    }
+
+    /** Pêches électriques d'une station (IPR et classe publiés par l'OFB), cache 6 h. */
+    suspend fun fish(code: String): Result<List<FishResult>> {
+        fish[code]?.takeIf { Duration.between(it.first, Instant.now()) < Duration.ofHours(6) }?.let { return Result.success(it.second) }
+        return runCatching {
+            fishApi.indicateurs(code).mapNotNull { d ->
+                val op = d.operation ?: return@mapNotNull null
+                val day = d.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
+                FishResult(op, day, d.ipr, FishResult.classOf(d.iprClasse), d.protocole)
+            }.distinctBy { it.operation }.sortedBy { it.day }
+        }.onSuccess { fish[code] = Instant.now() to it }
+    }
+
+    /** Description minimale tirée des listes biologie si la station n'a pas de physico-chimie. */
+    private suspend fun fromBioLists(code: String): QualityStation? {
+        val b = bioSites.get(false) { emptyList() }.getOrNull()?.firstOrNull { it.code == code }
+            ?: fishSites.get(false) { emptyList() }.getOrNull()?.firstOrNull { it.code == code }
+            ?: return null
+        return QualityStation(b.code, b.libelle, b.longitude, b.latitude, b.commune, b.departement, b.coursEau)
+    }
+
     private val file = File(context.applicationContext.filesDir, "env/qualite-stations.json")
     private val lock = Mutex()
     private var memory: List<QualityStation>? = null
@@ -104,7 +197,7 @@ class QualityRepository(context: Context, private val api: HubEauQualiteApi) {
     suspend fun station(code: String): QualityStation? {
         details[code]?.let { return it }
         val fromApi = runCatching { api.station(code)?.let { QualityStation.from(it) } }.getOrNull()
-        val st = fromApi ?: (memory ?: readLocal())?.firstOrNull { it.code == code }
+        val st = fromApi ?: (memory ?: readLocal())?.firstOrNull { it.code == code } ?: fromBioLists(code)
         st?.let { details[code] = it }
         return st
     }

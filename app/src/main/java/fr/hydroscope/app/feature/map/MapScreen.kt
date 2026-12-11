@@ -64,6 +64,8 @@ import fr.hydroscope.app.feature.env.OndeColors
 import fr.hydroscope.app.feature.env.OndeLegend
 import fr.hydroscope.app.feature.env.TEMP_COLOR
 import fr.hydroscope.app.feature.env.QUALITY_COLOR
+import fr.hydroscope.app.feature.env.BIO_COLOR
+import fr.hydroscope.app.feature.env.FISH_COLOR
 import fr.hydroscope.app.piezo.Piezometer
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.app.ui.LocalAppContainer
@@ -108,7 +110,17 @@ data class MapUiState(
     val qualities: List<fr.hydroscope.app.env.QualityStation> = emptyList(),
     val qualityLoading: Boolean = false,
     val qualityError: String? = null,
+    /** Stations macroinvertébrés (I2M2 depuis 3 ans) et poissons (pêches depuis 4 ans). */
+    val bioSites: List<fr.hydroscope.app.env.BioSite> = emptyList(),
+    val bioLoading: Boolean = false,
+    val bioError: String? = null,
+    val fishSites: List<fr.hydroscope.app.env.BioSite> = emptyList(),
+    val fishLoading: Boolean = false,
+    val fishError: String? = null,
 )
+
+/** Couches de la carte « Qualité », cumulables. */
+enum class QualityLayer(val label: String, val prefix: String) { PHYSICO("Physico-chimie", "pc"), MACROINV("Macroinvertébrés", "bio"), POISSONS("Poissons", "fish") }
 
 /** Données affichées sur la carte. */
 enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes"), TEMPERATURE("Température"), ASSECS("Assecs"), QUALITE("Qualité") }
@@ -196,6 +208,40 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                         "Stations de qualité de l'eau indisponibles pour le moment (Hub'Eau" +
                             (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
                     } else null,
+                )
+            }
+        }
+    }
+
+    fun loadBio() {
+        val st = _state.value
+        if (st.bioLoading || st.bioSites.isNotEmpty()) return
+        _state.update { it.copy(bioLoading = true, bioError = null) }
+        viewModelScope.launch {
+            val r = c.quality.macroinvertebrateSites()
+            val list = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
+            _state.update {
+                it.copy(
+                    bioSites = list, bioLoading = false,
+                    bioError = if (list.isEmpty()) "Stations macroinvertébrés indisponibles pour le moment (Hub'Eau" +
+                        (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + ")." else null,
+                )
+            }
+        }
+    }
+
+    fun loadFish() {
+        val st = _state.value
+        if (st.fishLoading || st.fishSites.isNotEmpty()) return
+        _state.update { it.copy(fishLoading = true, fishError = null) }
+        viewModelScope.launch {
+            val r = c.quality.fishSites()
+            val list = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
+            _state.update {
+                it.copy(
+                    fishSites = list, fishLoading = false,
+                    fishError = if (list.isEmpty()) "Stations de pêche indisponibles pour le moment (Hub'Eau" +
+                        (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + ")." else null,
                 )
             }
         }
@@ -328,16 +374,25 @@ fun MapScreen(
     val layer = BaseLayer.valueOf(layerName)
     var dataName by rememberSaveable { mutableStateOf(MapData.RIVIERES.name) }
     val data = MapData.valueOf(dataName)
+    var qualityLayersText by rememberSaveable { mutableStateOf(QualityLayer.PHYSICO.name) }
+    val qualityLayers = qualityLayersText.split(',').mapNotNull { n -> QualityLayer.entries.firstOrNull { it.name == n } }.toSet()
+    androidx.compose.runtime.LaunchedEffect(data, qualityLayersText) {
+        if (data == MapData.QUALITE) {
+            if (QualityLayer.PHYSICO in qualityLayers) vm.loadQualities()
+            if (QualityLayer.MACROINV in qualityLayers) vm.loadBio()
+            if (QualityLayer.POISSONS in qualityLayers) vm.loadFish()
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(data) {
         when (data) {
             MapData.NAPPES -> vm.loadPiezos()
             MapData.ASSECS -> vm.loadOnde()
             MapData.TEMPERATURE -> vm.loadTemps()
-            MapData.QUALITE -> vm.loadQualities()
+            MapData.QUALITE -> Unit
             MapData.RIVIERES -> Unit
         }
     }
-    val points = remember(ui.pins, ui.piezos, ui.onde, ui.temps, ui.qualities, data) {
+    val points = remember(ui.pins, ui.piezos, ui.onde, ui.temps, ui.qualities, ui.bioSites, ui.fishSites, qualityLayersText, data) {
         when (data) {
             MapData.RIVIERES -> ui.pins.map { MapPoint(it.id.toString(), it.longitude, it.latitude, it.active) }
             MapData.NAPPES -> ui.piezos.map { MapPoint(it.bssId, it.longitude!!, it.latitude!!, true) }
@@ -345,7 +400,11 @@ fun MapScreen(
             MapData.ASSECS -> ui.onde.sortedBy { it.status?.severity ?: -1 }
                 .map { MapPoint(it.code, it.longitude!!, it.latitude!!, true, OndeColors.of(it.status)) }
             MapData.TEMPERATURE -> ui.temps.map { MapPoint(it.code, it.longitude!!, it.latitude!!, true) }
-            MapData.QUALITE -> ui.qualities.map { MapPoint(it.code, it.longitude!!, it.latitude!!, true, QUALITY_COLOR) }
+            MapData.QUALITE -> buildList {
+                if (QualityLayer.PHYSICO in qualityLayers) ui.qualities.forEach { add(MapPoint("pc:" + it.code, it.longitude!!, it.latitude!!, true, QUALITY_COLOR)) }
+                if (QualityLayer.MACROINV in qualityLayers) ui.bioSites.forEach { add(MapPoint("bio:" + it.code, it.longitude!!, it.latitude!!, true, BIO_COLOR)) }
+                if (QualityLayer.POISSONS in qualityLayers) ui.fishSites.forEach { add(MapPoint("fish:" + it.code, it.longitude!!, it.latitude!!, true, FISH_COLOR)) }
+            }
         }
     }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -358,7 +417,10 @@ fun MapScreen(
     val selectedPiezo = if (data == MapData.NAPPES) ui.piezos.firstOrNull { it.bssId == selectedId } else null
     val selectedOnde = if (data == MapData.ASSECS) ui.onde.firstOrNull { it.code == selectedId } else null
     val selectedTemp = if (data == MapData.TEMPERATURE) ui.temps.firstOrNull { it.code == selectedId } else null
-    val selectedQuality = if (data == MapData.QUALITE) ui.qualities.firstOrNull { it.code == selectedId } else null
+    val selectedQualityKey = if (data == MapData.QUALITE) selectedId else null
+    val selectedQuality = selectedQualityKey?.takeIf { it.startsWith("pc:") }?.let { k -> ui.qualities.firstOrNull { "pc:" + it.code == k } }
+    val selectedBio = selectedQualityKey?.takeIf { it.startsWith("bio:") }?.let { k -> ui.bioSites.firstOrNull { "bio:" + it.code == k } }
+    val selectedFish = selectedQualityKey?.takeIf { it.startsWith("fish:") }?.let { k -> ui.fishSites.firstOrNull { "fish:" + it.code == k } }
     val accent = when (data) {
         MapData.NAPPES -> NAPPE_COLOR
         MapData.TEMPERATURE -> TEMP_COLOR
@@ -377,14 +439,18 @@ fun MapScreen(
         MapData.NAPPES -> ui.piezoLoading
         MapData.ASSECS -> ui.ondeLoading
         MapData.TEMPERATURE -> ui.tempLoading
-        MapData.QUALITE -> ui.qualityLoading
+        MapData.QUALITE -> ui.qualityLoading || ui.bioLoading || ui.fishLoading
     }
     val layerError = when (data) {
         MapData.RIVIERES -> ui.error
         MapData.NAPPES -> ui.piezoError
         MapData.ASSECS -> ui.ondeError
         MapData.TEMPERATURE -> ui.tempError
-        MapData.QUALITE -> ui.qualityError
+        MapData.QUALITE -> listOfNotNull(
+            ui.qualityError.takeIf { QualityLayer.PHYSICO in qualityLayers },
+            ui.bioError.takeIf { QualityLayer.MACROINV in qualityLayers },
+            ui.fishError.takeIf { QualityLayer.POISSONS in qualityLayers },
+        ).joinToString("\n").ifBlank { null }
     }
     val density = LocalDensity.current
     val cellPx = with(density) { 54.dp.toPx() }
@@ -405,7 +471,7 @@ fun MapScreen(
                 MapData.NAPPES -> "© IGN – Plan IGN · Piézomètres : ADES / Hub'Eau"
                 MapData.ASSECS -> "© IGN – Plan IGN · Observations : OFB ONDE / Hub'Eau"
                 MapData.TEMPERATURE -> "© IGN – Plan IGN · Température : Hub'Eau"
-                MapData.QUALITE -> "© IGN – Plan IGN · Qualité : Naïades / Hub'Eau"
+                MapData.QUALITE -> "© IGN – Plan IGN · Qualité : Naïades, OFB / Hub'Eau"
                 MapData.RIVIERES -> "© IGN – Plan IGN · Stations : Hub'Eau"
             },
             onTap = { lon, lat ->
@@ -450,7 +516,7 @@ fun MapScreen(
                         val n = c.pins.size
                         val r = with(density) { (9.dp + (ln(n.toDouble()) * 1.6).dp).toPx() }
                         drawCircle(accent.copy(alpha = 0.25f), r + stroke * 3, o)
-                        if (data == MapData.ASSECS) {
+                        if (data == MapData.ASSECS || (data == MapData.QUALITE && qualityLayers.size > 1)) {
                             // Groupe ONDE : camembert de la part de chaque modalité (aucune n'est mise en avant).
                             val counts = c.pins.groupingBy { it.color ?: clusterColor }.eachCount()
                             var start = -90f
@@ -495,9 +561,10 @@ fun MapScreen(
                             data == MapData.TEMPERATURE && ui.temps.isEmpty() -> "Stations de température indisponibles"
                             data == MapData.TEMPERATURE && ui.tempLast != null -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température en service"
                             data == MapData.TEMPERATURE -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau"
-                            data == MapData.QUALITE && ui.qualityLoading -> "Chargement des stations de qualité de l'eau…"
-                            data == MapData.QUALITE && ui.qualities.isEmpty() -> "Stations de qualité de l'eau indisponibles"
-                            data == MapData.QUALITE -> "${FrenchFormat.number(ui.qualities.size.toDouble(), 0)} stations prélevées depuis un an"
+                            data == MapData.QUALITE && (ui.qualityLoading || ui.bioLoading || ui.fishLoading) -> "Chargement des stations de qualité de l'eau…"
+                            data == MapData.QUALITE && qualityLayers.isEmpty() -> "Choisissez au moins une couche ci-dessous"
+                            data == MapData.QUALITE && points.isEmpty() -> "Stations de qualité de l'eau indisponibles"
+                            data == MapData.QUALITE -> "${FrenchFormat.number(points.size.toDouble(), 0)} stations · " + qualityLayers.sortedBy { it.ordinal }.joinToString(", ") { it.label.lowercase() }
                             ui.loading -> "Chargement des stations…"
                             else -> "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations"
                         },
@@ -520,6 +587,37 @@ fun MapScreen(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         ),
                     )
+                }
+            }
+            if (data == MapData.QUALITE) {
+                Row(
+                    Modifier.padding(top = 2.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    QualityLayer.entries.forEach { q ->
+                        val on = q in qualityLayers
+                        FilterChip(
+                            selected = on,
+                            onClick = {
+                                val next = if (on) qualityLayers - q else qualityLayers + q
+                                qualityLayersText = next.sortedBy { it.ordinal }.joinToString(",") { it.name }
+                                selectedId = null
+                            },
+                            label = { Text(q.label) },
+                            leadingIcon = {
+                                Box(
+                                    Modifier.size(10.dp).background(
+                                        when (q) { QualityLayer.PHYSICO -> QUALITY_COLOR; QualityLayer.MACROINV -> BIO_COLOR; QualityLayer.POISSONS -> FISH_COLOR },
+                                        androidx.compose.foundation.shape.CircleShape,
+                                    ),
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                        )
+                    }
                 }
             }
             // Deuxième rangée : calques par-dessus (vigilance, cours d'eau) puis fonds de carte.
@@ -648,6 +746,37 @@ fun MapScreen(
                 button = "Ouvrir les analyses",
                 onClose = { selectedId = null },
                 onOpen = { onOpenQuality(selectedQuality.code) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        if (selectedBio != null) {
+            SelectionCard(
+                title = selectedBio.libelle?.let { FrenchFormat.placeName(it) } ?: selectedBio.code,
+                lines = listOf(
+                    listOfNotNull(selectedBio.coursEau, selectedBio.commune?.let { FrenchFormat.placeName(it) }, selectedBio.departement?.let { "($it)" }).joinToString(" · "),
+                    "Macroinvertébrés · I2M2 " + (selectedBio.lastValue?.let { FrenchFormat.number(it, 3) } ?: "—") +
+                        (selectedBio.lastDay?.let { d -> " le " + runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d) } ?: ""),
+                ),
+                dot = BIO_COLOR,
+                button = "Ouvrir la fiche",
+                onClose = { selectedId = null },
+                onOpen = { onOpenQuality(selectedBio.code) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        if (selectedFish != null) {
+            val cls = selectedFish.lastClass?.let { fr.hydroscope.core.hydrology.QualityClass.entries.getOrNull(it - 1) }
+            SelectionCard(
+                title = selectedFish.libelle?.let { FrenchFormat.placeName(it) } ?: selectedFish.code,
+                lines = listOf(
+                    listOfNotNull(selectedFish.coursEau, selectedFish.commune?.let { FrenchFormat.placeName(it) }, selectedFish.departement?.let { "($it)" }).joinToString(" · "),
+                    "Poissons · IPR " + (selectedFish.lastValue?.let { FrenchFormat.number(it, 1) } ?: "—") + (cls?.let { " (${it.label.lowercase()})" } ?: "") +
+                        (selectedFish.lastDay?.let { d -> " le " + runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d) } ?: ""),
+                ),
+                dot = FISH_COLOR,
+                button = "Ouvrir la fiche",
+                onClose = { selectedId = null },
+                onOpen = { onOpenQuality(selectedFish.code) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

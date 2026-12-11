@@ -38,6 +38,21 @@ Suite du cahier des charges (10/12/2026, soir).
   la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
   Oracle « Always Free » en un copier-coller.
 
+Retours sur test15 (11/12/2026).
+
+- Carte : les ronds (regroupements) restent accrochés au fond quand on déplace la carte ; ils ne
+  se recomposent qu'en changeant de niveau de zoom.
+- Fiche qualité : trois grilles au choix, « État écologique (DCE) » (arrêté du 27 juillet 2018,
+  tableau 38), « SEQ-Eau » (v2, 2003, classes par altération, comme Débits Doubs-Loue) et
+  « Baignade » (directive 2006/7/CE, si la station a des analyses d'E. coli ou d'entérocoques).
+  Classe de chaque analyse, tableau « Classes par année » (90e percentile, 10e pour l'oxygène),
+  bandes de couleur des classes derrière les graphiques.
+- Macroinvertébrés et autres indices biologiques (Hub'Eau Hydrobiologie : I2M2 avec sa classe,
+  IBG, IBD, IBMR) et poissons (Hub'Eau État piscicole : note IPR et classe publiées par l'OFB) :
+  dernier résultat pour tous, historique et tableau détaillés en mode expert.
+- Carte « Qualité » : couches Physico-chimie, Macroinvertébrés (I2M2 depuis 3 ans) et Poissons
+  (pêches depuis 4 ans), cumulables.
+
 Qualité de l'eau (11/12/2026, choix du propriétaire).
 
 - Couche « Qualité » sur la carte : les ≈ 4 370 stations (Naïades) prélevées au moins une fois

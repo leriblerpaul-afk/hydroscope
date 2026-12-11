@@ -148,4 +148,24 @@ class HubEauEnvironmentLiveTest {
         val b25 = get("v2/qualite_rivieres/analyse_pc", "format=json&size=3&code_parametre=1449,6455&code_departement=25&sort=desc&fields=code_station,libelle_station,libelle_parametre,resultat,symbole_unite,date_prelevement")
         notice("Bactério dép. 25 : count=${count(b25)} ${data(b25, 700)}")
     }
+
+    /** Appels exacts de l'application pour la carte et les fiches biologie (11/12/2026). */
+    @Test fun biologieAppels() = runBlocking {
+        val since = LocalDate.now().minusYears(3)
+        val t0 = System.currentTimeMillis()
+        val bio = runCatching { HubEauHydrobioApi(http).indicesSince("7613", since) }
+        notice("BioApp I2M2 depuis $since : ${bio.getOrNull()?.size} lignes, ${bio.getOrNull()?.map { it.code }?.toSet()?.size} stations, ${System.currentTimeMillis() - t0} ms, ${bio.exceptionOrNull()} ; ex. ${bio.getOrNull()?.firstOrNull()}")
+        val one = runCatching { HubEauHydrobioApi(http).indices("06018200", "7613,5910,5856,2928") }
+        notice("BioApp 06018200 : ${one.getOrNull()?.size} indices ${one.exceptionOrNull()} ; ${one.getOrNull()?.groupingBy { it.codeIndice }?.eachCount()}")
+        val t1 = System.currentTimeMillis()
+        val fish = runCatching { HubEauFishApi(http).indicateursSince(LocalDate.now().minusYears(4)) }
+        notice("FishApp depuis 4 ans : ${fish.getOrNull()?.size} pêches, ${fish.getOrNull()?.map { it.code }?.toSet()?.size} stations, ${System.currentTimeMillis() - t1} ms, ${fish.exceptionOrNull()} ; ex. ${fish.getOrNull()?.firstOrNull()}")
+        val f1 = runCatching { HubEauFishApi(http).indicateurs("06001318") }
+        notice("FishApp 06001318 : ${f1.getOrNull()?.map { "${it.date?.take(10)} ${it.ipr} ${it.iprClasse}" }} ${f1.exceptionOrNull()}")
+        val q = HubEauQualiteApi(http)
+        val lib = runCatching { q.analyses("06003100", "1319,1314,1439,1295", LocalDate.now().minusYears(10)).map { "${it.codeParametre}=${it.libelleParametre} ${it.unite}" }.distinct() }
+        notice("Libellés 1319,1314,1439,1295 : ${lib.getOrNull()} ${lib.exceptionOrNull()}")
+        val lib2 = runCatching { q.analyses("06017100", "1319,1314,1439,1295", LocalDate.now().minusYears(10)).map { "${it.codeParametre}=${it.libelleParametre} ${it.unite}" }.distinct() }
+        notice("Libellés (06017100) : ${lib2.getOrNull()} ${lib2.exceptionOrNull()}")
+    }
 }

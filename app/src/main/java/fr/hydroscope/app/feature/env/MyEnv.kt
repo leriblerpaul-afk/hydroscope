@@ -99,7 +99,8 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
             val latest = fr.hydroscope.core.hydrology.QualityStats.latest(list.filter { it.day == last })
             // Nitrates en vedette s'ils ont été analysés, sinon le premier paramètre du prélèvement.
             val shown = latest.firstOrNull { it.param == fr.hydroscope.core.hydrology.QualityParam.NITRATES } ?: latest.firstOrNull()
-            val outside = latest.count { it.withinLimit == false }
+            // Paramètres « moins que bon » selon la grille DCE (analyse isolée, indicatif).
+            val outside = latest.count { (it.classIn(fr.hydroscope.core.hydrology.QualityGrid.DCE)?.ordinal ?: 0) >= 2 }
             EnvItem(
                 fav = f,
                 title = st?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code,
@@ -109,8 +110,8 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 detail = when {
                     last != null -> "Prélèvement du ${FrenchDates.day(last)}" + when (outside) {
                         0 -> ""
-                        1 -> " · 1 paramètre hors repère"
-                        else -> " · $outside paramètres hors repère"
+                        1 -> " · 1 paramètre moins que bon (DCE)"
+                        else -> " · $outside paramètres moins que bon (DCE)"
                     }
                     r.isFailure -> "Analyses indisponibles pour le moment"
                     else -> "Aucune analyse publiée"
