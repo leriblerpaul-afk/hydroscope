@@ -311,6 +311,8 @@ class AppStartTest {
             shot("29c_fiche_biologie_expert")
             rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         }.onFailure { println("[qualite] biologie : $it") }
+        // Le mode de lecture est enregistré : revenir au mode grand public pour les autres tests.
+        kotlinx.coroutines.runBlocking { c.preferences.setReadingMode(fr.hydroscope.core.model.ReadingMode.PUBLIC) }
         openMap()
         rule.onAllNodesWithText("Qualité").onFirst().performScrollTo().performClick()
         runCatching {
