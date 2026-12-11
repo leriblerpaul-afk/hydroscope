@@ -26,7 +26,9 @@ Reprend les phases du cahier des charges (§42). État au 10/12/2026.
 ## Phase 3 — Généralisation environnementale
 
 Nappes (Hub'Eau Piézométrie), température de l'eau (Hub'Eau Température) et assecs (ONDE) : **fait**
-(carte et fiches). Qualité physico-chimique (Naïades) : faite le 11/12/2026. À suivre : hydrobiologie, poissons. Chaque source = un module `data/…` + un onglet.
+(carte et fiches). Qualité de l'eau : physico-chimie (Naïades, grilles DCE, SEQ-Eau, baignade),
+hydrobiologie (I2M2, IBG, IBD, IBMR) et poissons (IPR) : **fait** le 11/12/2026, fiche en onglets.
+Chaque source = un module `data/…` + un onglet.
 
 ## Phase 4 — Différenciation
 
