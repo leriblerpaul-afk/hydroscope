@@ -12,7 +12,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import fr.hydroscope.core.designsystem.KeyValue
+import fr.hydroscope.core.designsystem.TableRow
+import fr.hydroscope.core.designsystem.charts.BarChart
+import fr.hydroscope.core.hydrology.Distributions
+import fr.hydroscope.core.hydrology.ThresholdAnalysis
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +91,7 @@ internal fun AnalysesTab(vm: StationViewModel) {
             }
         }
         if (a.inter != null) InterannualCard(a, vm::toggleAnalysisYear)
+        if (a.inter != null) ThresholdCard(a, vm::setThresholdQuery)
         Spacer(Modifier.height(32.dp).navigationBarsPadding())
     }
 }
@@ -168,5 +180,153 @@ private fun InterannualCard(a: AnalysesState, onToggle: (Int) -> Unit) {
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(top = 6.dp),
         )
+    }
+}
+
+private val dayFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRANCE)
+private val MONTH_LETTERS = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+private fun pct(x: Double?) = x?.let { "%.1f %%".format(Locale.FRANCE, it * 100) } ?: FrenchFormat.MISSING
+private fun m3s(v: Double) = FrenchFormat.discharge(v) + " m³/s"
+
+/** Volume lisible : m³, milliers ou millions de m³. */
+private fun volume(m3: Double): String = when {
+    m3 >= 1e6 -> FrenchFormat.number(m3 / 1e6, 2) + " million(s) de m³"
+    m3 >= 1e3 -> FrenchFormat.number(m3 / 1e3, 1) + " millier(s) de m³"
+    else -> FrenchFormat.number(m3, 0) + " m³"
+}
+
+@Composable
+private fun ThresholdCard(a: AnalysesState, onQuery: (ThresholdQuery) -> Unit) {
+    val q = a.query
+    val sorted = remember(a.daily) { Interannual.usable(a.daily).map { it.value }.sorted() }
+    if (sorted.isEmpty()) return
+    var text by rememberSaveable { mutableStateOf(q.value?.let { FrenchFormat.discharge(it) } ?: "") }
+    fun submit(next: ThresholdQuery) = onQuery(next)
+    fun parsed() = text.replace(" ", "").replace("\u00A0", "").replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 }
+
+    SectionCard(
+        "Seuils et épisodes",
+        subtitle = "Jours au-dessus ou en dessous d'un débit, épisodes, saisons, évolution d'une année à l'autre",
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = q.above, onClick = { submit(q.copy(above = true)) }, label = { Text("Au-dessus (connexion, crue)") })
+            FilterChip(selected = !q.above, onClick = { submit(q.copy(above = false)) }, label = { Text("En dessous (étiage)") })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text("Seuil (m³/s)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
+            Button(onClick = { submit(q.copy(value = parsed())) }, enabled = parsed() != null) { Text("Calculer") }
+        }
+        Text("Ou partir d'une valeur de la chronique :", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                "Dépassé 10 % du temps" to Distributions.quantileSorted(sorted, 0.90),
+                "Médiane" to Distributions.quantileSorted(sorted, 0.50),
+                "Dépassé 90 % du temps" to Distributions.quantileSorted(sorted, 0.10),
+            ).forEach { (label, v) ->
+                FilterChip(
+                    selected = q.value == v,
+                    onClick = { text = FrenchFormat.discharge(v); submit(q.copy(value = v)) },
+                    label = { Text("$label : ${m3s(v)}") },
+                )
+            }
+        }
+        Text("Période", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(null to "Toute la chronique", 30 to "30 dernières années", 10 to "10 dernières années").forEach { (n, label) ->
+                FilterChip(selected = q.lastYears == n, onClick = { submit(q.copy(lastYears = n)) }, label = { Text(label) })
+            }
+        }
+        Text("Saison (mois retenus)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FilterChip(selected = q.months == null, onClick = { submit(q.copy(months = null)) }, label = { Text("Toute l'année") })
+            (1..12).forEach { m ->
+                val on = q.months?.contains(m) == true
+                FilterChip(
+                    selected = on,
+                    onClick = {
+                        val cur = q.months ?: emptySet()
+                        val next = if (on) cur - m else cur + m
+                        submit(q.copy(months = next.takeIf { it.isNotEmpty() }))
+                    },
+                    label = { Text(MONTH_LETTERS[m - 1]) },
+                )
+            }
+        }
+        a.threshold?.takeIf { it.threshold == q.value }?.let { ThresholdResult(it) }
+        Text(
+            "Le dépassement d'un seuil à la station ne prouve pas à lui seul une connexion hydraulique réelle : elle dépend de la topographie, " +
+                "des conditions hydrauliques locales et de la représentativité de la station. Seuls les jours mesurés comptent ; un jour manquant coupe un épisode.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun ThresholdResult(t: ThresholdAnalysis) {
+    val word = if (t.above) "au-dessus" else "en dessous"
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    if (t.daysMeasured == 0) {
+        Text("Aucun jour mesuré sur cette période et cette saison.", style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    KeyValue("Période analysée", "${t.firstDay?.format(dayFmt)} → ${t.lastDay?.format(dayFmt)}")
+    KeyValue("Jours mesurés", FrenchFormat.number(t.daysMeasured.toDouble(), 0))
+    KeyValue("Jours $word de ${m3s(t.threshold)}", "${FrenchFormat.number(t.daysMatching.toDouble(), 0)} (${pct(t.share)})")
+    KeyValue("Nombre d'épisodes", FrenchFormat.number(t.episodes.size.toDouble(), 0))
+    t.meanEpisodeDays?.let { KeyValue("Durée moyenne d'un épisode", FrenchFormat.number(it, 1) + " j") }
+    t.longest?.let { KeyValue("Épisode le plus long", "${it.days} j, du ${it.start.format(dayFmt)} au ${it.end.format(dayFmt)}") }
+    t.totalDeficitM3?.takeIf { it > 0 }?.let { tot ->
+        val years = t.byYear.count { it.daysMeasured > 0 }
+        KeyValue("Déficit total sous le seuil", volume(tot))
+        if (years > 0) KeyValue("Déficit moyen par an", volume(tot / years))
+    }
+
+    Text("Part du temps $word du seuil, par mois", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
+    BarChart(
+        values = t.byMonth.map { it?.times(100) },
+        labels = MONTH_LETTERS,
+        valueFormatter = { FrenchFormat.number(it, 0) },
+        height = 160.dp,
+        description = "Part du temps $word du seuil, mois par mois, en pourcentage",
+    )
+
+    val recent = t.byYear.takeLast(30)
+    if (recent.size >= 2) {
+        Text("Jours $word du seuil, par année", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
+        BarChart(
+            values = recent.map { it.daysMatching.toDouble() },
+            labels = recent.map { if (recent.size > 12) "’" + (it.year % 100).toString().padStart(2, '0') else it.year.toString() },
+            valueFormatter = { FrenchFormat.number(it, 0) },
+            height = 180.dp,
+            description = "Nombre de jours $word du seuil pour chacune des ${recent.size} dernières années",
+        )
+        Text(
+            "Une année incomplète (année en cours, lacunes de mesure) compte moins de jours mesurés : comparer avec prudence.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline,
+        )
+    }
+
+    if (t.episodes.isNotEmpty()) {
+        val ranked = if (t.above) t.episodes.sortedWith(compareByDescending<fr.hydroscope.core.hydrology.ThresholdEpisode> { it.days }.thenByDescending { it.extreme })
+        else t.episodes.sortedWith(compareByDescending<fr.hydroscope.core.hydrology.ThresholdEpisode> { it.deficitM3 ?: 0.0 })
+        Text(
+            if (t.above) "Épisodes les plus longs" else "Étiages les plus marqués (déficit)",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        TableRow(listOf("Début", "Durée", if (t.above) "Pic" else "Minimum"), header = true, weights = listOf(1.4f, 0.8f, 1.2f))
+        ranked.take(10).forEach { e ->
+            TableRow(listOf(e.start.format(dayFmt), "${e.days} j", m3s(e.extreme)), weights = listOf(1.4f, 0.8f, 1.2f))
+        }
     }
 }

@@ -58,13 +58,6 @@ jobs:
             sleep 60
           done
 
-      # Nouveautés en test (onglet Analyses…) : visibles seulement dans la version perso.
-      - name: Nouveautés en test (version perso)
-        run: |
-          set -o pipefail
-          export SCREENSHOTS="$RUNNER_TEMP/captures"
-          ./gradlew --stacktrace :app:testPersoUnitTest --tests 'fr.hydroscope.app.LabsTest' 2>&1 | tee -a "$RUNNER_TEMP/gradle.log"
-
       - name: Compilation (APK debug)
         run: |
           set -o pipefail

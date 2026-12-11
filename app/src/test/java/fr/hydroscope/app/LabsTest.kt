@@ -28,9 +28,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Nouveautés en test (version « perso » uniquement, BuildConfig.LABS) : onglet Analyses d'une
- * station réelle (la Loue à Champagne-sur-Loue). Ignoré dans les autres versions.
- * Lancé en CI par :app:testPersoUnitTest --tests '*LabsTest*'.
+ * Nouveautés en test (visibles dans la version « perso » ; activées ici par [Labs.override]) :
+ * onglet Analyses d'une station réelle (la Loue à Champagne-sur-Loue).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,6 +39,7 @@ class LabsTest {
     private val outDir = System.getenv("SCREENSHOTS")?.takeIf { it.isNotBlank() }
 
     @After fun noCrashRecorded() {
+        Labs.override = null
         assertNull("Plantage enregistré pendant le test", CrashRecorder.pending(rule.activity.applicationContext))
     }
 
@@ -67,7 +67,7 @@ class LabsTest {
     private fun clickText(text: String) = rule.onAllNodesWithText(text).onFirst().performClick()
 
     @Test fun analysesTab() {
-        assumeTrue("Version perso uniquement", BuildConfig.LABS)
+        Labs.override = true
         waitAny("Mes stations")
         rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
         rule.onNode(hasSetTextAction()).performTextInput("U263401001")

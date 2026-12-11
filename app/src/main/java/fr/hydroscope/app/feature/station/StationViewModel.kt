@@ -112,6 +112,16 @@ data class AnalysesState(
     val error: String? = null,
     /** true : la station ne publie pas de débits journaliers. */
     val noDischarge: Boolean = false,
+    val query: ThresholdQuery = ThresholdQuery(),
+    val threshold: fr.hydroscope.core.hydrology.ThresholdAnalysis? = null,
+)
+
+/** Analyse de seuil demandée : [value] en m³/s ; [lastYears] null = toute la chronique ; [months] null = toute l'année. */
+data class ThresholdQuery(
+    val value: Double? = null,
+    val above: Boolean = true,
+    val lastYears: Int? = null,
+    val months: Set<Int>? = null,
 )
 
 class StationViewModel(private val c: AppContainer, private val id: StationId) : ViewModel() {
@@ -337,6 +347,26 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
     fun toggleAnalysisYear(year: Int) = _analyses.update {
         val sel = it.selectedYears
         it.copy(selectedYears = if (year in sel) sel - year else if (sel.size >= MAX_YEARS_SHOWN) sel else sel + year)
+    }
+
+    private var thresholdJob: Job? = null
+
+    fun setThresholdQuery(q: ThresholdQuery) {
+        _analyses.update { it.copy(query = q) }
+        thresholdJob?.cancel()
+        val v = q.value ?: run { _analyses.update { it.copy(threshold = null) }; return }
+        val a = _analyses.value
+        thresholdJob = viewModelScope.launch {
+            val today = LocalDate.now(_state.value.zone)
+            val res = withContext(Dispatchers.Default) {
+                fr.hydroscope.core.hydrology.ThresholdStats.analyse(
+                    a.daily, v, q.above,
+                    from = q.lastYears?.let { LocalDate.of(today.year - it, 1, 1) },
+                    months = q.months,
+                )
+            }
+            _analyses.update { if (it.query == q) it.copy(threshold = res) else it }
+        }
     }
 
     fun retryAnalyses() { _analyses.update { AnalysesState() }; loadAnalyses() }
