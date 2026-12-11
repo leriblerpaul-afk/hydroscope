@@ -80,7 +80,12 @@ class LabsTest {
         // Comparateur : une autre station réelle de la Loue mise en favori (référentiel Hub'Eau).
         val c = (org.robolectric.RuntimeEnvironment.getApplication() as HydroScopeApplication).container
         val other = kotlinx.coroutines.runBlocking {
-            c.stations.search("Loue").firstOrNull { it.id.code != "U263401001" && it.id.code.startsWith("U26") }
+            // Première station de la Loue (hors celle affichée) qui publie réellement des débits journaliers.
+            c.stations.search("Loue").filter { it.id.code != "U263401001" && it.id.code.startsWith("U26") }.take(6)
+                .firstOrNull { st ->
+                    c.stats.compute(st).isSuccess &&
+                        c.observations.elab(c.stats.dischargeEntity(st), fr.hydroscope.data.hubeau.ElabQuantity.QMNJ).isNotEmpty()
+                }
                 ?.also { c.favorites.add(it.id) }
         }
         println("[labs] station comparée : ${other?.id} ${other?.label}")
@@ -137,10 +142,9 @@ class LabsTest {
             println("[labs] comparateur : $msgs")
             scrollTo("Comparer avec d'autres stations")
             shot("L9_comparateur")
-            if (hasAny("Décalage temporel")) {
-                scrollTo("Décalage temporel")
-                shot("L10_decalage")
-            }
+            assertTrue("Comparateur : $msgs", hasAny("Décalage temporel"))
+            scrollTo("Décalage temporel")
+            shot("L10_decalage")
         }
     }
 }
