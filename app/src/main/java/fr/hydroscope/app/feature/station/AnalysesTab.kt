@@ -406,7 +406,7 @@ private fun DayCalendar(days: List<fr.hydroscope.core.hydrology.CalendarDay>, t:
     val dot = MaterialTheme.colorScheme.onSurface
     fun hit(v: Double?) = t != null && v != null && (if (t.above) v > t.threshold else v < t.threshold)
     Canvas(
-        Modifier.fillMaxWidth().height(12 * 15.dp + 4.dp)
+        Modifier.fillMaxWidth().height((12 * 15 + 4).dp)
             .semantics { contentDescription = "Calendrier jour par jour, coloré selon le débit comparé aux autres années" },
     ) {
         val left = 30.dp.toPx()
