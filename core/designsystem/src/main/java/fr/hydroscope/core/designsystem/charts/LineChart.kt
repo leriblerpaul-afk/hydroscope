@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import fr.hydroscope.core.designsystem.readableOn
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -118,6 +120,12 @@ fun LineChart(
     val gridColor = scheme.outlineVariant
     val tipBg = scheme.inverseSurface
     val surface = scheme.surface
+    // Couleurs passées par les écrans (charte pensée pour fond blanc) : rendues lisibles sur le
+    // fond courant, notamment en mode sombre (violet « crue », marine, brun…).
+    val bgRef = fr.hydroscope.core.designsystem.readableBackground()
+    val lineColor = remember(color, bgRef) { color.readableOn(bgRef, 3f) }
+    val refs = remember(refLines, bgRef) { refLines.map { it.copy(color = it.color.readableOn(bgRef)) } }
+    val fcShown = remember(fc, bgRef) { fc?.let { it.copy(color = it.color.readableOn(bgRef, 3f)) } }
     val zoomed = viewMin > domainMin + 1e-6 || viewMax < domainMax - 1e-6
 
     Box(modifier.fillMaxWidth().height(height)) {
@@ -184,8 +192,8 @@ fun LineChart(
                 },
         ) {
             drawChart(
-                data, viewMin, viewMax, selection, xAxis, yFormatter, unit, color, refLines, logY,
-                measurer, labelStyle, tipStyle, tipBold, gridColor, tipBg, surface, fc, gapThreshold, highlightLast, showPoints, bands,
+                data, viewMin, viewMax, selection, xAxis, yFormatter, unit, lineColor, refs, logY,
+                measurer, labelStyle, tipStyle, tipBold, gridColor, tipBg, surface, fcShown, gapThreshold, highlightLast, showPoints, bands,
             )
         }
         if (zoomed) {
@@ -273,7 +281,7 @@ private fun DrawScope.drawChart(
     for (b in bands) {
         val yTop = py(b.to ?: (if (logY) 10.0.pow(hi) else hi)).coerceIn(top, top + h)
         val yBottom = py(b.from ?: (if (logY) 10.0.pow(lo) else lo)).coerceIn(top, top + h)
-        if (yBottom - yTop > 0.5f) drawRect(b.color.copy(alpha = 0.16f), topLeft = Offset(left, yTop), size = Size(w, yBottom - yTop))
+        if (yBottom - yTop > 0.5f) drawRect(b.color.copy(alpha = if (surface.luminance() < 0.4f) 0.28f else 0.16f), topLeft = Offset(left, yTop), size = Size(w, yBottom - yTop))
     }
     // Grille et graduations Y
     val yTicks = if (logY) logTicks(10.0.pow(lo), 10.0.pow(hi)) else niceTicks(lo, hi, 4)

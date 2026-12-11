@@ -26,6 +26,8 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
+import fr.hydroscope.core.designsystem.readableBackground
+import fr.hydroscope.core.designsystem.readableOn
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -68,6 +70,9 @@ fun SituationChart(
     val bandAlpha = if (dark) 0.42f else 0.55f
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = scheme.onSurfaceVariant, fontSize = 10.sp)
     val tipStyle = MaterialTheme.typography.labelMedium.copy(color = scheme.inverseOnSurface)
+    val bgRef = readableBackground()
+    val curves = remember(curves, bgRef) { curves.map { it.copy(color = it.color.readableOn(bgRef, 3f)) } }
+    val thresholds = remember(thresholds, bgRef) { thresholds.map { it.copy(color = it.color.readableOn(bgRef)) } }
     var sel by remember(curves, envelope) { mutableStateOf<Int?>(null) }
 
     Canvas(

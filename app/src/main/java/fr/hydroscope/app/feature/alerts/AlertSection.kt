@@ -48,6 +48,7 @@ import fr.hydroscope.app.alerts.Notifier
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.SectionCard
 import fr.hydroscope.core.designsystem.charts.RefLine
 import fr.hydroscope.core.hydrology.AlertLogic
@@ -206,7 +207,7 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
             Text(
                 "Les notifications d'HydroScope sont désactivées : autorisez-les dans les réglages Android pour recevoir les alertes.",
                 style = MaterialTheme.typography.bodySmall,
-                color = EtatColors.Basses,
+                color = EtatColors.Basses.readable(),
                 modifier = Modifier.padding(top = 8.dp),
             )
         }

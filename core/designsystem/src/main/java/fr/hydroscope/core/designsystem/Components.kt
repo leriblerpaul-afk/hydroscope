@@ -101,7 +101,7 @@ fun trendIcon(d: TrendDirection): ImageVector = when (d) {
 
 @Composable
 fun TrendLabel(d: TrendDirection, modifier: Modifier = Modifier) {
-    val color = TrendColors.of(d, LocalDarkTheme.current)
+    val color = TrendColors.of(d, LocalDarkTheme.current).readable()
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = "Tendance : ${d.label}" }, verticalAlignment = Alignment.CenterVertically) {
         Icon(trendIcon(d), contentDescription = null, tint = color)
         Spacer(Modifier.width(Spacing.xs))

@@ -304,11 +304,21 @@ class AppStartTest {
         runCatching {
             waitAny("Arcon", "ARCON", timeoutMs = 60_000)
             rule.onAllNodesWithText("Arcon", substring = true, ignoreCase = true).onFirst().performClick()
-            waitAny("Macroinvertébrés et indices", "Hydrobiologie indisponible", timeoutMs = 120_000)
+            // Fiche en onglets (11/12/2026) : Physico-chimie, Macroinvertébrés, Poissons, Infos.
+            waitAny("Physico-chimie", timeoutMs = 60_000)
+            clickText("Macroinvertébrés")
+            waitAny("Derniers indices", "Hydrobiologie indisponible", "Aucun indice", timeoutMs = 120_000)
+            repeat(2) { Thread.sleep(1_000); rule.waitForIdle() }
+            shot("29c_fiche_biologie")
             rule.onAllNodesWithText("Voir le détail en mode expert").onFirst().performScrollTo().performClick()
-            repeat(3) { Thread.sleep(1_000); rule.waitForIdle() }
-            rule.onAllNodesWithText("Macroinvertébrés et indices", substring = true).onFirst().performScrollTo()
-            shot("29c_fiche_biologie_expert")
+            waitAny("Indices par prélèvement", timeoutMs = 30_000)
+            repeat(2) { Thread.sleep(1_000); rule.waitForIdle() }
+            rule.onAllNodesWithText("valeurs depuis", substring = true).onFirst().performScrollTo()
+            shot("29d_fiche_biologie_expert")
+            clickText("Poissons")
+            waitAny("Indice poissons rivière", "Pêches indisponibles", "Aucune pêche", timeoutMs = 120_000)
+            repeat(2) { Thread.sleep(1_000); rule.waitForIdle() }
+            shot("29e_fiche_poissons_expert")
             rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         }.onFailure { println("[qualite] biologie : $it") }
         // Le mode de lecture est enregistré : revenir au mode grand public pour les autres tests.
@@ -324,5 +334,65 @@ class AppStartTest {
             repeat(6) { Thread.sleep(1_000); rule.waitForIdle() }
             shot("27b_carte_qualite")
         }.onFailure { println("[qualite] carte : $it") }
+    }
+
+    /**
+     * Mode sombre (demande du 11/12/2026 : annotations jaunes illisibles). Captures des écrans à
+     * graphiques et pastilles colorées ; le thème est remis « selon le système » à la fin.
+     */
+    @Test fun modeSombre() {
+        waitAny("Mes stations")
+        val c = (rule.activity.application as HydroScopeApplication).container
+        kotlinx.coroutines.runBlocking { c.preferences.setTheme(fr.hydroscope.core.model.ThemePreference.DARK) }
+        try {
+            Thread.sleep(1_000); rule.waitForIdle()
+            shot("D1_accueil_sombre")
+            // Nappe : pastille de situation dans l'en-tête et graphique par classes.
+            runCatching {
+                rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
+                clickText("Nappes")
+                rule.onNode(hasSetTextAction()).performTextInput("Scey-Maisieres")
+                waitAny("05301X0042", timeoutMs = 400_000)
+                rule.onAllNodesWithText("05301X0042", substring = true, useUnmergedTree = true).onFirst().performClick()
+                waitAny("Où en est la nappe")
+                runCatching { waitAny("pour la saison", "Historique insuffisant", "Pas d'historique", "indisponible", timeoutMs = 240_000) }
+                Thread.sleep(1_000)
+                shot("D2_nappe_sombre")
+                scrollTo("Années affichées")
+                shot("D3_nappe_graphique_sombre")
+                rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
+                rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
+            }.onFailure { println("[sombre] nappe : $it") }
+            // Station hydrométrique : lignes de référence (module, QMNA5, crues) sur le graphique.
+            runCatching {
+                waitAny("Mes stations")
+                rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
+                rule.onNode(hasSetTextAction()).performTextInput("U263401001")
+                waitAny("Code U263401001", timeoutMs = 240_000)
+                rule.onAllNodesWithText("Code U263401001", useUnmergedTree = true).onFirst().performClick()
+                waitAny("En ce moment", timeoutMs = 180_000)
+                waitAny("Mesure ", "indisponibles pour le moment", "Aucune mesure récente", timeoutMs = 120_000)
+                scrollTo("Évolution")
+                Thread.sleep(2_000)
+                shot("D4_station_graphique_sombre")
+                rule.onAllNodesWithContentDescription("Retour").onFirst().performClick()
+            }.onFailure { println("[sombre] station : $it") }
+            // Qualité : bandes de classes et pastilles.
+            runCatching {
+                kotlinx.coroutines.runBlocking {
+                    c.envFavorites.set(fr.hydroscope.app.env.EnvFavorite(fr.hydroscope.app.env.EnvKind.QUALITE, "06003100"), true)
+                }
+                waitAny("Mes stations")
+                rule.onAllNodesWithText("Qualité").onFirst().performScrollTo().performClick()
+                waitAny("Sancey", timeoutMs = 120_000)
+                rule.onAllNodesWithText("Sancey", substring = true).onFirst().performClick()
+                waitAny("Dernières analyses", "Analyses indisponibles", timeoutMs = 120_000)
+                rule.onAllNodesWithText("analyses depuis", substring = true).onFirst().performScrollTo()
+                Thread.sleep(1_000)
+                shot("D5_qualite_graphique_sombre")
+            }.onFailure { println("[sombre] qualité : $it") }
+        } finally {
+            kotlinx.coroutines.runBlocking { c.preferences.setTheme(fr.hydroscope.core.model.ThemePreference.SYSTEM) }
+        }
     }
 }

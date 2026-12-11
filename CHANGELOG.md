@@ -53,6 +53,24 @@ Retours sur test15 (11/12/2026).
 - Carte « Qualité » : couches Physico-chimie, Macroinvertébrés (I2M2 depuis 3 ans) et Poissons
   (pêches depuis 4 ans), cumulables.
 
+Retours sur test16 (11/12/2026).
+
+- Mode sombre, vérifié dans toute l'appli : la pastille de situation des nappes (« modérément
+  bas »…) dans l'en-tête avait un texte clair sur fond blanc ; corrigé. Les couleurs de la charte
+  pensées pour fond blanc (violet « crue 5 ans », marine « crue 10 ans », orange des messages,
+  brun/violet des années sur le graphique des nappes, record « plus haut » bleu foncé…) sont
+  désormais éclaircies juste assez en mode sombre (et assombries en mode clair pour le jaune et
+  l'orange) pour atteindre le contraste recommandé (4,5:1 pour un texte, 3:1 pour un trait). Les
+  bandes de classes sont un peu plus marquées en mode sombre. La courbe des analyses de qualité,
+  presque noire, suit maintenant la couleur du texte.
+- Fiche qualité en onglets : Physico-chimie, Macroinvertébrés, Poissons, Infos (on glisse ou on
+  touche l'onglet), au lieu d'une seule longue page.
+- Classes de qualité pour l'IBD, l'IBMR et l'IBG (grille en note sur 20 publiée par la DRIEAT
+  Île-de-France d'après l'arrêté du 25 janvier 2010 ; l'IBG a deux grilles selon la taille du cours
+  d'eau, les deux classes sont affichées quand elles diffèrent), graphique de chaque indice avec ses
+  bandes en mode expert. IPR : bandes du graphique selon l'arrêté du 27 juillet 2018 (tableau 34),
+  la classe affichée restant celle publiée par l'OFB.
+
 Qualité de l'eau (11/12/2026, choix du propriétaire).
 
 - Couche « Qualité » sur la carte : les ≈ 4 370 stations (Naïades) prélevées au moins une fois

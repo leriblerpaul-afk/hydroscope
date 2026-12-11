@@ -70,6 +70,7 @@ import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Zones
 import fr.hydroscope.core.designsystem.BigNumberStyle
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.ErrorState
 import fr.hydroscope.core.designsystem.KeyValue
 import fr.hydroscope.core.designsystem.LoadingState
@@ -135,7 +136,7 @@ fun PiezoScreen(bssId: String, readingMode: ReadingMode, onToggleReadingMode: ()
                     }
                 }
                 s.error?.let {
-                    Text(it, color = EtatColors.Basses, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+                    Text(it, color = EtatColors.Basses.readable(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
                 }
             },
         ) { page ->
@@ -208,7 +209,7 @@ private fun PiezoHeader(
                         s.change7d?.let { Text("${formatChange(it)} en 7 j", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White) }
                     }
                 }
-                s.situation?.let { NappePill(it.cls, Modifier.background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50))) }
+                s.situation?.let { NappePill(it.cls, Modifier.background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50)), onLightBackground = true) }
             }
             Text(
                 when {

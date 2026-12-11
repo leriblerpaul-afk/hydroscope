@@ -47,6 +47,7 @@ import fr.hydroscope.app.util.rememberChartCapture
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.KeyValue
 import fr.hydroscope.core.designsystem.SectionCard
 import fr.hydroscope.core.designsystem.TableRow
@@ -120,7 +121,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                 }
             }
             s.error?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
             }
             s.bounds?.let { (a, b) ->
                 Text(

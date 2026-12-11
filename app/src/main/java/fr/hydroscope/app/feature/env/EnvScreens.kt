@@ -73,6 +73,7 @@ import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Zones
 import fr.hydroscope.core.designsystem.BigNumberStyle
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.KeyValue
 import fr.hydroscope.core.designsystem.SectionCard
 import fr.hydroscope.core.designsystem.TableRow
@@ -244,7 +245,7 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
             }
         }
         if (s.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
-        s.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses, modifier = Modifier.padding(horizontal = 20.dp)) }
+        s.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp)) }
 
         val byYear = remember(s.history) { s.history.groupBy { it.day?.year ?: 0 }.filterKeys { it > 0 }.toSortedMap(compareByDescending { it }) }
         byYear.entries.firstOrNull()?.let { (year, list) ->
@@ -409,7 +410,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
             )
         }
         if (s.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
-        s.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses, modifier = Modifier.padding(horizontal = 20.dp)) }
+        s.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp)) }
 
         if (s.points.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -260,22 +260,49 @@ enum class BioIndex(val code: String, val short: String, val label: String, val 
     IBMR("2928", "IBMR", "Indice biologique macrophytique en rivière", "Plantes aquatiques", 1),
     ;
 
-    /** Classe indicative (I2M2 seulement, limites du cas le plus courant). */
-    fun classOf(v: Double): QualityClass? = when (this) {
-        I2M2 -> when {
-            v >= 0.665 -> QualityClass.TRES_BON
-            v >= 0.443 -> QualityClass.BON
-            v >= 0.295 -> QualityClass.MOYEN
-            v >= 0.148 -> QualityClass.MEDIOCRE
-            else -> QualityClass.MAUVAIS
-        }
-        else -> null
+    /**
+     * Grilles de classes de qualité (note décroissante : plus la note est haute, meilleur est l'état).
+     * I2M2 : arrêté du 27 juillet 2018, tableau 16, cas le plus courant.
+     * IBG (équivalent IBGN), IBD, IBMR : grille indicative en note sur 20 publiée par la DRIEAT
+     * Île-de-France (fiche « biologie »), d'après l'arrêté du 25 janvier 2010 ; l'IBG y dépend de
+     * la taille du cours d'eau, d'où deux grilles. Vérifié le 11/12/2026.
+     */
+    val grids: List<BioGrid> get() = when (this) {
+        I2M2 -> listOf(BioGrid(null, listOf(0.665, 0.443, 0.295, 0.148)))
+        IBGN -> listOf(
+            BioGrid("grand ou moyen cours d'eau", listOf(14.0, 12.0, 9.0, 5.0)),
+            BioGrid("petit ou très petit cours d'eau", listOf(16.0, 14.0, 10.0, 6.0)),
+        )
+        IBD -> listOf(BioGrid(null, listOf(17.0, 14.5, 10.5, 6.0)))
+        // « 20 à 14,1 / 14 à 12,1 / 12 à 10,1 / 10 à 8,1 / 8 à 0 » : la limite appartient à la classe inférieure.
+        IBMR -> listOf(BioGrid(null, listOf(14.0, 12.0, 10.0, 8.0), strict = true))
     }
+
+    /** D'où viennent les limites (affiché sous les classes). */
+    val gridSource: String get() = when (this) {
+        I2M2 -> "Arrêté du 27 juillet 2018 (tableau 16, cas le plus courant ; les limites varient selon le type de cours d'eau)."
+        else -> "Grille indicative en note sur 20 (DRIEAT Île-de-France, d'après l'arrêté du 25 janvier 2010). " +
+            "L'évaluation officielle actuelle de l'état écologique utilise des grilles propres à chaque type de cours d'eau."
+    }
+
+    /** Classe selon chaque grille. */
+    fun classes(v: Double): List<Pair<BioGrid, QualityClass>> = grids.map { it to it.classOf(v) }
+
+    /** Classe unique, ou null quand les grilles (IBG selon la taille du cours d'eau) ne concordent pas. */
+    fun classOf(v: Double): QualityClass? = classes(v).map { it.second }.distinct().singleOrNull()
 
     companion object {
         private val byCode = entries.associateBy { it.code }
         fun fromCode(c: String?): BioIndex? = c?.trim()?.let { byCode[it] }
         val codes: String get() = entries.joinToString(",") { it.code }
+    }
+}
+
+/** Limites inférieures des classes très bon, bon, moyen, médiocre (note décroissante). */
+data class BioGrid(val name: String?, val limits: List<Double>, val strict: Boolean = false) {
+    fun classOf(v: Double): QualityClass {
+        val i = limits.indexOfFirst { if (strict) v > it else v >= it }
+        return QualityClass.entries[if (i < 0) limits.size else i]
     }
 }
 
@@ -286,5 +313,12 @@ data class FishResult(val operation: String, val day: LocalDate, val ipr: Double
     companion object {
         /** Codes de classe IPR publiés (1 très bon … 5 mauvais), parfois « 5.0 ». */
         fun classOf(code: String?): QualityClass? = code?.trim()?.toDoubleOrNull()?.toInt()?.let { QualityClass.entries.getOrNull(it - 1) }
+
+        /**
+         * Limites de l'IPR (plus la note est basse, meilleur est l'état) : arrêté du 27 juillet 2018,
+         * tableau 34, cas général (16 devient 14,5 au-dessus de 500 m d'altitude). Servent aux bandes
+         * du graphique ; la classe affichée reste celle publiée par l'OFB.
+         */
+        val IPR_LIMITS = GridLimits(listOf(5.0, 16.0, 25.0, 36.0), "", note = "au-dessus de 500 m d'altitude, la limite bon/moyen est 14,5")
     }
 }

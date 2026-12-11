@@ -34,7 +34,7 @@ object NappeColors {
 }
 
 @Composable
-fun NappePill(c: NappeClass, modifier: Modifier = Modifier) {
+fun NappePill(c: NappeClass, modifier: Modifier = Modifier, onLightBackground: Boolean = false) {
     val col = NappeColors.of(c)
     Row(
         modifier.background(col.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -42,7 +42,8 @@ fun NappePill(c: NappeClass, modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.size(8.dp).background(col, CircleShape))
         Spacer(Modifier.width(6.dp))
-        Text(c.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+        // Sur la pastille blanche de l'en-tête, le texte doit rester foncé même en mode sombre.
+        Text(c.label, style = MaterialTheme.typography.labelMedium, color = if (onLightBackground) Palette.Encre else MaterialTheme.colorScheme.onSurface)
     }
 }
 

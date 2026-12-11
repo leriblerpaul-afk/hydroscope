@@ -33,6 +33,7 @@ import fr.hydroscope.app.util.shortCause
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.Zones
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.KeyValue
 import fr.hydroscope.core.designsystem.SectionCard
 import fr.hydroscope.data.hubeau.VigiEauResult
@@ -83,7 +84,7 @@ fun RestrictionsCard(lat: Double?, lon: Double?, zoneType: String = "SUP") {
             r == null -> LinearProgressIndicator()
             r.isFailure -> Text(
                 "Restrictions indisponibles pour le moment (VigiEau : ${r.exceptionOrNull()!!.shortCause()}).",
-                style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses,
+                style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(),
             )
             else -> when (val v = r.getOrThrow()) {
                 is VigiEauResult.NoZone -> NoRestriction()

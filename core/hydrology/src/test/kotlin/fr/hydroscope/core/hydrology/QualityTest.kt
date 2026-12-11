@@ -99,7 +99,20 @@ class QualityTest {
     @Test fun biologyClasses() {
         assertEquals(QualityClass.BON, BioIndex.I2M2.classOf(0.548))
         assertEquals(QualityClass.TRES_BON, BioIndex.I2M2.classOf(0.665))
-        assertNull(BioIndex.IBD.classOf(15.0))
+        // Grille DRIEAT d'après l'arrêté du 25 janvier 2010 (vérifiée le 11/12/2026).
+        assertEquals(QualityClass.BON, BioIndex.IBD.classOf(15.0))
+        assertEquals(QualityClass.TRES_BON, BioIndex.IBD.classOf(17.0))
+        assertEquals(QualityClass.MAUVAIS, BioIndex.IBD.classOf(5.9))
+        // IBMR : « 20 à 14,1 » très bon, « 14 à 12,1 » bon.
+        assertEquals(QualityClass.BON, BioIndex.IBMR.classOf(14.0))
+        assertEquals(QualityClass.TRES_BON, BioIndex.IBMR.classOf(14.1))
+        assertEquals(QualityClass.MAUVAIS, BioIndex.IBMR.classOf(8.0))
+        // IBG : deux grilles selon la taille du cours d'eau.
+        assertEquals(QualityClass.TRES_BON, BioIndex.IBGN.classOf(17.0))
+        assertNull(BioIndex.IBGN.classOf(15.0))
+        assertEquals(listOf(QualityClass.TRES_BON, QualityClass.BON), BioIndex.IBGN.classes(15.0).map { it.second })
+        assertEquals(QualityClass.MOYEN, FishResult.IPR_LIMITS.classOf(16.0))
+        assertEquals(QualityClass.BON, FishResult.IPR_LIMITS.classOf(5.0))
         assertEquals(QualityClass.MAUVAIS, FishResult.classOf("5"))
         assertEquals(QualityClass.BON, FishResult.classOf("2.0"))
         assertNull(FishResult.classOf(null))

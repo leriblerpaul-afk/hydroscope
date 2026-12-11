@@ -62,7 +62,7 @@ fun KeyValue(key: String, value: String, modifier: Modifier = Modifier, valueCol
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = valueColor,
+            color = valueColor.readable(),
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1.3f),
         )

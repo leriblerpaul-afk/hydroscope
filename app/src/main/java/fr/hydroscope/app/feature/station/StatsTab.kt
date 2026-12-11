@@ -29,6 +29,7 @@ import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.data.StationStats
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.FlowStatePill
 import fr.hydroscope.core.designsystem.KeyValue
 import fr.hydroscope.core.designsystem.SectionCard
@@ -69,7 +70,7 @@ internal fun StatsTab(vm: StationViewModel, state: StationUiState, flowState: Fl
         }
         s.error?.let {
             Column(Modifier.padding(16.dp)) {
-                Text(it, color = EtatColors.Critique, style = MaterialTheme.typography.bodyMedium)
+                Text(it, color = EtatColors.Critique.readable(), style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = { vm.loadStats() }, modifier = Modifier.padding(top = 8.dp)) { Text("Réessayer") }
             }
         }
@@ -166,7 +167,7 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
             Text(
                 "Moins de 5 années complètes : les lois statistiques ne sont pas ajustées (valeurs « — »).",
                 style = MaterialTheme.typography.bodySmall,
-                color = EtatColors.Basses,
+                color = EtatColors.Basses.readable(),
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
@@ -234,7 +235,7 @@ private fun FloodStatsCard(daily: FloodStats?, inst: FloodStats?) {
                 Text(
                     "⚠ Extrapolation : période de retour supérieure à deux fois la longueur de la chronique.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EtatColors.Basses,
+                    color = EtatColors.Basses.readable(),
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }

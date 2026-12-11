@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import fr.hydroscope.core.designsystem.BigNumberStyle
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.WaveHeader
 import fr.hydroscope.core.designsystem.WaveLine
 import fr.hydroscope.core.designsystem.trendIcon
@@ -436,7 +437,7 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                     Text(
                         if (latest == null) "Aucune mesure récente" else "Mesure ${FrenchDates.relative(latest.time, now, zone)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (old) EtatColors.Basses else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (old) EtatColors.Basses.readable() else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(8.dp))
                     (m?.seasonal as? SeasonalAssessment.Available)?.let { SeasonalPill(it.seasonalClass) }

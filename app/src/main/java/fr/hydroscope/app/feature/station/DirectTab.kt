@@ -43,6 +43,7 @@ import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Glossary
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.KeyValue
 import fr.hydroscope.core.designsystem.SeasonalPill
 import fr.hydroscope.core.designsystem.SectionCard
@@ -131,7 +132,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             )
         }
         state.realtimeError?.takeIf { available.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp))
         }
 
         if (points.isNotEmpty()) {

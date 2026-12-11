@@ -24,6 +24,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.hydroscope.core.designsystem.readableOn
 
 /** Mini-graphique sans axes (cartes de l'accueil). */
 @Composable
@@ -36,6 +37,7 @@ fun Sparkline(
     xMax: Double? = null,
     description: String = "Évolution récente",
 ) {
+    val color = color.readableOn(fr.hydroscope.core.designsystem.readableBackground(), 3f)
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
         if (points.size < 2) return@Canvas
         val x0 = xMin ?: points.first().x

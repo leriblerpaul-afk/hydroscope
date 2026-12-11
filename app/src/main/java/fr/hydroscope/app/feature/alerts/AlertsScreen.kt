@@ -56,6 +56,7 @@ import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Zones
 import fr.hydroscope.core.designsystem.EtatColors
+import fr.hydroscope.core.designsystem.readable
 import fr.hydroscope.core.designsystem.SectionCard
 import fr.hydroscope.core.designsystem.WaveHeader
 import fr.hydroscope.core.designsystem.WaveLine
@@ -195,7 +196,7 @@ private fun AlertRow(r: AlertRule, now: Instant, onOpen: () -> Unit, onToggle: (
                 Text(
                     r.summary() + (r.label.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (alarm) EtatColors.Critique else MaterialTheme.colorScheme.onSurface,
+                    color = if (alarm) EtatColors.Critique.readable() else MaterialTheme.colorScheme.onSurface,
                 )
                 val lastValue = r.lastValue
                 val lastAt = r.lastValueAtEpochSec
