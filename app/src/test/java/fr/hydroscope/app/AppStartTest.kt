@@ -233,6 +233,9 @@ class AppStartTest {
             scrollTo("Plus fortes hausses")
             shot("35_bulletin_debits")
         }.onFailure { println("[bulletin] hausses : $it") }
+        // Noms des stations des classements (lus sur Hub'Eau si le référentiel local est absent).
+        val named = runCatching { rule.waitUntil(60_000) { !hasAny("Station K", "Station O", "Station P", "Station U", "Station Y", "Station V", "Station W") } }.isSuccess
+        println("[bulletin] noms des stations affichés : $named")
         runCatching {
             scrollTo("Les campagnes usuelles ONDE")
             shot("36_bulletin_assecs")
