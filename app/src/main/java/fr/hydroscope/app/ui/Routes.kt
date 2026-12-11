@@ -12,6 +12,7 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable object SourcesRoute
 @Serializable object AboutRoute
+@Serializable object BulletinRoute
 
 /** [stationId] = « fournisseur:code », ex. « hubeau-hydrometrie:U255201001 ». */
 @Serializable data class StationRoute(val stationId: String)

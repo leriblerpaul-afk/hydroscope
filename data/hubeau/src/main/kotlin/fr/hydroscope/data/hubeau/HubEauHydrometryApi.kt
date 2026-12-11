@@ -138,6 +138,25 @@ class HubEauHydrometryApi(
         return collect(url, HubEauPage.serializer(ObservationTrDto.serializer()))
     }
 
+    /**
+     * Observations temps réel de TOUTES les stations entre [from] et [to] (bulletin national).
+     * Champs réduits au strict nécessaire : constaté en CI le 11/12/2026, la dernière heure de débit
+     * = environ 10 500 lignes, 1 850 stations, 1,7 Mo.
+     */
+    suspend fun observationsAll(quantity: Quantity, from: Instant, to: Instant?): List<ObservationTrDto> {
+        val url = buildUrl(
+            baseUrl, "observations_tr",
+            mapOf(
+                "grandeur_hydro" to quantity.symbol,
+                "date_debut_obs" to DateTimeFormatter.ISO_INSTANT.format(from),
+                "date_fin_obs" to to?.let { DateTimeFormatter.ISO_INSTANT.format(it) },
+                "fields" to "code_station,date_obs,resultat_obs",
+                "size" to OBS_PAGE_SIZE.toString(),
+            ),
+        )
+        return collect(url, HubEauPage.serializer(ObservationTrDto.serializer()))
+    }
+
     /** Observations élaborées d'un site (ou d'une station) sur une période facultative. */
     suspend fun observationsElab(
         entityCode: String,

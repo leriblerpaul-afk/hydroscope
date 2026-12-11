@@ -53,6 +53,15 @@ Retours sur test15 (11/12/2026).
 - Carte « Qualité » : couches Physico-chimie, Macroinvertébrés (I2M2 depuis 3 ans) et Poissons
   (pêches depuis 4 ans), cumulables.
 
+Bulletin « météo des rivières » (11/12/2026).
+
+- Bouton « Météo des rivières du jour » sur l'accueil. Le bulletin résume, pour la France entière ou
+  un département au choix : la vigilance crues Vigicrues (tronçons jaunes, orange, rouges), le sens
+  d'évolution du débit sur 24 h de toutes les stations qui le mesurent en temps réel (environ
+  1 800 : hausse rapide, hausse, stable, baisse, baisse rapide, avec les plus fortes hausses et
+  baisses), et la dernière campagne d'observation des assecs (ONDE). Uniquement des mesures
+  publiées : une station sans mesure récente ou sans mesure d'il y a 24 h n'est pas comptée.
+
 Retours sur test17 (11/12/2026).
 
 - Barre du bas : un nouvel appui sur l'onglet où l'on se trouve (Accueil, Carte, Alertes,

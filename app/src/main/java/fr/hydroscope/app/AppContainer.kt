@@ -60,6 +60,7 @@ class AppContainer(context: Context) {
     val preferences by lazy { PreferencesRepository(appContext) }
     val piezo by lazy { PiezoRepository(appContext, HubEauPiezoApi(piezoHttp)) }
     val onde by lazy { OndeRepository(appContext, HubEauEcoulementApi(ondeHttp)) }
+    val bulletin by lazy { fr.hydroscope.app.bulletin.BulletinRepository(hubEau, stations, floods, onde) }
     val temperature by lazy { TemperatureRepository(appContext, HubEauTemperatureApi(temperatureHttp)) }
     val quality by lazy {
         fr.hydroscope.app.env.QualityRepository(

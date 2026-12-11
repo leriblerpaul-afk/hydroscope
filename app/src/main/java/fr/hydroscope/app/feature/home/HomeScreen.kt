@@ -197,6 +197,7 @@ fun HomeScreen(
     onOpenOnde: (String) -> Unit,
     onOpenQuality: (String) -> Unit,
     onSearch: () -> Unit,
+    onOpenBulletin: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container) }
@@ -213,7 +214,7 @@ fun HomeScreen(
         )
     }
     Column(Modifier.fillMaxSize().background(bg)) {
-        HomeHeader(bg, state, onSearch, vm::refresh)
+        HomeHeader(bg, state, onSearch, vm::refresh, onOpenBulletin)
         SwipeTabs(
             titles = listOf("Débits", "Nappes", "Températures", "Assecs", "Qualité"),
             selected = tab,
@@ -332,7 +333,7 @@ internal fun groupFavoritesByRiver(favs: List<FavoriteSummary>): List<Pair<Strin
 private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
 
 @Composable
-private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefresh: () -> Unit) {
+private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefresh: () -> Unit, onOpenBulletin: () -> Unit) {
     val today = LocalDate.now(Zones.PARIS).format(longDay).replaceFirstChar { it.uppercase() }
     WaveHeader(background = bg) {
         Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 4.dp, top = 4.dp, bottom = 48.dp)) {
@@ -343,6 +344,11 @@ private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefr
             Text("HydroScope", style = MaterialTheme.typography.headlineLarge, color = Color.White)
             Text("Observer, comprendre, anticiper.", style = MaterialTheme.typography.titleSmall, color = Color.White)
             Text(today, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+            androidx.compose.material3.Button(
+                onClick = onOpenBulletin,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = fr.hydroscope.core.designsystem.Palette.Marine),
+                modifier = Modifier.padding(top = 10.dp),
+            ) { Text("Météo des rivières du jour") }
         }
     }
 }

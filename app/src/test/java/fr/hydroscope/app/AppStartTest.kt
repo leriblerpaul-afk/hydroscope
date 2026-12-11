@@ -220,6 +220,26 @@ class AppStartTest {
         waitAny("Mes alertes")
     }
 
+    /** Bulletin « météo des rivières » : vigilance, débits de toutes les stations sur 24 h, assecs. */
+    @Test fun bulletin() {
+        waitAny("Mes stations")
+        clickText("Météo des rivières du jour")
+        waitAny("En bref")
+        runCatching { waitAny("stations comparées", "Débits indisponibles", "Aucune station comparable", timeoutMs = 300_000) }
+        runCatching { waitAny("Dernière campagne ONDE", "Observations ONDE indisponibles", "Pas d'observation ONDE", timeoutMs = 120_000) }
+        Thread.sleep(1_000)
+        shot("34_bulletin")
+        runCatching {
+            scrollTo("Plus fortes hausses")
+            shot("35_bulletin_debits")
+        }.onFailure { println("[bulletin] hausses : $it") }
+        runCatching {
+            scrollTo("Les campagnes usuelles ONDE")
+            shot("36_bulletin_assecs")
+        }.onFailure { println("[bulletin] assecs : $it") }
+        println("[bulletin] " + rule.onAllNodesWithText("stations comparées", substring = true, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.config?.toString()?.take(300))
+    }
+
     @Test fun alertsTab() {
         waitAny("Mes stations")
         clickText("Alertes")

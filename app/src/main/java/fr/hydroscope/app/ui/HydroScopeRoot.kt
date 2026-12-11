@@ -148,6 +148,7 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                     onOpenOnde = { nav.navigate(OndeRoute(it)) },
                     onOpenQuality = { nav.navigate(QualityRoute(it)) },
                     onSearch = { nav.navigate(SearchRoute()) },
+                    onOpenBulletin = { nav.navigate(BulletinRoute) },
                 )
             }
             composable<SearchRoute> { entry ->
@@ -186,6 +187,12 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
             }
             composable<OndeRoute> { entry ->
                 OndeScreen(code = entry.toRoute<OndeRoute>().code, onBack = { nav.popBackStack() })
+            }
+            composable<BulletinRoute> {
+                fr.hydroscope.app.feature.bulletin.BulletinScreen(
+                    onOpenStation = { nav.navigate(StationRoute(it)) },
+                    onBack = { nav.popBackStack() },
+                )
             }
             composable<QualityRoute> { entry ->
                 fr.hydroscope.app.feature.env.QualityScreen(

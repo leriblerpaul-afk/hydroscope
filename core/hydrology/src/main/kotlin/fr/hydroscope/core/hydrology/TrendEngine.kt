@@ -77,6 +77,13 @@ object TrendEngine {
         else -> Thresholds(0.10, 1.00)
     }
 
+    /**
+     * Sens de la variation entre deux mesures isolées (bulletin national : pas de série complète,
+     * donc pas d'estimation du bruit). Mêmes seuils que les fiches. Débit en m³/s.
+     */
+    fun directionBetween(quantity: Quantity, horizon: Duration, from: Double, to: Double): TrendDirection =
+        classify(quantity, horizon, to - from, from, 0.0, DISCHARGE_FLOOR_M3S)
+
     fun analyze(quantity: Quantity, raw: List<TimePoint>): TrendAnalysis? {
         val clean = SeriesTools.sortedClean(raw)
         if (clean.size < 2) return null
