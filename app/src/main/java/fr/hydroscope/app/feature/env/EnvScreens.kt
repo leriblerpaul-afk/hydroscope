@@ -141,7 +141,7 @@ fun OndeLegend(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun EnvHeader(
+internal fun EnvHeader(
     title: String,
     subtitle: String?,
     bg: Color,
@@ -171,7 +171,7 @@ private fun EnvHeader(
     }
 }
 
-private fun openMap(ctx: android.content.Context, lat: Double, lon: Double, label: String) {
+internal fun openMap(ctx: android.content.Context, lat: Double, lon: Double, label: String) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "geo:$lat,$lon?q=$lat,$lon(${android.net.Uri.encode(label)})".toUri())) }
 }
 

@@ -244,7 +244,7 @@ class TemperatureRepository(context: Context, private val api: HubEauTemperature
 // Favoris température et ONDE (fichier local, aucun compte)
 // ---------------------------------------------------------------------------------------------
 
-enum class EnvKind(val prefix: String) { TEMPERATURE("temperature"), ONDE("onde") }
+enum class EnvKind(val prefix: String) { TEMPERATURE("temperature"), ONDE("onde"), QUALITE("qualite") }
 
 data class EnvFavorite(val kind: EnvKind, val code: String) {
     val key: String get() = "${kind.prefix}:$code"

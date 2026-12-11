@@ -94,6 +94,8 @@ fun LineChart(
     gapThreshold: Double? = null,
     /** Met en valeur la dernière mesure (point cerclé). */
     highlightLast: Boolean = false,
+    /** Marque chaque mesure d'un point (prélèvements espacés : analyses de laboratoire). */
+    showPoints: Boolean = false,
 ) {
     val data = remember(points, logY) { if (logY) points.filter { it.y > 0 } else points }
     val fc = forecast?.takeIf { it.mean.isNotEmpty() }
@@ -178,7 +180,7 @@ fun LineChart(
         ) {
             drawChart(
                 data, viewMin, viewMax, selection, xAxis, yFormatter, unit, color, refLines, logY,
-                measurer, labelStyle, tipStyle, tipBold, gridColor, tipBg, surface, fc, gapThreshold, highlightLast,
+                measurer, labelStyle, tipStyle, tipBold, gridColor, tipBg, surface, fc, gapThreshold, highlightLast, showPoints,
             )
         }
         if (zoomed) {
@@ -214,6 +216,7 @@ private fun DrawScope.drawChart(
     fc: ForecastSeries? = null,
     gapThreshold: Double? = null,
     highlightLast: Boolean = false,
+    showPoints: Boolean = false,
 ) {
     val left = 48.dp.toPx()
     val right = 10.dp.toPx()
@@ -344,6 +347,13 @@ private fun DrawScope.drawChart(
             }
             drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0.02f)), top, top + h))
             drawPath(line, color, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        if (showPoints && !dense) {
+            for (p in visible) {
+                val o = Offset(px(p.x), py(p.y))
+                drawCircle(surface, 3.5.dp.toPx(), o)
+                drawCircle(color, 2.5.dp.toPx(), o)
+            }
         }
         if (highlightLast && data.isNotEmpty() && data.last().x in viewMin..viewMax) {
             val o = Offset(px(data.last().x), py(data.last().y))

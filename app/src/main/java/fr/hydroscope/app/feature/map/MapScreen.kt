@@ -63,6 +63,7 @@ import fr.hydroscope.app.env.TempStation
 import fr.hydroscope.app.feature.env.OndeColors
 import fr.hydroscope.app.feature.env.OndeLegend
 import fr.hydroscope.app.feature.env.TEMP_COLOR
+import fr.hydroscope.app.feature.env.QUALITY_COLOR
 import fr.hydroscope.app.piezo.Piezometer
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.app.ui.LocalAppContainer
@@ -103,10 +104,14 @@ data class MapUiState(
     val vigilanceAt: java.time.Instant? = null,
     val vigilanceLoading: Boolean = false,
     val vigilanceError: String? = null,
+    /** Stations « qualité de l'eau » prélevées depuis un an (chargées à la première demande). */
+    val qualities: List<fr.hydroscope.app.env.QualityStation> = emptyList(),
+    val qualityLoading: Boolean = false,
+    val qualityError: String? = null,
 )
 
 /** Données affichées sur la carte. */
-enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes"), TEMPERATURE("Température"), ASSECS("Assecs") }
+enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes"), TEMPERATURE("Température"), ASSECS("Assecs"), QUALITE("Qualité") }
 
 /** Point générique de la carte : station hydrométrique ou piézomètre. */
 internal data class MapPoint(val key: String, val lon: Double, val lat: Double, val active: Boolean?, val color: Color? = null)
@@ -170,6 +175,25 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                     onde = list, ondeLoading = false,
                     ondeError = if (list.isEmpty()) {
                         "Observations ONDE indisponibles pour le moment (Hub'Eau" +
+                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
+                    } else null,
+                )
+            }
+        }
+    }
+
+    fun loadQualities() {
+        val st = _state.value
+        if (st.qualityLoading || st.qualities.isNotEmpty()) return
+        _state.update { it.copy(qualityLoading = true, qualityError = null) }
+        viewModelScope.launch {
+            val r = c.quality.stations()
+            val list = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
+            _state.update {
+                it.copy(
+                    qualities = list, qualityLoading = false,
+                    qualityError = if (list.isEmpty()) {
+                        "Stations de qualité de l'eau indisponibles pour le moment (Hub'Eau" +
                             (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
                     } else null,
                 )
@@ -266,6 +290,7 @@ fun MapScreen(
     onOpenPiezo: (String) -> Unit,
     onOpenOnde: (String) -> Unit,
     onOpenTemperature: (String) -> Unit,
+    onOpenQuality: (String) -> Unit,
     onSearch: (nappes: Boolean) -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -283,10 +308,11 @@ fun MapScreen(
             MapData.NAPPES -> vm.loadPiezos()
             MapData.ASSECS -> vm.loadOnde()
             MapData.TEMPERATURE -> vm.loadTemps()
+            MapData.QUALITE -> vm.loadQualities()
             MapData.RIVIERES -> Unit
         }
     }
-    val points = remember(ui.pins, ui.piezos, ui.onde, ui.temps, data) {
+    val points = remember(ui.pins, ui.piezos, ui.onde, ui.temps, ui.qualities, data) {
         when (data) {
             MapData.RIVIERES -> ui.pins.map { MapPoint(it.id.toString(), it.longitude, it.latitude, it.active) }
             MapData.NAPPES -> ui.piezos.map { MapPoint(it.bssId, it.longitude!!, it.latitude!!, true) }
@@ -294,6 +320,7 @@ fun MapScreen(
             MapData.ASSECS -> ui.onde.sortedBy { it.status?.severity ?: -1 }
                 .map { MapPoint(it.code, it.longitude!!, it.latitude!!, true, OndeColors.of(it.status)) }
             MapData.TEMPERATURE -> ui.temps.map { MapPoint(it.code, it.longitude!!, it.latitude!!, true) }
+            MapData.QUALITE -> ui.qualities.map { MapPoint(it.code, it.longitude!!, it.latitude!!, true, QUALITY_COLOR) }
         }
     }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -306,15 +333,18 @@ fun MapScreen(
     val selectedPiezo = if (data == MapData.NAPPES) ui.piezos.firstOrNull { it.bssId == selectedId } else null
     val selectedOnde = if (data == MapData.ASSECS) ui.onde.firstOrNull { it.code == selectedId } else null
     val selectedTemp = if (data == MapData.TEMPERATURE) ui.temps.firstOrNull { it.code == selectedId } else null
+    val selectedQuality = if (data == MapData.QUALITE) ui.qualities.firstOrNull { it.code == selectedId } else null
     val accent = when (data) {
         MapData.NAPPES -> NAPPE_COLOR
         MapData.TEMPERATURE -> TEMP_COLOR
         MapData.ASSECS -> Color(0xFF2E86C1)
+        MapData.QUALITE -> QUALITY_COLOR
         MapData.RIVIERES -> Palette.Canard
     }
     val clusterColor = when (data) {
         MapData.NAPPES -> NAPPE_COLOR
         MapData.TEMPERATURE -> TEMP_COLOR
+        MapData.QUALITE -> QUALITY_COLOR
         else -> Palette.Marine
     }
     val layerLoading = when (data) {
@@ -322,12 +352,14 @@ fun MapScreen(
         MapData.NAPPES -> ui.piezoLoading
         MapData.ASSECS -> ui.ondeLoading
         MapData.TEMPERATURE -> ui.tempLoading
+        MapData.QUALITE -> ui.qualityLoading
     }
     val layerError = when (data) {
         MapData.RIVIERES -> ui.error
         MapData.NAPPES -> ui.piezoError
         MapData.ASSECS -> ui.ondeError
         MapData.TEMPERATURE -> ui.tempError
+        MapData.QUALITE -> ui.qualityError
     }
     val density = LocalDensity.current
     val cellPx = with(density) { 54.dp.toPx() }
@@ -347,6 +379,7 @@ fun MapScreen(
                 MapData.NAPPES -> "© IGN – Plan IGN · Piézomètres : ADES / Hub'Eau"
                 MapData.ASSECS -> "© IGN – Plan IGN · Observations : OFB ONDE / Hub'Eau"
                 MapData.TEMPERATURE -> "© IGN – Plan IGN · Température : Hub'Eau"
+                MapData.QUALITE -> "© IGN – Plan IGN · Qualité : Naïades / Hub'Eau"
                 MapData.RIVIERES -> "© IGN – Plan IGN · Stations : Hub'Eau"
             },
             onTap = { lon, lat ->
@@ -436,6 +469,9 @@ fun MapScreen(
                             data == MapData.TEMPERATURE && ui.temps.isEmpty() -> "Stations de température indisponibles"
                             data == MapData.TEMPERATURE && ui.tempLast != null -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température en service"
                             data == MapData.TEMPERATURE -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau"
+                            data == MapData.QUALITE && ui.qualityLoading -> "Chargement des stations de qualité de l'eau…"
+                            data == MapData.QUALITE && ui.qualities.isEmpty() -> "Stations de qualité de l'eau indisponibles"
+                            data == MapData.QUALITE -> "${FrenchFormat.number(ui.qualities.size.toDouble(), 0)} stations prélevées depuis un an"
                             ui.loading -> "Chargement des stations…"
                             else -> "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations"
                         },
@@ -572,6 +608,20 @@ fun MapScreen(
                 button = "Ouvrir l'historique ONDE",
                 onClose = { selectedId = null },
                 onOpen = { onOpenOnde(selectedOnde.code) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        if (selectedQuality != null) {
+            SelectionCard(
+                title = selectedQuality.libelle?.let { FrenchFormat.placeName(it) } ?: selectedQuality.code,
+                lines = listOf(
+                    listOfNotNull(selectedQuality.coursEau, selectedQuality.commune?.let { FrenchFormat.placeName(it) }, selectedQuality.departement?.let { "($it)" }).joinToString(" · "),
+                    "Qualité de l'eau · au moins un prélèvement depuis un an",
+                ),
+                dot = QUALITY_COLOR,
+                button = "Ouvrir les analyses",
+                onClose = { selectedId = null },
+                onOpen = { onOpenQuality(selectedQuality.code) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

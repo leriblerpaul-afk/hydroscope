@@ -38,6 +38,19 @@ Suite du cahier des charges (10/12/2026, soir).
   la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
   Oracle « Always Free » en un copier-coller.
 
+Qualité de l'eau (11/12/2026, choix du propriétaire).
+
+- Couche « Qualité » sur la carte : les ≈ 4 370 stations (Naïades) prélevées au moins une fois
+  depuis un an (référentiel gardé 7 jours sur le téléphone).
+- Fiche qualité : dernières analyses de 13 paramètres (nitrates, orthophosphates, phosphore total,
+  ammonium, nitrites, oxygène dissous et saturation, DBO5, carbone organique, pH, conductivité,
+  matières en suspension, température) avec leur date ; historique sur 10 ans par paramètre ;
+  « < valeur » quand le résultat est sous le seuil de quantification (jamais remplacé par 0) ;
+  valeurs « incorrectes » du producteur écartées. Repère = limite bon/moyen de l'arrêté du
+  25 janvier 2010, comparé seulement si l'unité publiée est la même ; aucun état officiel affiché.
+- Étoile sur la fiche et onglet « Qualité » à l'accueil (dernier prélèvement, nitrates, nombre de
+  paramètres hors repère).
+
 Carte enrichie (10/12/2026, soir, choix du propriétaire).
 
 - « Vigilance crues » : les 337 tronçons Vigicrues tracés et colorés selon la vigilance

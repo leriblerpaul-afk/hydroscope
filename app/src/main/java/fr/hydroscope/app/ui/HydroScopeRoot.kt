@@ -126,6 +126,7 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                     onOpenPiezo = { nav.navigate(PiezoRoute(it)) },
                     onOpenTemperature = { nav.navigate(TemperatureRoute(it)) },
                     onOpenOnde = { nav.navigate(OndeRoute(it)) },
+                    onOpenQuality = { nav.navigate(QualityRoute(it)) },
                     onSearch = { nav.navigate(SearchRoute()) },
                 )
             }
@@ -159,11 +160,15 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                     onOpenPiezo = { nav.navigate(PiezoRoute(it)) },
                     onOpenOnde = { nav.navigate(OndeRoute(it)) },
                     onOpenTemperature = { nav.navigate(TemperatureRoute(it)) },
+                    onOpenQuality = { nav.navigate(QualityRoute(it)) },
                     onSearch = { nappes -> nav.navigate(SearchRoute(nappes)) },
                 )
             }
             composable<OndeRoute> { entry ->
                 OndeScreen(code = entry.toRoute<OndeRoute>().code, onBack = { nav.popBackStack() })
+            }
+            composable<QualityRoute> { entry ->
+                fr.hydroscope.app.feature.env.QualityScreen(code = entry.toRoute<QualityRoute>().code, onBack = { nav.popBackStack() })
             }
             composable<TemperatureRoute> { entry ->
                 TemperatureScreen(code = entry.toRoute<TemperatureRoute>().code, onBack = { nav.popBackStack() })

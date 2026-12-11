@@ -91,6 +91,33 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 dot = TEMP_COLOR,
             )
         }
+        EnvKind.QUALITE -> {
+            val st = c.quality.station(f.code)
+            val r = c.quality.latest(f.code)
+            val list = r.getOrNull().orEmpty()
+            val last = fr.hydroscope.core.hydrology.QualityStats.lastSample(list)
+            val latest = fr.hydroscope.core.hydrology.QualityStats.latest(list.filter { it.day == last })
+            // Nitrates en vedette s'ils ont été analysés, sinon le premier paramètre du prélèvement.
+            val shown = latest.firstOrNull { it.param == fr.hydroscope.core.hydrology.QualityParam.NITRATES } ?: latest.firstOrNull()
+            val outside = latest.count { it.withinLimit == false }
+            EnvItem(
+                fav = f,
+                title = st?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code,
+                river = st?.coursEau,
+                place = st?.let { s -> s.commune?.let { FrenchFormat.placeName(it) + (s.departement?.let { d -> " ($d)" } ?: "") } },
+                value = shown?.let { "${it.param.label} : ${formatQuality(it)}" + qualityUnit(it).let { u -> if (u.isBlank()) "" else " $u" } },
+                detail = when {
+                    last != null -> "Prélèvement du ${FrenchDates.day(last)}" + when (outside) {
+                        0 -> ""
+                        1 -> " · 1 paramètre hors repère"
+                        else -> " · $outside paramètres hors repère"
+                    }
+                    r.isFailure -> "Analyses indisponibles pour le moment"
+                    else -> "Aucune analyse publiée"
+                },
+                dot = QUALITY_COLOR,
+            )
+        }
         EnvKind.ONDE -> {
             val o = c.onde.recent().getOrNull()?.filter { it.code == f.code }?.maxByOrNull { it.date }
                 ?: c.onde.history(f.code).getOrNull()?.lastOrNull()
@@ -112,6 +139,7 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
 fun MyEnv(
     onOpenTemperature: (String) -> Unit,
     onOpenOnde: (String) -> Unit,
+    onOpenQuality: (String) -> Unit = {},
     kind: EnvKind? = null,
     title: String = "Températures et assecs",
     emptyText: String? = null,
@@ -139,7 +167,15 @@ fun MyEnv(
         )
         list.sortedBy { it.title }.forEach { item ->
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                HydroCard(onClick = { if (item.fav.kind == EnvKind.TEMPERATURE) onOpenTemperature(item.fav.code) else onOpenOnde(item.fav.code) }) {
+                HydroCard(
+                    onClick = {
+                        when (item.fav.kind) {
+                            EnvKind.TEMPERATURE -> onOpenTemperature(item.fav.code)
+                            EnvKind.ONDE -> onOpenOnde(item.fav.code)
+                            EnvKind.QUALITE -> onOpenQuality(item.fav.code)
+                        }
+                    },
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(12.dp).background(item.dot, CircleShape))
                         Spacer(Modifier.width(10.dp))

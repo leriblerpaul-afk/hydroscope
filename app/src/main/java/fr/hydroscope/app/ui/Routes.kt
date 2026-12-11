@@ -24,3 +24,6 @@ import kotlinx.serialization.Serializable
 
 /** Station de mesure de la température de l'eau (Hub'Eau Température). */
 @Serializable data class TemperatureRoute(val code: String)
+
+/** Fiche « qualité de l'eau » d'une station Naïades (code Sandre). */
+@Serializable data class QualityRoute(val code: String)

@@ -194,6 +194,7 @@ fun HomeScreen(
     onOpenPiezo: (String) -> Unit,
     onOpenTemperature: (String) -> Unit,
     onOpenOnde: (String) -> Unit,
+    onOpenQuality: (String) -> Unit,
     onSearch: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -204,7 +205,7 @@ fun HomeScreen(
     var tab by rememberSaveable { mutableStateOf(0) }
     val footer: @Composable () -> Unit = {
         Text(
-            "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie, température, ONDE) et Vigicrues.",
+            "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie, température, ONDE, qualité des cours d'eau) et Vigicrues.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = Spacing.sm),
@@ -213,7 +214,7 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize().background(bg)) {
         HomeHeader(bg, state, onSearch, vm::refresh)
         SwipeTabs(
-            titles = listOf("Débits", "Nappes", "Températures", "Assecs"),
+            titles = listOf("Débits", "Nappes", "Températures", "Assecs", "Qualité"),
             selected = tab,
             onSelected = { tab = it },
             background = bg,
@@ -234,6 +235,16 @@ fun HomeScreen(
                         MyEnv(
                             onOpenTemperature, onOpenOnde, kind = fr.hydroscope.app.env.EnvKind.TEMPERATURE, title = "Mes températures",
                             emptyText = "Aucune station de température suivie. Sur la carte (couche « Température »), ouvrez une station puis touchez l'étoile.",
+                        )
+                    }
+                    item { footer() }
+                }
+                4 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
+                    item {
+                        MyEnv(
+                            onOpenTemperature, onOpenOnde, onOpenQuality = onOpenQuality, kind = fr.hydroscope.app.env.EnvKind.QUALITE,
+                            title = "Qualité de l'eau",
+                            emptyText = "Aucune station de qualité suivie. Sur la carte (couche « Qualité »), ouvrez une station puis touchez l'étoile.",
                         )
                     }
                     item { footer() }

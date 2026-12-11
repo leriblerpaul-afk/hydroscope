@@ -115,7 +115,7 @@ private val modules = listOf(
     Module("Restrictions d'eau (VigiEau)", "Arrêtés sécheresse en vigueur à l'emplacement de chaque station, nappe ou site ONDE : niveau, dates, usages restreints.", ModuleStatus.AVAILABLE),
     Module("Température de l'eau", "Stations de mesure en continu sur la carte : dernière mesure publiée, courbe sur 30 jours ou un an, jours au-dessus de 20 et 25 °C (Hub'Eau Température).", ModuleStatus.AVAILABLE),
     Module("Assecs (observations ONDE)", "Observations visuelles d'été de l'OFB sur la carte : écoulement visible, faible, non visible ou assec, avec l'historique de chaque site.", ModuleStatus.AVAILABLE),
-    Module("Qualité de l'eau", "Analyses physico-chimiques publiées par les réseaux officiels.", ModuleStatus.PLANNED),
+    Module("Qualité de l'eau", "Stations prélevées depuis un an sur la carte : nitrates, phosphore, ammonium, oxygène, pH… dernières analyses et historique sur 10 ans, avec les repères de l'arrêté du 25 janvier 2010 (Hub'Eau Qualité des cours d'eau, Naïades).", ModuleStatus.AVAILABLE),
     Module("Alertes personnelles", "Seuils de débit ou de hauteur choisis sur n'importe quelle station, en crue ou en étiage, vérifiés sur le téléphone.", ModuleStatus.AVAILABLE),
     Module("Widget d'écran d'accueil", "Vos stations favorites et températures suivies sur l'écran d'accueil du téléphone : valeur, tendance, heure de mesure.", ModuleStatus.AVAILABLE),
     Module("Graphiques partageables", "Partage d'un graphique en image, avec la station, la période et la source.", ModuleStatus.AVAILABLE),

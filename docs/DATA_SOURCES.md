@@ -93,7 +93,7 @@ avant publication sur Google Play.
 
 ## Non utilisées pour l'instant
 
-- Hub'Eau Qualité, Hydrobiologie, Poissons ; VigiEau : prévus.
+- Hub'Eau Hydrobiologie, Poissons : prévus.
 
 ## Hub'Eau Température des cours d'eau (v1)
 
@@ -134,6 +134,26 @@ avant publication sur Google Play.
 - Carte : dernière observation de chaque site sur 400 jours (`filesDir/env/onde-recent.json`, 12 h).
   Fiche : toutes les observations du site depuis 2010 (6 h en mémoire).
 - ONDE est une observation visuelle : ce n'est ni un débit ni une restriction d'usage.
+
+## Hub'Eau Qualité des cours d'eau (v2, Naïades)
+
+`https://hubeau.eaufrance.fr/api/v2/qualite_rivieres/` : `station_pc` et `analyse_pc`.
+
+- Constaté en CI le 11/12/2026 : 25 742 stations ; 4 368 avec au moins un prélèvement depuis un an
+  (`date_debut_prelevement`, 0,9 Mo en une page de 20 000 avec `fields`). Coordonnées WGS84 fournies.
+- `analyse_pc` : `date_prelevement`, `code_parametre`, `libelle_parametre`, `resultat`,
+  `symbole_unite` (ex. « mg(NO3)/L »), `code_remarque` + `mnemo_remarque` (10 = « Résultat < au seuil
+  de quantification » : la valeur publiée est le seuil), `libelle_qualification` (« Correcte »…),
+  `libelle_fraction`. Plusieurs codes de paramètre séparés par des virgules sont acceptés.
+  Une grande station publie plus de 58 000 analyses (06017100) : HydroScope filtre toujours sur ses
+  13 paramètres (1340, 1433, 1350, 1335, 1339, 1311, 1312, 1313, 1841, 1302, 1303, 1305, 1301).
+- Délai : à la station 06003100 (Buhin à Sancey), dernier prélèvement publié le 03/04/2026, soit
+  8 mois avant la consultation. La fiche affiche toujours la date du prélèvement et ce retard.
+- Repères : limite bon/moyen de l'arrêté du 25 janvier 2010 (état écologique), relue sur la fiche
+  « physico-chimie » de la DRIEAT Île-de-France : nitrates 50 mg NO3/l, orthophosphates 0,5 mg PO4/l,
+  phosphore total 0,2 mg P/l, ammonium 0,5 mg NH4/l, nitrites 0,3 mg NO2/l, oxygène dissous ≥ 6 mg/l,
+  saturation ≥ 70 %, DBO5 6 mg O2/l, pH 6 à 9. Comparaison seulement si l'unité publiée est celle du
+  repère. Aucun état officiel n'est calculé ni affiché (il relève des agences de l'eau).
 
 ## Données fictives
 

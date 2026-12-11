@@ -275,4 +275,30 @@ class AppStartTest {
             shot("26_carte_temperature")
         }.onFailure { println("[env] carte température : $it") }
     }
+
+    /** Couche « Qualité » (Naïades) puis fiche d'une station suivie, ouverte depuis l'onglet « Qualité » de l'accueil. */
+    @Test fun qualiteDeLEau() {
+        waitAny("Mes stations")
+        // Station du Doubs prélevée en 2026 (constaté en CI le 11/12/2026).
+        val c = (rule.activity.application as HydroScopeApplication).container
+        kotlinx.coroutines.runBlocking { c.envFavorites.set(fr.hydroscope.app.env.EnvFavorite(fr.hydroscope.app.env.EnvKind.QUALITE, "06003100"), true) }
+        rule.onAllNodesWithText("Qualité").onFirst().performScrollTo().performClick()
+        waitAny("Prélèvement du", "Analyses indisponibles", "Aucune analyse publiée", timeoutMs = 120_000)
+        shot("27_accueil_qualite")
+        runCatching { rule.onAllNodesWithText("Prélèvement du", substring = true).onFirst().performClick() }
+            .recoverCatching { rule.onAllNodesWithText("Sancey", substring = true).onFirst().performClick() }
+        waitAny("Dernières analyses", "Analyses indisponibles", "Aucune analyse", timeoutMs = 120_000)
+        repeat(3) { Thread.sleep(1_000); rule.waitForIdle() }
+        shot("28_fiche_qualite")
+        rule.onAllNodesWithText("Comprendre").onFirst().performScrollTo()
+        shot("29_fiche_qualite_suite")
+        rule.activity.onBackPressedDispatcher.let { d -> rule.runOnUiThread { d.onBackPressed() } }
+        openMap()
+        rule.onAllNodesWithText("Qualité").onFirst().performScrollTo().performClick()
+        runCatching {
+            waitAny("stations prélevées depuis un an", "Stations de qualité de l'eau indisponibles", timeoutMs = 180_000)
+            repeat(6) { Thread.sleep(1_000); rule.waitForIdle() }
+            shot("27b_carte_qualite")
+        }.onFailure { println("[qualite] carte : $it") }
+    }
 }
