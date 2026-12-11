@@ -44,6 +44,8 @@ android {
         // d'achat. Vide tant que l'application n'existe pas dans la Play Console.
         val licenseKey = (findProperty("playLicenseKey") as String?) ?: System.getenv("PLAY_LICENSE_KEY") ?: ""
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"" + licenseKey.trim() + "\"")
+        // Tout débloqué : uniquement dans le type « perso » ci-dessous (jamais dans la version publiée).
+        buildConfigField("boolean", "OWNER_UNLOCK", "false")
     }
 
     signingConfigs {
@@ -67,6 +69,15 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+        }
+        // Version personnelle du propriétaire (tout débloqué), signée avec la clé de debug, installée
+        // à côté des autres versions. Jamais envoyée sur Google Play (non publiable : débogable).
+        create("perso") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".perso"
+            versionNameSuffix = "-perso"
+            matchingFallbacks += "debug"
+            buildConfigField("boolean", "OWNER_UNLOCK", "true")
         }
     }
 

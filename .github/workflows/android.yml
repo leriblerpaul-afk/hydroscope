@@ -61,7 +61,7 @@ jobs:
       - name: Compilation (APK debug)
         run: |
           set -o pipefail
-          ./gradlew --stacktrace :app:assembleDebug 2>&1 | tee -a "$RUNNER_TEMP/gradle.log"
+          ./gradlew --stacktrace :app:assembleDebug :app:assemblePerso 2>&1 | tee -a "$RUNNER_TEMP/gradle.log"
 
       - name: APK debug (artefact)
         uses: actions/upload-artifact@v4
@@ -77,10 +77,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk HydroScope-test.apk
+          # Version personnelle du propriétaire (tout débloqué, jamais publiée sur Google Play).
+          cp app/build/outputs/apk/perso/app-perso.apk HydroScope-perso.apk
           shopt -s nullglob
           SHOTS=("$RUNNER_TEMP"/captures/*.png)
           gh release delete test --cleanup-tag -y >/dev/null 2>&1 || true
-          gh release create test HydroScope-test.apk "${SHOTS[@]}" --prerelease --latest=false \
+          gh release create test HydroScope-test.apk HydroScope-perso.apk "${SHOTS[@]}" --prerelease --latest=false \
             --target "$GITHUB_SHA" --title "APK de test HydroScope $(tr -d '[:space:]' < VERSION)" \
             --notes "APK de test (debug, s'installe à côté de la future version Play Store). Construit depuis ${GITHUB_SHA::7}. Non destiné à la publication."
 

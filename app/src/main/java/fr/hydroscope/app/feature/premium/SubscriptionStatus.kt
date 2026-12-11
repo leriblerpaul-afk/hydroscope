@@ -44,6 +44,13 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
     HydroCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Abonnement", style = MaterialTheme.typography.titleMedium)
+            if (c.premium.ownerUnlock) {
+                Text(
+                    "Version personnelle du développeur : tout est débloqué, sans abonnement. Cette version n'est pas publiée sur Google Play.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                return@Column
+            }
             val st = e.state
             Text(
                 "Offre actuelle : " + if (e.premium) "HydroScope Premium" else "HydroScope Free",

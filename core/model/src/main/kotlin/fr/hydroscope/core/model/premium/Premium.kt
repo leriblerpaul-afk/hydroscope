@@ -130,6 +130,12 @@ data class Entitlement(
         val FREE = Entitlement(false, SubscriptionState.Free)
 
         /**
+         * Version personnelle du développeur (type de compilation « perso », jamais publiée sur
+         * Google Play) : toutes les fonctions ouvertes, sans abonnement ni achat.
+         */
+        val OWNER_UNLOCKED = Entitlement(true, SubscriptionState.Free)
+
+        /**
          * Règle unique de calcul des droits : un abonnement confirmé par Google Play donne Premium ;
          * un paiement en attente, non ; si Google Play est injoignable, la dernière vérification
          * réussie vaut pendant [PremiumOffer.OFFLINE_TOLERANCE] au plus.

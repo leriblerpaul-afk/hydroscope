@@ -93,6 +93,8 @@ class PremiumManager(
     private val envFavorites: EnvFavorites,
     private val alerts: AlertStore,
     private val clock: () -> Instant = Instant::now,
+    /** true uniquement dans la version personnelle « perso » (jamais publiée) : tout est débloqué. */
+    val ownerUnlock: Boolean = false,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val file = File(context.applicationContext.filesDir, "premium/etat.json")
@@ -105,12 +107,13 @@ class PremiumManager(
     val snapshot: StateFlow<PlaySnapshot> get() = gateway.snapshot
 
     /** Droits effectifs, recalculés à chaque réponse de Google Play. */
-    val entitlement: StateFlow<Entitlement> = combine(gateway.snapshot, stored.filterNotNull()) { snap, f ->
-        val e = Entitlement.resolve(snap.state, f.cache(), clock())
-        val plan = snap.owned?.purchaseToken?.let { f.planByToken[it] }
-        val st = e.state
-        if (st is SubscriptionState.Active && plan != null) e.copy(state = st.copy(plan = plan)) else e
-    }.stateIn(scope, SharingStarted.Eagerly, Entitlement(false, SubscriptionState.Unknown))
+    val entitlement: StateFlow<Entitlement> = if (ownerUnlock) MutableStateFlow(Entitlement.OWNER_UNLOCKED) else
+        combine(gateway.snapshot, stored.filterNotNull()) { snap, f ->
+            val e = Entitlement.resolve(snap.state, f.cache(), clock())
+            val plan = snap.owned?.purchaseToken?.let { f.planByToken[it] }
+            val st = e.state
+            if (st is SubscriptionState.Active && plan != null) e.copy(state = st.copy(plan = plan)) else e
+        }.stateIn(scope, SharingStarted.Eagerly, Entitlement(false, SubscriptionState.Unknown))
 
     init {
         scope.launch { load() }
@@ -165,6 +168,7 @@ class PremiumManager(
 
     /** Droits à cet instant, y compris hors de l'interface (alertes en arrière-plan, widget). */
     suspend fun entitlementNow(): Entitlement {
+        if (ownerUnlock) return Entitlement.OWNER_UNLOCKED
         val f = load()
         return Entitlement.resolve(gateway.snapshot.value.state, f.cache(), clock())
     }
@@ -177,6 +181,7 @@ class PremiumManager(
 
     /** Restauration et actualisation des droits (démarrage, retour au premier plan, bouton « Restaurer »). */
     fun refresh(force: Boolean = false) {
+        if (ownerUnlock) return
         val now = clock()
         val last = lastRefresh
         if (!force && last != null && now.epochSecond - last.epochSecond < 60) return

@@ -77,7 +77,10 @@ class AppContainer(context: Context) {
 
     /** Droits Free / Premium (Google Play Billing) : seule source de vérité pour toute l'application. */
     val premium by lazy {
-        fr.hydroscope.app.premium.PremiumManager(appContext, billingGatewayFactory(appContext), favorites, piezo, envFavorites, alerts)
+        fr.hydroscope.app.premium.PremiumManager(
+            appContext, billingGatewayFactory(appContext), favorites, piezo, envFavorites, alerts,
+            ownerUnlock = BuildConfig.OWNER_UNLOCK,
+        )
     }
 
     companion object {
