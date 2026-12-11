@@ -88,5 +88,18 @@ class LabsTest {
         rule.onAllNodesWithText("Plus sèche", substring = true).onFirst().performClick()
         scrollTo("Comparaison interannuelle")
         shot("L3_analyses_annee_seche")
+
+        // Seuils : médiane de la chronique, puis étiage sur l'été.
+        scrollTo("Seuils et épisodes")
+        rule.onAllNodesWithText("Médiane", substring = true).onFirst().performScrollTo().performClick()
+        waitAny("Nombre d'épisodes", timeoutMs = 60_000)
+        scrollTo("Nombre d'épisodes")
+        shot("L4_seuil_mediane")
+        scrollTo("par année")
+        shot("L5_seuil_par_annee")
+        rule.onAllNodesWithText("En dessous (étiage)").onFirst().performScrollTo().performClick()
+        waitAny("Déficit total", "Nombre d'épisodes", timeoutMs = 60_000)
+        scrollTo("Étiages les plus marqués")
+        shot("L6_etiages")
     }
 }
