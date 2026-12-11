@@ -195,7 +195,7 @@ class AppStartTest {
             shot("14_expert_crues")
             scrollTo("Débits mensuels moyens")
             shot("15_expert_mensuels")
-            scrollTo("Valeur dépassée")
+            scrollTo("ébits classés") // courbe (Premium) ou encart Premium (Free)
             shot("16_expert_classes")
         }.onFailure { println("[parcours] statistiques : $it") }
 

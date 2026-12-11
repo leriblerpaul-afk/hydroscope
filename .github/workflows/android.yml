@@ -96,8 +96,16 @@ jobs:
           AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
           unzip -l "$AAB" | grep -q "base/manifest/AndroidManifest.xml" || { echo "::error::AAB sans manifeste"; exit 1; }
           SO=$(unzip -l "$AAB" | grep -c '\.so$' || true)
-          echo "::notice title=Bibliothèques natives::$SO fichier(s) .so dans l'AAB (0 = exigence pages 16 Ko sans objet)"
           unzip -l "$AAB" | grep '\.so$' || true
+          # Exigence Google Play « pages de 16 Ko » : segments LOAD des .so 64 bits alignés sur ≥ 16 Ko.
+          D=$(mktemp -d); unzip -q -o "$AAB" 'base/lib/*' -d "$D" || true; BAD=0
+          for f in $(find "$D" -name '*.so' -path '*64*'); do
+            A=$(readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')
+            echo "$(basename "$(dirname "$f")")/$(basename "$f") : alignement $A"
+            for a in $A; do [ $((a)) -ge 16384 ] || BAD=1; done
+          done
+          [ $BAD -eq 0 ] || { echo "::error title=16 Ko::bibliothèque native non alignée sur 16 Ko"; exit 1; }
+          echo "::notice title=Bibliothèques natives::$SO fichier(s) .so (AndroidX), tous alignés sur 16 Ko en 64 bits"
           echo "::notice title=Release non signée::$(ls app/build/outputs/bundle/release/*.aab | xargs -n1 basename) $(du -h app/build/outputs/bundle/release/*.aab | cut -f1), APK $(du -h app/build/outputs/apk/release/*.apk | cut -f1)"
 
       - name: Release non signée (artefacts)

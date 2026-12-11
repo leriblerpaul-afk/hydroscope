@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,8 +35,8 @@ import kotlinx.coroutines.flow.map
 fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: (() -> Unit)? = null) {
     val c = LocalAppContainer.current
     val e by c.premium.entitlement.collectAsStateWithLifecycle()
-    val favCount by c.premium.favoriteKeys.map { it.size }.collectAsStateWithLifecycle(initialValue = null)
-    val alertCount by c.alerts.observe().map { l -> l.count { it.enabled } }.collectAsStateWithLifecycle(initialValue = null)
+    val favCount by remember(c) { c.premium.favoriteKeys.map { it.size } }.collectAsStateWithLifecycle(initialValue = null)
+    val alertCount by remember(c) { c.alerts.observe().map { l -> l.count { it.enabled } } }.collectAsStateWithLifecycle(initialValue = null)
     val over by c.premium.overLimit.collectAsStateWithLifecycle(initialValue = 0 to 0)
     val uri = LocalUriHandler.current
     val context = LocalContext.current
