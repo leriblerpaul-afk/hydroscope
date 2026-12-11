@@ -1,5 +1,26 @@
 # Historique des versions
 
+## 1.0.0 (en préparation, non publiée)
+
+Cahier des charges V1.0 du 11/12/2026 (Premium et publication Google Play).
+
+- HydroScope Premium par Google Play Billing 9.1.0 : formules mensuelle et annuelle, essai de
+  7 jours seulement si Google Play le propose, prix toujours fournis par Google Play, changement de
+  formule, restauration automatique et bouton « Restaurer mes achats », paiement en attente et
+  abonnement suspendu sans droits, tolérance hors connexion de 7 jours. Vérification directe
+  (architecture A, choisie le 11/12/2026).
+- Écran « HydroScope Premium », statut d'abonnement dans Réglages, choix des favoris et alertes
+  actifs après un retour à la version gratuite (rien n'est supprimé).
+- Version gratuite : 5 favoris toutes catégories, 2 alertes actives, widget 1 station, historiques
+  (débits et nappes 1 an, qualité, biologie et poissons 3 ans, ONDE 2 ans, dernière observation
+  toujours visible). Premium : historiques complets, statistiques avancées, export CSV.
+- Validité scientifique : « Données insuffisantes pour le calcul » sous 5 années complètes
+  (module, QMNA2, moyennes mensuelles, débits classés, situation saisonnière) ou 10 années
+  (QMNA5, VCN quinquennaux) ; aucune période de retour au-delà de 2 × la durée de la chronique.
+- Politique de confidentialité et conditions d'utilisation (projets) lisibles dans l'application.
+- Documents : BILLING, SIGNING, PLAY_CONSOLE_PROCEDURE, PLAY_DECLARATIONS, PLAY_LISTING,
+  LEGAL_AND_COSTS, AUDIT_V1.
+
 ## 0.1.0 (en cours, non publiée)
 
 Fin de la phase 2 (demande du 10/12/2026 : « passer aux phases suivantes »).

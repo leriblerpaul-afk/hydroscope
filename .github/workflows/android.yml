@@ -21,6 +21,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Clé PUBLIQUE de licence Google Play (non secrète) : vide tant qu'elle n'est pas fournie.
+      PLAY_LICENSE_KEY: ${{ vars.PLAY_LICENSE_KEY }}
     steps:
       - uses: actions/checkout@v5
 
