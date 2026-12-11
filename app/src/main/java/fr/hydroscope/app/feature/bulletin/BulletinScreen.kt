@@ -295,6 +295,10 @@ private fun DebitsSection(r: Result<DebitsPart>?, moves: List<BulletinMove>, dep
 
 @Composable
 private fun MoveList(title: String, list: List<BulletinMove>, onOpenStation: (String) -> Unit) {
+    val container = LocalAppContainer.current
+    val missing = list.filter { it.pin == null }.map { it.move.code }
+    var names by remember(missing) { mutableStateOf<Map<String, fr.hydroscope.app.bulletin.StationLabel>>(emptyMap()) }
+    androidx.compose.runtime.LaunchedEffect(missing) { if (missing.isNotEmpty()) names = container.bulletin.labels(missing) }
     Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
     list.forEachIndexed { i, b ->
         if (i > 0) HorizontalDivider()
@@ -302,14 +306,16 @@ private fun MoveList(title: String, list: List<BulletinMove>, onOpenStation: (St
         val pin = b.pin
         Row(
             Modifier.fillMaxWidth()
-                .then(if (pin != null) Modifier.clickable { onOpenStation(pin.id.toString()) } else Modifier)
+                .clickable { onOpenStation(pin?.id?.toString() ?: fr.hydroscope.core.model.StationId(fr.hydroscope.core.model.DataProvider.HUBEAU_HYDROMETRIE, m.code).toString()) }
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val extra = names[m.code]
             Column(Modifier.weight(1f)) {
-                Text(pin?.label ?: "Station ${m.code}", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                Text(pin?.label ?: extra?.label ?: "Station ${m.code}", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                 Text(
-                    listOfNotNull(pin?.riverLabel, b.departement?.let { Departements.label(it) }).joinToString(" · ").ifBlank { m.code },
+                    listOfNotNull(pin?.riverLabel ?: extra?.river, (b.departement ?: extra?.departement)?.let { Departements.label(it) })
+                        .joinToString(" · ").ifBlank { m.code },
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 )
             }

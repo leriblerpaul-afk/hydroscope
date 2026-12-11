@@ -20,6 +20,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
+/** Nom d'une station absente du référentiel local (lu sur Hub'Eau à la demande). */
+data class StationLabel(val label: String?, val river: String?, val departement: String?)
+
 /** Variation d'une station, avec ce qu'il faut pour l'afficher. */
 data class BulletinMove(val move: StationMove, val pin: StationPin?, val departement: String?)
 
@@ -66,6 +69,22 @@ class BulletinRepository(
             cached = part
             part
         }
+    }
+
+    private val labels = HashMap<String, StationLabel>()
+
+    /**
+     * Noms des stations affichées dans les classements quand le référentiel local n'est pas encore
+     * téléchargé (premier lancement) : une requête Hub'Eau par station, au plus une dizaine.
+     */
+    suspend fun labels(codes: List<String>): Map<String, StationLabel> = coroutineScope {
+        codes.filter { it !in labels }.map { code ->
+            async { code to runCatching { hubEau.station(code) }.getOrNull() }
+        }.forEach { d ->
+            val (code, dto) = d.await()
+            if (dto != null) labels[code] = StationLabel(dto.libelleStation, dto.libelleCoursEau, Departements.normalize(dto.codeDepartement))
+        }
+        codes.mapNotNull { c -> labels[c]?.let { c to it } }.toMap()
     }
 
     private fun points(rows: List<ObservationTrDto>): Map<String, List<TimePoint>> = rows.mapNotNull { r ->
