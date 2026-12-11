@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.getOrNull
@@ -93,7 +94,7 @@ class LabsTest {
         scrollTo("Années remarquables")
         shot("L2_analyses_annees")
         // Ajoute l'année la plus sèche au graphique.
-        rule.onAllNodesWithText("Plus sèche", substring = true).onFirst().performClick()
+        rule.onAllNodesWithText("Plus sèche", substring = true).onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         scrollTo("Comparaison interannuelle")
         shot("L3_analyses_annee_seche")
 
@@ -101,7 +102,7 @@ class LabsTest {
         scrollTo("Seuils et épisodes")
         val chips = rule.onAllNodesWithText("Médiane : ", substring = true).fetchSemanticsNodes()
         println("[labs] puces médiane trouvées : ${chips.size} ${chips.map { it.config }}")
-        rule.onAllNodesWithText("Médiane : ", substring = true).onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Médiane : ", substring = true).onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitForIdle()
         if (!tryWaitAny("Nombre d'épisodes", "Aucun jour mesuré", timeoutMs = 60_000)) {
             shot("L4_echec_seuil")
@@ -114,7 +115,7 @@ class LabsTest {
         shot("L4_seuil_mediane")
         scrollTo("du seuil, par année")
         shot("L5_seuil_par_annee")
-        rule.onAllNodesWithText("En dessous (étiage)").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("En dessous (étiage)").onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         waitAny("Déficit total", "Nombre d'épisodes", timeoutMs = 60_000)
         scrollTo("Étiages les plus marqués")
         shot("L6_etiages")
@@ -123,13 +124,13 @@ class LabsTest {
         scrollTo("Calendrier hydrologique")
         scrollTo("Une année, jour par jour")
         shot("L7_calendrier_annee")
-        rule.onAllNodesWithText("Toutes les années, par mois").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Toutes les années, par mois").onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         scrollTo("Mois classé selon")
         shot("L8_calendrier_mois")
 
         if (other != null) {
             scrollTo("Comparer avec d'autres stations")
-            rule.onAllNodesWithText(other.label.take(40), substring = true).onFirst().performScrollTo().performClick()
+            rule.onAllNodesWithText(other.label.take(40), substring = true).onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             waitAny("Décalage temporel", "Chronique impossible", "Pas de débits", timeoutMs = 300_000)
             Thread.sleep(1_000)
             scrollTo("Comparer avec d'autres stations")
