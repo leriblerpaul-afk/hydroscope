@@ -91,15 +91,23 @@ class LabsTest {
 
         // Seuils : médiane de la chronique, puis étiage sur l'été.
         scrollTo("Seuils et épisodes")
-        rule.onAllNodesWithText("Médiane", substring = true).onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Médiane : ", substring = true).onFirst().performScrollTo().performClick()
         waitAny("Nombre d'épisodes", timeoutMs = 60_000)
         scrollTo("Nombre d'épisodes")
         shot("L4_seuil_mediane")
-        scrollTo("par année")
+        scrollTo("du seuil, par année")
         shot("L5_seuil_par_annee")
         rule.onAllNodesWithText("En dessous (étiage)").onFirst().performScrollTo().performClick()
         waitAny("Déficit total", "Nombre d'épisodes", timeoutMs = 60_000)
         scrollTo("Étiages les plus marqués")
         shot("L6_etiages")
+
+        // Calendrier : une année jour par jour, puis toutes les années par mois.
+        scrollTo("Calendrier hydrologique")
+        scrollTo("Une année, jour par jour")
+        shot("L7_calendrier_annee")
+        rule.onAllNodesWithText("Toutes les années, par mois").onFirst().performScrollTo().performClick()
+        scrollTo("Mois classé selon")
+        shot("L8_calendrier_mois")
     }
 }

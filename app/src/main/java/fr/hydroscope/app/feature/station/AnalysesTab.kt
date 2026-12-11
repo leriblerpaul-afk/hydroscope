@@ -1,6 +1,17 @@
 package fr.hydroscope.app.feature.station
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
+import fr.hydroscope.app.feature.nappes.NappeColors
+import fr.hydroscope.core.hydrology.HydroCalendar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,6 +103,7 @@ internal fun AnalysesTab(vm: StationViewModel) {
         }
         if (a.inter != null) InterannualCard(a, vm::toggleAnalysisYear)
         if (a.inter != null) ThresholdCard(a, vm::setThresholdQuery)
+        if (a.inter != null) CalendarCard(a)
         Spacer(Modifier.height(32.dp).navigationBarsPadding())
     }
 }
@@ -327,6 +339,120 @@ private fun ThresholdResult(t: ThresholdAnalysis) {
         TableRow(listOf("Début", "Durée", if (t.above) "Pic" else "Minimum"), header = true, weights = listOf(1.4f, 0.8f, 1.2f))
         ranked.take(10).forEach { e ->
             TableRow(listOf(e.start.format(dayFmt), "${e.days} j", m3s(e.extreme)), weights = listOf(1.4f, 0.8f, 1.2f))
+        }
+    }
+}
+
+private val MONTH_SHORT = listOf("janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc")
+
+@Composable
+private fun CalendarCard(a: AnalysesState) {
+    val inter = a.inter ?: return
+    var multi by rememberSaveable { mutableStateOf(false) }
+    var year by rememberSaveable { mutableStateOf(inter.years.firstOrNull() ?: a.currentYear) }
+    var allYears by rememberSaveable { mutableStateOf(false) }
+    val t = a.threshold?.takeIf { it.threshold == a.query.value }
+    SectionCard(
+        "Calendrier hydrologique",
+        subtitle = "Chaque case colorée selon le débit comparé aux autres années à la même période",
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = !multi, onClick = { multi = false }, label = { Text("Une année, jour par jour") })
+            FilterChip(selected = multi, onClick = { multi = true }, label = { Text("Toutes les années, par mois") })
+        }
+        if (!multi) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                inter.years.forEach { y -> FilterChip(selected = y == year, onClick = { year = y }, label = { Text(y.toString()) }) }
+            }
+            val days = remember(a.daily, inter, year) { HydroCalendar.year(a.daily, inter.envelope, year) }
+            DayCalendar(days, t)
+            if (t != null) {
+                Text(
+                    "Point : jour ${if (t.above) "au-dessus" else "en dessous"} du seuil de ${FrenchFormat.discharge(t.threshold)} m³/s choisi plus haut.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
+        } else {
+            val grid = remember(a.daily) { HydroCalendar.months(a.daily) }
+            val years = grid.keys.sortedDescending().let { if (allYears) it else it.take(40) }
+            MonthGrid(years.associateWith { grid.getValue(it) })
+            if (grid.size > 40) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Afficher les ${grid.size} années", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = allYears, onCheckedChange = { allYears = it })
+                }
+            }
+            Text(
+                "Mois classé selon le rang de son débit moyen parmi le même mois des autres années (au moins ${HydroStats.MIN_YEARS} années, mois mesuré à 80 % au moins).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
+        NappeLegend(Modifier.padding(top = 6.dp))
+        Text(
+            "Case vide : pas de mesure, ou pas assez d'années pour comparer. Ce n'est pas une vigilance officielle.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline,
+        )
+    }
+}
+
+@Composable
+private fun DayCalendar(days: List<fr.hydroscope.core.hydrology.CalendarDay>, t: ThresholdAnalysis?) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+    val empty = MaterialTheme.colorScheme.surfaceVariant
+    val dot = MaterialTheme.colorScheme.onSurface
+    fun hit(v: Double?) = t != null && v != null && (if (t.above) v > t.threshold else v < t.threshold)
+    Canvas(
+        Modifier.fillMaxWidth().height(12 * 15.dp + 4.dp)
+            .semantics { contentDescription = "Calendrier jour par jour, coloré selon le débit comparé aux autres années" },
+    ) {
+        val left = 30.dp.toPx()
+        val cell = (size.width - left) / 31f
+        val rowH = 15.dp.toPx()
+        days.forEach { d ->
+            val x = left + (d.day.dayOfMonth - 1) * cell
+            val y = (d.day.monthValue - 1) * rowH
+            val col = d.cls?.let { NappeColors.of(it) } ?: empty
+            drawRoundRect(col, Offset(x + 0.5f, y + 1f), Size(cell - 1f, rowH - 2f), CornerRadius(2.dp.toPx()))
+            if (hit(d.value)) drawCircle(dot, minOf(cell, rowH) * 0.18f, Offset(x + cell / 2, y + rowH / 2))
+        }
+        MONTH_SHORT.forEachIndexed { i, m ->
+            val tl = measurer.measure(m, style)
+            drawText(tl, topLeft = Offset(0f, i * rowH + (rowH - tl.size.height) / 2))
+        }
+    }
+}
+
+@Composable
+private fun MonthGrid(rows: Map<Int, List<fr.hydroscope.core.hydrology.NappeClass?>>) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+    val empty = MaterialTheme.colorScheme.surfaceVariant
+    val years = rows.keys.toList()
+    Canvas(
+        Modifier.fillMaxWidth().height((years.size * 12 + 16).dp)
+            .semantics { contentDescription = "Calendrier pluriannuel : une ligne par année, une case par mois" },
+    ) {
+        val left = 34.dp.toPx()
+        val top = 14.dp.toPx()
+        val cell = (size.width - left) / 12f
+        val rowH = 12.dp.toPx()
+        MONTH_LETTERS.forEachIndexed { i, m ->
+            val tl = measurer.measure(m, style)
+            drawText(tl, topLeft = Offset(left + i * cell + (cell - tl.size.width) / 2, 0f))
+        }
+        years.forEachIndexed { r, y ->
+            val yy = top + r * rowH
+            rows.getValue(y).forEachIndexed { m, c ->
+                drawRoundRect(c?.let { NappeColors.of(it) } ?: empty, Offset(left + m * cell + 0.5f, yy + 1f), Size(cell - 1f, rowH - 2f), CornerRadius(2.dp.toPx()))
+            }
+            if (r % 5 == 0 || years.size <= 15) {
+                val tl = measurer.measure(y.toString(), style)
+                drawText(tl, topLeft = Offset(0f, yy + (rowH - tl.size.height) / 2))
+            }
         }
     }
 }
