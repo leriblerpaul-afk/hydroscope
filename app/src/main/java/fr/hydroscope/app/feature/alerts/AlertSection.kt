@@ -79,6 +79,7 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
     val id = station.id.toString()
     val rulesFlow = remember(id) { container.alerts.observe().map { list -> list.filter { it.stationId == id } } }
     val rules by rulesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeIds by remember { container.premium.activeAlerts }.collectAsStateWithLifecycle(initialValue = null)
 
     var adding by rememberSaveable { mutableStateOf(false) }
     var quantityName by rememberSaveable { mutableStateOf(available.first().name) }
@@ -108,19 +109,23 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                         listOfNotNull(
                             r.label.takeIf { it.isNotBlank() },
                             if (r.active && r.enabled) "condition remplie actuellement" else null,
+                            if (r.enabled && activeIds?.let { r.id !in it } == true) "suspendue (version gratuite)" else null,
                         ).joinToString(" · ").ifEmpty { if (r.directionEnum == AlertLogic.Direction.ABOVE) "crue" else "basses eaux" },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (r.active && r.enabled) EtatColors.Critique else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = r.enabled, onCheckedChange = { on -> scope.launch { container.alerts.setEnabled(r.id, on) } })
+                Switch(
+                    checked = r.enabled,
+                    onCheckedChange = { on -> scope.launch { if (!on || container.premium.guardAlertEnable()) container.alerts.setEnabled(r.id, on) } },
+                )
                 IconButton(onClick = { scope.launch { container.alerts.remove(r.id) } }) {
                     Icon(Icons.Outlined.Delete, contentDescription = "Supprimer l'alerte ${r.summary()}")
                 }
             }
         }
         if (!adding) {
-            OutlinedButton(onClick = { adding = true }, modifier = Modifier.padding(top = 8.dp)) { Text("Ajouter une alerte") }
+            OutlinedButton(onClick = { scope.launch { if (container.premium.guardAlertEnable()) adding = true } }, modifier = Modifier.padding(top = 8.dp)) { Text("Ajouter une alerte") }
         } else {
             if (available.size > 1) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -182,6 +187,7 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                     onClick = {
                         val threshold = v ?: return@Button
                         scope.launch {
+                            if (!container.premium.guardAlertEnable()) return@launch
                             container.alerts.add(
                                 AlertRule(
                                     stationId = id,

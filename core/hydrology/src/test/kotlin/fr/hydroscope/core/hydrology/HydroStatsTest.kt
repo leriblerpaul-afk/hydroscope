@@ -84,6 +84,28 @@ class HydroStatsTest {
         return out
     }
 
+    /** Seuils de validité (§ 19) : « Données insuffisantes » plutôt qu'une estimation trompeuse. */
+    @Test fun validityThresholds() {
+        val short = HydroStats.discharge(synthetic(2016..2019), today = LocalDate.of(2020, 6, 1))
+        assertEquals(4, short.period.years)
+        assertNull("module sur moins de 5 ans", short.module)
+        assertNull("débits classés sur moins de 5 ans", short.duration)
+        assertTrue(short.monthlyMeans.all { it == null })
+        assertNull(short.lowFlow?.qmna2)
+        assertTrue(short.lowFlow?.vcn3.orEmpty().isEmpty())
+        assertNull(HydroStats.situation(synthetic(2016..2019), 10.0, LocalDate.of(2020, 6, 1), null))
+
+        val mid = HydroStats.discharge(synthetic(2013..2019), today = LocalDate.of(2020, 6, 1))
+        assertEquals(7, mid.period.years)
+        assertNotNull(mid.module)
+        assertNotNull(mid.lowFlow?.qmna2)
+        assertNull("QMNA5 : 10 années nécessaires", mid.lowFlow?.qmna5)
+        assertEquals(listOf(2), mid.lowFlow!!.vcn3.map { it.period })
+        // Crues : jamais au-delà de 2 × 7 = 14 ans.
+        assertEquals(listOf(2, 5, 10), mid.floodDaily!!.quantiles.map { it.period })
+        assertNotNull(HydroStats.situation(synthetic(2013..2019), 10.0, LocalDate.of(2020, 6, 1), mid.module))
+    }
+
     @Test fun dischargeStatsOnSyntheticSeries() {
         val daily = synthetic(2005..2019)
         val s = HydroStats.discharge(daily, today = LocalDate.of(2020, 6, 1))

@@ -141,7 +141,9 @@ object StationsWidget {
     suspend fun computeRows(app: HydroScopeApplication, refresh: Boolean): List<WidgetRow> {
         val c = app.container
         val now = Instant.now()
-        val ids = c.favorites.observe().first()
+        // Droits : seuls les favoris actifs, et une station en version gratuite (§ 24 et § 30).
+        val active = runCatching { c.premium.activeFavoritesNow() }.getOrNull()
+        val ids = c.favorites.observe().first().filter { active == null || "s:$it" in active }
         val stations = c.stations.getAll(ids)
         val summaries = stations.map { s ->
             if (refresh) {
@@ -177,7 +179,7 @@ object StationsWidget {
                 )
             }
         }
-        c.envFavorites.observe().first().filter { it.kind == EnvKind.TEMPERATURE }.forEach { f ->
+        c.envFavorites.observe().first().filter { it.kind == EnvKind.TEMPERATURE && (active == null || "e:${it.key}" in active) }.forEach { f ->
             val st = c.temperature.station(f.code)
             val p = c.temperature.latest(f.code).getOrNull()
             rows += WidgetRow(
@@ -189,7 +191,9 @@ object StationsWidget {
                 key = f.key,
             )
         }
-        return WidgetChoice.apply(rows, WidgetChoice.load(app)) { it.key }
+        val chosen = WidgetChoice.apply(rows, WidgetChoice.load(app)) { it.key }
+        val limit = runCatching { c.premium.entitlementNow().widgetStations }.getOrNull()
+        return if (limit != null) chosen.take(limit) else chosen
     }
 
     /** Dessine tous les widgets posés ; le nombre de lignes dépend de la hauteur de chacun. */

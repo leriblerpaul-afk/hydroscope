@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -97,6 +99,30 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
             nav.navigate(StationRoute(openStation)) { launchSingleTop = true }
             onStationOpened()
         }
+    }
+    // Propositions Premium (limite atteinte) : une seule boîte de dialogue, toujours fermable.
+    val container = LocalAppContainer.current
+    var prompt by remember { mutableStateOf<fr.hydroscope.app.premium.LimitPrompt?>(null) }
+    LaunchedEffect(Unit) { container.premium.prompts.collect { prompt = it } }
+    prompt?.let { p ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { prompt = null },
+            title = { Text(p.title) },
+            text = { Text(p.message) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(PremiumRoute) }) { Text("Découvrir Premium") }
+            },
+            dismissButton = {
+                androidx.compose.foundation.layout.Row {
+                    if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES || p == fr.hydroscope.app.premium.LimitPrompt.ALERTS) {
+                        androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(ManageActiveRoute) }) {
+                            Text(if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES) "Gérer mes favoris" else "Gérer mes alertes")
+                        }
+                    }
+                    androidx.compose.material3.TextButton(onClick = { prompt = null }) { Text("Fermer") }
+                }
+            },
+        )
     }
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
@@ -206,7 +232,11 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                 TemperatureScreen(code = entry.toRoute<TemperatureRoute>().code, onBack = { nav.popBackStack() })
             }
             composable<AlertsRoute> {
-                AlertsScreen(onOpenStation = { nav.navigate(StationRoute(it)) }, onSearch = { nav.navigate(SearchRoute()) })
+                AlertsScreen(
+                    onOpenStation = { nav.navigate(StationRoute(it)) },
+                    onSearch = { nav.navigate(SearchRoute()) },
+                    onManageActive = { nav.navigate(ManageActiveRoute) },
+                )
             }
             composable<ExploreRoute> {
                 ExploreScreen(

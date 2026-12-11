@@ -91,7 +91,10 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
         }
     }
 
-    fun toggleFollow() = viewModelScope.launch { repo.setFollowed(id, !followed.value) }
+    fun toggleFollow() = viewModelScope.launch {
+        val add = !followed.value
+        if (!add || c.premium.guardFavoriteAdd()) repo.setFollowed(id, add)
+    }
 
     private suspend fun publish() {
         val days = repo.days(id)
@@ -150,5 +153,13 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
         it.copy(selectedYears = if (y in it.selectedYears) it.selectedYears - y else it.selectedYears + y)
     }
 
-    fun setRange(r: ChronRange) = _state.update { it.copy(range = r) }
+    /** Version gratuite : 1 an de niveaux (5 ans et chronique complète avec Premium, § 11). */
+    fun setRange(r: ChronRange) {
+        val limited = c.premium.historyStart(fr.hydroscope.core.model.premium.HistoryKind.PIEZOMETRY) != null
+        if (limited && (r == ChronRange.Y5 || r == ChronRange.ALL)) {
+            c.premium.prompt(fr.hydroscope.app.premium.LimitPrompt.HISTORY)
+            return
+        }
+        _state.update { it.copy(range = r) }
+    }
 }

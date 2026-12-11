@@ -108,6 +108,7 @@ fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
                             n.piezo.name + (n.piezo.departement?.let { " ($it)" } ?: ""),
                             style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
+                        fr.hydroscope.app.feature.premium.InactiveFavoriteBadge("n:${n.piezo.bssId}")
                         n.piezo.nappeShort?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

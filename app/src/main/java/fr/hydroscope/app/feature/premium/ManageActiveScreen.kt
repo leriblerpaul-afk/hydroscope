@@ -1,6 +1,7 @@
 package fr.hydroscope.app.feature.premium
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,9 +108,12 @@ fun ManageActiveScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                     ) {
                         Checkbox(checked = on, onCheckedChange = null, enabled = favLimit != null && canCheck)
                         val (cat, name) = labels[k] ?: ("…" to "")
-                        Column(Modifier.padding(start = Spacing.sm)) {
+                        Column(Modifier.padding(start = Spacing.sm).weight(1f)) {
                             Text(name, style = MaterialTheme.typography.bodyLarge)
                             Text(cat + if (on) "" else " · inactif", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        androidx.compose.material3.IconButton(onClick = { scope.launch { c.premium.removeFavorite(k) } }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Retirer $name des favoris")
                         }
                     }
                 }

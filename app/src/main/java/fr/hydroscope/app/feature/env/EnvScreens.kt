@@ -185,6 +185,8 @@ data class OndeUiState(
     val history: List<OndeObs> = emptyList(),
     val loading: Boolean = true,
     val error: String? = null,
+    /** Version gratuite : première date affichée (2 ans), null en Premium. */
+    val freeFrom: LocalDate? = null,
 )
 
 class OndeViewModel(private val c: AppContainer, private val code: String) : ViewModel() {
@@ -194,16 +196,22 @@ class OndeViewModel(private val c: AppContainer, private val code: String) : Vie
     val favorite: StateFlow<Boolean> = c.envFavorites.observe().map { fav in it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    fun toggleFavorite() = viewModelScope.launch { c.envFavorites.set(fav, !favorite.value) }
+    fun toggleFavorite() = viewModelScope.launch {
+        val add = !favorite.value
+        if (!add || c.premium.guardFavoriteAdd()) c.envFavorites.set(fav, add)
+    }
 
     init {
         viewModelScope.launch {
             val fromRecent = c.onde.recent().getOrNull()?.filter { it.code == code }?.maxByOrNull { it.date }
             _state.update { it.copy(latest = fromRecent) }
             val h = c.onde.history(code)
+            // Droits : 2 ans d'observations en version gratuite (la dernière reste toujours visible).
+            val from = c.premium.entitlementNow().historyStart(fr.hydroscope.core.model.premium.HistoryKind.ONDE, LocalDate.now())
             _state.update {
                 it.copy(
-                    history = h.getOrNull().orEmpty(),
+                    history = fr.hydroscope.core.model.premium.HistoryWindow.apply(h.getOrNull().orEmpty(), from) { o -> o.day ?: LocalDate.MIN },
+                    freeFrom = from,
                     latest = h.getOrNull()?.lastOrNull() ?: it.latest,
                     loading = false,
                     error = h.exceptionOrNull()?.let { e -> "Historique indisponible pour le moment (Hub'Eau : ${e.shortCause()})." },
@@ -247,6 +255,12 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
         if (s.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
         s.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp)) }
 
+        s.freeFrom?.let { ff ->
+            fr.hydroscope.app.feature.premium.PremiumHint(
+                "Version gratuite : observations depuis le ${FrenchDates.day(ff)} (2 ans) et dernière observation. Historique complet avec Premium.",
+                fr.hydroscope.app.premium.LimitPrompt.HISTORY,
+            )
+        }
         val byYear = remember(s.history) { s.history.groupBy { it.day?.year ?: 0 }.filterKeys { it > 0 }.toSortedMap(compareByDescending { it }) }
         byYear.entries.firstOrNull()?.let { (year, list) ->
             SectionCard("Observations $year", subtitle = "Une observation par campagne, de la plus ancienne à la plus récente") {
@@ -341,7 +355,10 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
     val favorite: StateFlow<Boolean> = c.envFavorites.observe().map { fav in it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    fun toggleFavorite() = viewModelScope.launch { c.envFavorites.set(fav, !favorite.value) }
+    fun toggleFavorite() = viewModelScope.launch {
+        val add = !favorite.value
+        if (!add || c.premium.guardFavoriteAdd()) c.envFavorites.set(fav, add)
+    }
 
     init {
         // Description de la station et mesures en parallèle : l'une ne bloque pas l'autre.

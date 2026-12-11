@@ -42,6 +42,7 @@ import fr.hydroscope.app.env.EnvKind
 import fr.hydroscope.app.feature.home.FavoriteSummary
 import fr.hydroscope.app.feature.home.groupFavoritesByRiver
 import fr.hydroscope.app.ui.LocalAppContainer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.designsystem.SectionCard
 import kotlinx.coroutines.flow.first
@@ -51,11 +52,12 @@ data class WidgetCandidate(val key: String, val title: String, val subtitle: Str
 
 /** Favoris dans l'ordre automatique du widget (cours d'eau amont → aval, puis températures). */
 suspend fun widgetCandidates(c: AppContainer): List<WidgetCandidate> {
-    val stations = c.stations.getAll(c.favorites.observe().first())
+    val active = runCatching { c.premium.activeFavoritesNow() }.getOrNull()
+    val stations = c.stations.getAll(c.favorites.observe().first().filter { active == null || "s:$it" in active })
     val hydro = groupFavoritesByRiver(stations.map { FavoriteSummary(it, null) }).flatMap { (river, list) ->
         list.map { f -> WidgetCandidate("station:${f.station.id}", river, f.station.label) }
     }
-    val temps = c.envFavorites.observe().first().filter { it.kind == EnvKind.TEMPERATURE }.map { f ->
+    val temps = c.envFavorites.observe().first().filter { it.kind == EnvKind.TEMPERATURE && (active == null || "e:${it.key}" in active) }.map { f ->
         val st = c.temperature.station(f.code)
         WidgetCandidate(f.key, st?.coursEau ?: "Température de l'eau", st?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code)
     }
@@ -82,13 +84,18 @@ fun WidgetPromo() {
     var choosing by remember { mutableStateOf(false) }
     val canPin = StationsWidget.canRequestPin(ctx)
     val custom = WidgetChoice.load(ctx).isNotEmpty()
+    val widgetLimit = LocalAppContainer.current.premium.entitlement.collectAsStateWithLifecycle().value.widgetStations
 
     SectionCard("Widget d'écran d'accueil", subtitle = "Vos stations suivies sans ouvrir l'appli") {
         if (installed) {
             val cap = StationsWidget.capacity(ctx)
             Text(
                 (if (custom) "Stations choisies, dans votre ordre." else "Ordre automatique : par cours d'eau, de l'amont vers l'aval.") +
-                    (cap?.let { " Le widget affiche $it ligne${if (it > 1) "s" else ""} à sa taille actuelle ; agrandissez-le pour en voir plus." } ?: ""),
+                    if (widgetLimit != null) {
+                        " Version gratuite : le widget affiche une station. Plusieurs stations avec HydroScope Premium."
+                    } else {
+                        cap?.let { " Le widget affiche $it ligne${if (it > 1) "s" else ""} à sa taille actuelle ; agrandissez-le pour en voir plus." } ?: ""
+                    },
                 style = MaterialTheme.typography.bodyMedium,
             )
             Button(onClick = { choosing = true }, modifier = Modifier.padding(top = 6.dp)) { Text("Choisir les stations du widget") }
@@ -120,6 +127,7 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
     val order = remember { mutableStateListOf<WidgetCandidate>() }
     val checked = remember { mutableStateListOf<String>() }
     var auto by remember { mutableStateOf(emptyList<String>()) }
+    val limit = container.premium.entitlement.collectAsStateWithLifecycle().value.widgetStations
     LaunchedEffect(Unit) {
         val all = widgetCandidates(container)
         auto = all.map { it.key }
@@ -127,7 +135,7 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
         val byKey = all.associateBy { it.key }
         val first = chosen.mapNotNull { byKey[it] }
         order.clear(); order.addAll(first + all.filter { it.key !in chosen })
-        checked.clear(); checked.addAll(if (first.isEmpty()) all.map { it.key } else first.map { it.key })
+        checked.clear(); checked.addAll((if (first.isEmpty()) all.map { it.key } else first.map { it.key }).let { l -> if (limit != null) l.take(limit) else l })
         loaded = true
     }
     fun move(i: Int, d: Int) {
@@ -141,7 +149,11 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 Text(
-                    "Cochez les stations à afficher et rangez-les avec les flèches : les premières sont celles que le widget montre.",
+                    if (limit != null) {
+                        "Version gratuite : choisissez la station affichée par le widget. Plusieurs stations avec HydroScope Premium."
+                    } else {
+                        "Cochez les stations à afficher et rangez-les avec les flèches : les premières sont celles que le widget montre."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (loaded && order.isEmpty()) {
@@ -150,7 +162,18 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
                 order.forEachIndexed { i, c ->
                     HorizontalDivider(Modifier.padding(vertical = 2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Checkbox(checked = c.key in checked, onCheckedChange = { on -> if (on) checked.add(c.key) else checked.remove(c.key) })
+                        Checkbox(
+                            checked = c.key in checked,
+                            onCheckedChange = { on ->
+                                if (!on) {
+                                    checked.remove(c.key)
+                                } else {
+                                    // Version gratuite : une seule station, la nouvelle remplace l'ancienne.
+                                    if (limit != null && checked.size >= limit) checked.clear()
+                                    checked.add(c.key)
+                                }
+                            },
+                        )
                         Column(Modifier.weight(1f)) {
                             Text(c.subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(c.title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -167,7 +190,7 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
                 onClick = {
                     val keys = order.filter { it.key in checked }.map { it.key }
                     // Tout coché dans l'ordre automatique : on garde l'automatique (les nouveaux favoris s'ajouteront).
-                    WidgetChoice.save(ctx, if (keys == auto) emptyList() else keys)
+                    WidgetChoice.save(ctx, if (keys == auto && limit == null) emptyList() else keys)
                     StationsWidget.refreshNow(ctx)
                     onDone()
                 },

@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.hydroscope.app.util.CsvExport
+import fr.hydroscope.app.premium.LimitPrompt
+import fr.hydroscope.core.model.premium.PremiumFeature
 import fr.hydroscope.app.util.imageColors
 import fr.hydroscope.app.util.rememberChartCapture
 import fr.hydroscope.core.common.FrenchDates
@@ -66,6 +68,7 @@ private val monthLabel = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRANCE)
 @Composable
 internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
     val s by vm.history.collectAsStateWithLifecycle()
+    val container = fr.hydroscope.app.ui.LocalAppContainer.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val kind = s.kind
@@ -131,6 +134,13 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                 )
             }
+            s.freeFrom?.let { ff ->
+                fr.hydroscope.app.feature.premium.PremiumHint(
+                    "Version gratuite : historique affiché depuis le ${FrenchDates.day(ff)} (12 derniers mois). " +
+                        "Chronique complète avec HydroScope Premium.",
+                    fr.hydroscope.app.premium.LimitPrompt.HISTORY,
+                )
+            }
         }
         item {
             val pts = remember(s.points) { s.points.map { XY(it.day.toEpochDay() * 86400.0, it.value) } }
@@ -181,6 +191,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                     onClick = {
                         scope.launch {
                             val st = station.station ?: return@launch
+                            if (!container.premium.guard(PremiumFeature.CSV_EXPORT, LimitPrompt.CSV_EXPORT)) return@launch
                             val f = CsvExport.write(
                                 context,
                                 "${st.id.code}_${kind?.code}_${s.from}_${s.to}.csv",
@@ -200,6 +211,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                 ) {
                     Icon(Icons.Outlined.FileDownload, null)
                     Text("  Exporter en CSV")
+                    fr.hydroscope.app.feature.premium.PremiumLabel()
                 }
                 }
                 Column(Modifier.padding(horizontal = 20.dp)) {

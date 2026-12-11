@@ -44,6 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -336,15 +338,20 @@ private fun SituationTab(vm: PiezoViewModel, s: PiezoUiState, expert: Boolean) {
 
 @Composable
 private fun ChroniqueTab(vm: PiezoViewModel, p: Piezometer, s: PiezoUiState, expert: Boolean) {
+    val container = LocalAppContainer.current
+    val entitlement by container.premium.entitlement.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val capture = rememberChartCapture()
     val colors = imageColors()
     val today = LocalDate.now(Zones.PARIS)
     val hourly = s.range == ChronRange.TR && s.realtime.isNotEmpty()
-    val points = remember(s.range, s.daily, s.realtime) {
+    // Droits : jamais de niveau antérieur à la fenêtre gratuite, même en cache.
+    val freeFrom = entitlement.historyStart(fr.hydroscope.core.model.premium.HistoryKind.PIEZOMETRY, today)
+    val range = if (freeFrom != null && (s.range == ChronRange.Y5 || s.range == ChronRange.ALL)) ChronRange.Y1 else s.range
+    val points = remember(range, s.daily, s.realtime) {
         fun day(d: LocalDate) = d.toEpochDay() * 86400.0
-        when (s.range) {
+        when (range) {
             ChronRange.TR -> s.realtime.map { XY(it.time.epochSecond.toDouble(), it.level) }.ifEmpty {
                 s.daily.filter { it.day >= today.minusDays(30) }.map { XY(day(it.day), it.value) }
             }
@@ -359,7 +366,17 @@ private fun ChroniqueTab(vm: PiezoViewModel, p: Piezometer, s: PiezoUiState, exp
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChronRange.entries.forEach { r -> FilterChip(selected = s.range == r, onClick = { vm.setRange(r) }, label = { Text(r.label) }) }
+            ChronRange.entries.forEach { r ->
+                val locked = freeFrom != null && (r == ChronRange.Y5 || r == ChronRange.ALL)
+                FilterChip(
+                    selected = range == r,
+                    onClick = { vm.setRange(r) },
+                    label = { Text(r.label) },
+                    leadingIcon = if (locked) {
+                        { Icon(Icons.Outlined.Lock, contentDescription = "Premium", modifier = Modifier.size(16.dp)) }
+                    } else null,
+                )
+            }
         }
         LineChart(
             points = points,
@@ -408,6 +425,7 @@ private fun ChroniqueTab(vm: PiezoViewModel, p: Piezometer, s: PiezoUiState, exp
                 if (expert) {
                     OutlinedButton(onClick = {
                         scope.launch {
+                            if (!container.premium.guard(fr.hydroscope.core.model.premium.PremiumFeature.CSV_EXPORT, fr.hydroscope.app.premium.LimitPrompt.CSV_EXPORT)) return@launch
                             val f = CsvExport.write(
                                 context, "${p.bssId}_${s.range.name}.csv",
                                 listOf("date", "niveau_m_ngf"),
@@ -415,7 +433,7 @@ private fun ChroniqueTab(vm: PiezoViewModel, p: Piezometer, s: PiezoUiState, exp
                             )
                             CsvExport.share(context, f, "${p.name} – niveaux ${s.range.label}")
                         }
-                    }) { Icon(Icons.Outlined.FileDownload, null); Text("  Exporter en CSV") }
+                    }) { Icon(Icons.Outlined.FileDownload, null); Text("  Exporter en CSV"); fr.hydroscope.app.feature.premium.PremiumLabel() }
                 }
             }
         }
@@ -428,6 +446,8 @@ private fun ChroniqueTab(vm: PiezoViewModel, p: Piezometer, s: PiezoUiState, exp
 private fun PiezoStatsTab(s: PiezoUiState) {
     val st = s.stats
     val today = LocalDate.now(Zones.PARIS)
+    val entitlement by LocalAppContainer.current.premium.entitlement.collectAsStateWithLifecycle()
+    val adv = entitlement.allows(fr.hydroscope.core.model.premium.PremiumFeature.ADVANCED_GROUNDWATER_STATS)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (st == null) {
             Text(
@@ -472,7 +492,15 @@ private fun PiezoStatsTab(s: PiezoUiState) {
             NappeLegend(Modifier.padding(top = 6.dp))
         }
 
-        if (st.annualMinima.isNotEmpty()) {
+        if (st.annualMinima.isNotEmpty() && !adv) {
+            SectionCard("Années les plus basses") {
+                fr.hydroscope.app.feature.premium.PremiumHint(
+                    "Classement interannuel des niveaux les plus bas avec HydroScope Premium.",
+                    fr.hydroscope.app.premium.LimitPrompt.ADVANCED_STATS,
+                )
+            }
+        }
+        if (st.annualMinima.isNotEmpty() && adv) {
             SectionCard("Années les plus basses", subtitle = "Minimum annuel (années complètes)") {
                 TableRow(listOf("Rang · année", "Minimum (m NGF)", "Date"), header = true, weights = listOf(1.1f, 1.1f, 1f))
                 HorizontalDivider()

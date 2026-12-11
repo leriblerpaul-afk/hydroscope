@@ -48,6 +48,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.hydroscope.app.AppContainer
 import fr.hydroscope.app.env.EnvFavorite
+import fr.hydroscope.core.model.premium.HistoryKind
+import fr.hydroscope.core.model.premium.HistoryWindow
 import fr.hydroscope.app.env.EnvKind
 import fr.hydroscope.app.env.QualityStation
 import fr.hydroscope.app.ui.LocalAppContainer
@@ -151,6 +153,8 @@ data class QualityUiState(
     val fish: List<FishResult> = emptyList(),
     val fishError: String? = null,
     val bioLoading: Boolean = true,
+    /** Version gratuite : première date affichée (3 ans), null en Premium. */
+    val freeFrom: LocalDate? = null,
 )
 
 class QualityViewModel(private val c: AppContainer, private val code: String) : ViewModel() {
@@ -160,15 +164,20 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
     val favorite: StateFlow<Boolean> = c.envFavorites.observe().map { fav in it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    fun toggleFavorite() = viewModelScope.launch { c.envFavorites.set(fav, !favorite.value) }
+    fun toggleFavorite() = viewModelScope.launch {
+        val add = !favorite.value
+        if (!add || c.premium.guardFavoriteAdd()) c.envFavorites.set(fav, add)
+    }
 
     init {
         viewModelScope.launch { c.quality.station(code)?.let { st -> _state.update { it.copy(station = st) } } }
         viewModelScope.launch {
             val r = c.quality.results(code)
+            // Droits : fenêtre gratuite de 3 ans (dernière analyse toujours visible avec sa date).
+            val from = c.premium.entitlementNow().historyStart(HistoryKind.WATER_QUALITY, LocalDate.now())
             _state.update {
                 it.copy(
-                    results = r.getOrNull().orEmpty(), loading = false,
+                    results = HistoryWindow.apply(r.getOrNull().orEmpty(), from) { x -> x.day }, loading = false, freeFrom = from,
                     error = r.exceptionOrNull()?.let { e -> "Analyses indisponibles pour le moment (Hub'Eau Qualité des cours d'eau : ${e.shortCause()})." },
                 )
             }
@@ -176,9 +185,14 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
         viewModelScope.launch {
             val b = c.quality.biology(code)
             val f = c.quality.fish(code)
+            val e = c.premium.entitlementNow()
+            val bioFrom = e.historyStart(HistoryKind.BIOLOGY, LocalDate.now())
+            val fishFrom = e.historyStart(HistoryKind.FISH, LocalDate.now())
             _state.update {
                 it.copy(
-                    bio = b.getOrNull().orEmpty(), fish = f.getOrNull().orEmpty(), bioLoading = false,
+                    bio = HistoryWindow.apply(b.getOrNull().orEmpty(), bioFrom) { x -> x.day },
+                    fish = HistoryWindow.apply(f.getOrNull().orEmpty(), fishFrom) { x -> x.day },
+                    bioLoading = false, freeFrom = it.freeFrom ?: bioFrom,
                     bioError = b.exceptionOrNull()?.let { e -> "Hydrobiologie indisponible pour le moment (${e.shortCause()})." },
                     fishError = f.exceptionOrNull()?.let { e -> "Pêches indisponibles pour le moment (${e.shortCause()})." },
                 )
@@ -256,6 +270,12 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
     var gridName by rememberSaveable { mutableStateOf(QualityGrid.DCE.name) }
     val grid = QualityGrid.valueOf(gridName).takeIf { it in grids } ?: QualityGrid.DCE
 
+    s.freeFrom?.let { ff ->
+        fr.hydroscope.app.feature.premium.PremiumHint(
+            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (3 ans) et dernier résultat disponible. Historique complet avec Premium.",
+            fr.hydroscope.app.premium.LimitPrompt.HISTORY,
+        )
+    }
     if (s.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
     s.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
     if (lastSample != null) {
@@ -507,6 +527,12 @@ private fun BioLegend(i: BioIndex) {
 
 @Composable
 private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
+    s.freeFrom?.let { ff ->
+        fr.hydroscope.app.feature.premium.PremiumHint(
+            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (3 ans) et dernier résultat disponible. Historique complet avec Premium.",
+            fr.hydroscope.app.premium.LimitPrompt.HISTORY,
+        )
+    }
     if (s.bioLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
     s.bioError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
     if (s.bio.isEmpty()) {
@@ -608,6 +634,12 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
 
 @Composable
 private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
+    s.freeFrom?.let { ff ->
+        fr.hydroscope.app.feature.premium.PremiumHint(
+            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (3 ans) et dernier résultat disponible. Historique complet avec Premium.",
+            fr.hydroscope.app.premium.LimitPrompt.HISTORY,
+        )
+    }
     if (s.bioLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
     s.fishError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
     if (s.fish.isEmpty()) {

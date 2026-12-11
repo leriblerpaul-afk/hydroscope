@@ -116,6 +116,17 @@ data class RefValues(
 
 object HydroStats {
     const val MAX_MISSING = 0.10
+
+    /**
+     * Seuils de validité scientifique (cahier des charges V1.0 § 19) : en dessous, la valeur n'est
+     * pas calculée et l'application affiche « Données insuffisantes pour le calcul ».
+     * - module, moyennes mensuelles, débits classés, situation saisonnière, QMNA2, VCN biennaux : 5 années complètes ;
+     * - QMNA5 et VCN quinquennaux : 10 années exploitables ;
+     * - crues : 5 maxima annuels au moins, et aucune période de retour au-delà de 2 × le nombre d'années.
+     */
+    const val MIN_YEARS = 5
+    const val MIN_YEARS_RARE = 10
+    const val INSUFFICIENT = "Données insuffisantes pour le calcul"
     val RETURN_PERIODS = listOf(2, 5, 10, 20, 50)
     val DURATION_PERCENTS = listOf(10, 25, 50, 75, 90, 95)
 
@@ -176,8 +187,11 @@ object HydroStats {
     }
 
     private fun lowReturn(values: List<Double>): List<ReturnValue> {
+        if (values.size < MIN_YEARS) return emptyList()
         val fit = Distributions.fitLogNormal(values) ?: return emptyList()
-        return listOf(2, 5).map { ReturnValue(it, fit.lowFlow(it), extrapolated = it > 2 * values.size) }
+        return listOf(2, 5)
+            .filter { t -> values.size >= if (t >= 5) MIN_YEARS_RARE else MIN_YEARS }
+            .map { ReturnValue(it, fit.lowFlow(it)) }
     }
 
     fun lowFlow(byYear: Map<Int, List<DailyValue>>): LowFlowStats? {
@@ -186,14 +200,14 @@ object HydroStats {
             val months = monthlyMeansOfYear(y, l)
             if (months.size >= 10) y to months.values.min() else null
         }.toMap().toSortedMap()
-        val fit = Distributions.fitLogNormal(qmna.values.toList())
+        val fit = if (qmna.size >= MIN_YEARS) Distributions.fitLogNormal(qmna.values.toList()) else null
         val vcn3 = byYear.values.mapNotNull { vcn(it, 3) }
         val vcn10 = byYear.values.mapNotNull { vcn(it, 10) }
         return LowFlowStats(
             period = periodOf(qmna.keys),
             qmnaByYear = qmna,
             qmna2 = fit?.lowFlow(2),
-            qmna5 = fit?.lowFlow(5),
+            qmna5 = fit?.takeIf { qmna.size >= MIN_YEARS_RARE }?.lowFlow(5),
             vcn3 = lowReturn(vcn3),
             vcn10 = lowReturn(vcn10),
         )
@@ -204,8 +218,9 @@ object HydroStats {
         val maxima = byYear.mapValues { (_, l) -> l.maxOf { it.value } }.toSortedMap()
         val fit = Distributions.fitGumbel(maxima.values.toList())
         val n = maxima.size
+        // Jamais d'extrapolation au-delà de 2 × n années : la valeur n'est pas produite.
         val q = fit?.let { g ->
-            RETURN_PERIODS.map { t ->
+            RETURN_PERIODS.filter { t -> t <= 2 * n }.map { t ->
                 val v = g.quantile(t)
                 val se = g.standardError(t)
                 ReturnValue(t, v, (v - 1.96 * se).coerceAtLeast(0.0), v + 1.96 * se, extrapolated = t > 2 * n)
@@ -230,7 +245,7 @@ object HydroStats {
         val clean = usable(daily)
         val byYear = completeYears(clean, today.year)
         val annualMeans = byYear.values.map { l -> l.map { it.value }.average() }
-        val module = if (annualMeans.isEmpty()) null else annualMeans.average()
+        val module = if (annualMeans.size < MIN_YEARS) null else annualMeans.average()
 
         val monthly = Array(12) { mutableListOf<Double>() }
         byYear.forEach { (y, l) -> monthlyMeansOfYear(y, l).forEach { (m, v) -> monthly[m - 1] += v } }
@@ -239,11 +254,11 @@ object HydroStats {
         return DischargeStats(
             period = periodOf(byYear.keys),
             module = module,
-            monthlyMeans = monthly.map { if (it.isEmpty()) null else it.average() },
+            monthlyMeans = monthly.map { if (it.size < MIN_YEARS) null else it.average() },
             lowFlow = lowFlow(byYear),
             floodDaily = flood("QJXA", byYear),
             floodInstant = flood("QIXA", completeYears(usable(instantMax), today.year)),
-            duration = duration(usedValues.ifEmpty { clean.map { it.value } }),
+            duration = if (byYear.size >= MIN_YEARS) duration(usedValues) else null,
             firstDate = clean.firstOrNull()?.day,
             lastDate = clean.lastOrNull()?.day,
             valueCount = clean.size,
@@ -281,6 +296,8 @@ object HydroStats {
     fun situation(daily: List<DailyValue>, q: Double, today: LocalDate, module: Double?): FlowSituation? {
         val clean = usable(daily)
         if (clean.isEmpty()) return null
+        // Situation saisonnière : seulement sur une chronique représentative (5 années complètes).
+        if (completeYears(clean, today.year).size < MIN_YEARS) return null
         val all = clean.map { it.value }
         val doy = today.dayOfYear
         val season = clean.filter { circularDayDistance(it.day.dayOfYear, doy) <= 15 }.map { it.value }

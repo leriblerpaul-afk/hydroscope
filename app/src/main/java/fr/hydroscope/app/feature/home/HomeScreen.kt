@@ -439,6 +439,7 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(s.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    fr.hydroscope.app.feature.premium.InactiveFavoriteBadge("s:${s.id}")
                     val old = m?.freshness == Freshness.OLD || m?.freshness == Freshness.VERY_OLD
                     Text(
                         if (latest == null) "Aucune mesure récente" else "Mesure ${FrenchDates.relative(latest.time, now, zone)}",

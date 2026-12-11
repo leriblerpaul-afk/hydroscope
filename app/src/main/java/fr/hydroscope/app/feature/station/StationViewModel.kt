@@ -87,6 +87,8 @@ data class HistoryState(
     val points: List<DailyValue> = emptyList(),
     val loading: String? = null,
     val error: String? = null,
+    /** Version gratuite : première date affichable (null = toute la chronique, Premium). */
+    val freeFrom: LocalDate? = null,
 )
 
 data class StatsState(
@@ -119,7 +121,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
 
     fun toggleFavorite() {
         viewModelScope.launch {
-            if (isFavorite.value) c.favorites.remove(id) else c.favorites.add(id)
+            if (isFavorite.value) c.favorites.remove(id) else if (c.premium.guardFavoriteAdd()) c.favorites.add(id)
         }
     }
 
@@ -230,12 +232,21 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
 
     fun setHistoryRange(from: LocalDate, to: LocalDate) {
         _history.update { it.copy(from = minOf(from, to), to = maxOf(from, to)) }
+        promptIfTooOld(minOf(from, to))
         loadHistory(download = false)
     }
 
     fun setWholeChronicle() {
-        _history.update { it.copy(from = it.bounds?.first ?: LocalDate.of(1900, 1, 1), to = it.bounds?.second ?: LocalDate.now()) }
+        val from = _history.value.bounds?.first ?: LocalDate.of(1900, 1, 1)
+        _history.update { it.copy(from = from, to = it.bounds?.second ?: LocalDate.now()) }
+        promptIfTooOld(from)
         loadHistory(download = false)
+    }
+
+    /** Proposition Premium quand l'utilisateur demande une période plus ancienne que la version gratuite. */
+    private fun promptIfTooOld(from: LocalDate) {
+        val start = c.premium.historyStart(fr.hydroscope.core.model.premium.HistoryKind.HYDRO_DAILY) ?: return
+        if (from < start) c.premium.prompt(fr.hydroscope.app.premium.LimitPrompt.HISTORY)
     }
 
     private fun loadHistory(download: Boolean) {
@@ -255,6 +266,13 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 err = c.observations.refreshElab(entity, k.q).exceptionOrNull()
             }
             val bounds = c.observations.elabBounds(entity, k.q)
+            // Droits : en version gratuite, rien avant la fenêtre gratuite n'est lu ni affiché, même en
+            // cache (les statistiques, elles, restent calculées sur toute la chronique).
+            val freeFrom = c.premium.entitlementNow().historyStart(fr.hydroscope.core.model.premium.HistoryKind.HYDRO_DAILY, LocalDate.now())
+            if (freeFrom != null && _history.value.from < freeFrom) {
+                _history.update { it.copy(from = freeFrom, to = maxOf(it.to, freeFrom)) }
+            }
+            _history.update { it.copy(freeFrom = freeFrom) }
             val h = _history.value
             val pts = c.observations.elab(entity, k.q, h.from, h.to)
             _history.update {

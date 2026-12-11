@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValues) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val premiumAccess = fr.hydroscope.app.ui.LocalAppContainer.current.premium
     val available = listOfNotNull(
         Quantity.DISCHARGE.takeIf { state.discharge?.series?.isNotEmpty() == true },
         Quantity.HEIGHT.takeIf { state.height?.series?.isNotEmpty() == true },
@@ -181,6 +182,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             onClick = {
                 scope.launch {
                     val st = state.station ?: return@launch
+                    if (!premiumAccess.guard(fr.hydroscope.core.model.premium.PremiumFeature.CSV_EXPORT, fr.hydroscope.app.premium.LimitPrompt.CSV_EXPORT)) return@launch
                     val f = CsvExport.write(
                         context,
                         "${st.id.code}_${quantity.symbol}_${range.name}.csv",
@@ -194,6 +196,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
         ) {
             Icon(Icons.Outlined.FileDownload, null)
             Text("  Exporter en CSV")
+            fr.hydroscope.app.feature.premium.PremiumLabel()
         }
         }
         SourcesNote(state)

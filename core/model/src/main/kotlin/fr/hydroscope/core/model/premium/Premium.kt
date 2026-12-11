@@ -160,3 +160,17 @@ object ActiveSelection {
         return if (picked.isEmpty()) allInOrder.take(limit) else picked.take(limit)
     }
 }
+
+/**
+ * Fenêtre d'historique gratuite (§ 11) : seuls les éléments datés depuis [from] sont affichés,
+ * mais la dernière observation disponible reste TOUJOURS visible avec sa date, même plus ancienne.
+ */
+object HistoryWindow {
+    fun <T> apply(items: List<T>, from: LocalDate?, dateOf: (T) -> LocalDate): List<T> {
+        if (from == null || items.isEmpty()) return items
+        val kept = items.filter { !dateOf(it).isBefore(from) }
+        if (kept.isNotEmpty()) return kept
+        val last = items.maxOf(dateOf)
+        return items.filter { dateOf(it) == last }
+    }
+}

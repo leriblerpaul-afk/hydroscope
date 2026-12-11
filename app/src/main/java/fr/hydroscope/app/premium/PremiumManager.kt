@@ -52,6 +52,34 @@ private data class PremiumFile(
     val activeAlerts: List<String> = emptyList(),
 )
 
+/** Moments de proposition Premium (cahier des charges § 27), toujours fermables. */
+enum class LimitPrompt(val title: String, val message: String) {
+    FAVORITES(
+        "Cinq favoris en version gratuite",
+        "Vous suivez déjà cinq stations. Avec HydroScope Premium, suivez tous les cours d'eau, nappes et sites qui vous intéressent, sans limite commerciale. Aucun favori existant n'a été retiré.",
+    ),
+    ALERTS(
+        "Deux alertes actives en version gratuite",
+        "Vous avez déjà deux alertes actives. Avec HydroScope Premium, configurez des alertes sur toutes les stations qui comptent pour vous. Vous pouvez aussi désactiver une alerte existante.",
+    ),
+    HISTORY(
+        "Historique complet avec Premium",
+        "La version gratuite affiche une période récente, différente selon le type de données. HydroScope Premium donne accès à l'intégralité des chroniques disponibles.",
+    ),
+    ADVANCED_STATS(
+        "Statistiques avancées avec Premium",
+        "Débits caractéristiques d'étiage (QMNA5, VCN), courbe des débits classés, périodes de retour et comparaisons interannuelles sont réservés à HydroScope Premium.",
+    ),
+    CSV_EXPORT(
+        "Export CSV avec Premium",
+        "L'export des chroniques au format CSV est réservé à HydroScope Premium. Le partage des graphiques reste gratuit.",
+    ),
+    WIDGET(
+        "Widget à plusieurs stations avec Premium",
+        "En version gratuite, le widget affiche une station : votre premier favori actif. Avec HydroScope Premium, il affiche plusieurs stations.",
+    ),
+}
+
 /**
  * Point d'entrée unique des droits Free / Premium (cahier des charges § 29 à § 31) : état de
  * l'abonnement, droits effectifs, limites des favoris et des alertes, sélection des éléments actifs
@@ -193,6 +221,16 @@ class PremiumManager(
 
     suspend fun chooseActiveFavorites(keys: List<String>) = edit { it.copy(activeFavorites = keys) }
 
+    /** Retrait d'un favori à la demande de l'utilisateur (jamais automatiquement). */
+    suspend fun removeFavorite(key: String) {
+        val body = key.substringAfter(':')
+        when (key.substringBefore(':')) {
+            "s" -> fr.hydroscope.core.model.StationId.parse(body)?.let { favorites.remove(it) }
+            "n" -> piezo.setFollowed(body, false)
+            "e" -> fr.hydroscope.app.env.EnvFavorite.parse(body)?.let { envFavorites.set(it, false) }
+        }
+    }
+
     // ------------------------------------------------------------------ alertes (§ 22)
 
     /** Alertes réellement contrôlées : activées par l'utilisateur et dans la limite de sa formule. */
@@ -223,4 +261,21 @@ class PremiumManager(
     }
 
     fun premiumFlow(): Flow<Boolean> = entitlement.map { it.premium }
+
+    // ------------------------------------------------------------------ propositions Premium
+
+    private val _prompts = kotlinx.coroutines.flow.MutableSharedFlow<LimitPrompt>(extraBufferCapacity = 1)
+    /** Propositions à afficher (une boîte de dialogue fermable, gérée à la racine de l'interface). */
+    val prompts: SharedFlow<LimitPrompt> = _prompts
+
+    fun prompt(p: LimitPrompt) { _prompts.tryEmit(p) }
+
+    /** Contrôle métier avant l'ajout d'un favori : false (et proposition) si la limite est atteinte. */
+    suspend fun guardFavoriteAdd(): Boolean = canAddFavorite().also { if (!it) prompt(LimitPrompt.FAVORITES) }
+
+    /** Contrôle métier avant la création ou l'activation d'une alerte. */
+    suspend fun guardAlertEnable(): Boolean = canEnableAlert().also { if (!it) prompt(LimitPrompt.ALERTS) }
+
+    /** Contrôle d'une fonction réservée (export, statistiques avancées…). */
+    suspend fun guard(feature: PremiumFeature, p: LimitPrompt): Boolean = allows(feature).also { if (!it) prompt(p) }
 }

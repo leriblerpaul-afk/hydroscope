@@ -159,6 +159,8 @@ fun ExploreScreen(
                 }
             }
             item { HorizontalDivider() }
+            item { NavRow(Icons.Outlined.WorkspacePremium, "HydroScope Premium", "Historiques longs, statistiques avancées, export", onOpenPremium) }
+            item { HorizontalDivider() }
             item {
                 Text(
                     "Modules",
@@ -177,7 +179,6 @@ fun ExploreScreen(
                 }
             }
             item { HorizontalDivider(Modifier.padding(top = Spacing.sm)) }
-            item { NavRow(Icons.Outlined.WorkspacePremium, "HydroScope Premium", "Historiques longs, statistiques avancées, export", onOpenPremium) }
             item { NavRow(Icons.Outlined.Settings, "Réglages", "Abonnement, affichage, thème, données locales", onOpenSettings) }
             item { NavRow(Icons.Outlined.Source, "Sources et licences", "Producteurs des données, conditions de réutilisation", onOpenSources) }
             item { NavRow(Icons.Outlined.Info, "À propos", "Version, confidentialité, avertissements", onOpenAbout) }

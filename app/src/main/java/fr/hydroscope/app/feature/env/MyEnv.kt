@@ -183,6 +183,7 @@ fun MyEnv(
                         Column(Modifier.weight(1f)) {
                             Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             item.place?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                            fr.hydroscope.app.feature.premium.InactiveFavoriteBadge("e:${item.fav.key}")
                             Text(
                                 item.value ?: "—",
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),

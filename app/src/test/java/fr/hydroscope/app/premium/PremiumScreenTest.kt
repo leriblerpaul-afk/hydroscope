@@ -3,6 +3,9 @@ package fr.hydroscope.app.premium
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -46,11 +49,17 @@ class PremiumScreenTest {
     private fun has(t: String) = rule.onAllNodesWithText(t, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(t: String, ms: Long = 20_000) = rule.waitUntil(ms) { has(t) }
     private fun click(t: String) = rule.onAllNodesWithText(t, substring = true).onFirst().performClick()
+    /** Fait défiler la liste jusqu'au texte (les éléments hors écran d'une liste ne sont pas composés). */
+    private fun reveal(t: String) {
+        rule.waitUntil(20_000) { rule.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, substring = true))
+    }
     private fun scrollTo(t: String) = rule.onAllNodesWithText(t, substring = true).onFirst().performScrollTo()
 
     @Test fun premiumScreenAndSubscriptionStatus() {
         waitFor("Mes stations", 30_000)
         click("Explorer")
+        reveal("HydroScope Premium")
         waitFor("HydroScope Premium")
         click("HydroScope Premium")
         waitFor("Comprenez l'eau")
@@ -67,6 +76,7 @@ class PremiumScreenTest {
 
         // Statut gratuit dans les réglages.
         rule.activity.onBackPressedDispatcher.let { rule.runOnUiThread { it.onBackPressed() } }
+        reveal("Réglages")
         waitFor("Réglages")
         click("Réglages")
         waitFor("Offre actuelle : HydroScope Free")
@@ -75,7 +85,7 @@ class PremiumScreenTest {
 
         // Achat (faux Google Play) : les droits suivent l'état renvoyé.
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        waitFor("HydroScope Premium")
+        reveal("HydroScope Premium")
         click("HydroScope Premium")
         waitFor("Offre annuelle")
         scrollTo("Essayer gratuitement 7 jours")

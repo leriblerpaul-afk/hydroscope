@@ -65,11 +65,12 @@ import java.time.Instant
 
 /** Onglet « Alertes » : toutes les alertes personnelles, état des notifications. */
 @Composable
-fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
+fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManageActive: () -> Unit = {}) {
     val container = LocalAppContainer.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val rules by remember { container.alerts.observe() }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeIds by remember { container.premium.activeAlerts }.collectAsStateWithLifecycle(initialValue = null)
     var notifAllowed by remember { mutableStateOf(Notifier.allowed(ctx)) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifAllowed = Notifier.allowed(ctx) }
     // Retour des réglages Android : l'autorisation a pu changer.
@@ -92,7 +93,7 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                     }
                     Text("Alertes", style = MaterialTheme.typography.headlineLarge, color = Color.White)
                     Text(
-                        when (val n = rules.count { it.enabled }) {
+                        when (val n = activeIds?.size ?: rules.count { it.enabled }) {
                             0 -> "Aucune alerte active"
                             1 -> "1 alerte active"
                             else -> "$n alertes actives"
@@ -127,6 +128,19 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
                 }
             }
         }
+        val suspended = activeIds?.let { ids -> rules.count { it.enabled && it.id !in ids } } ?: 0
+        if (suspended > 0) {
+            item(key = "gratuit") {
+                SectionCard("Alertes suspendues (version gratuite)") {
+                    Text(
+                        "$suspended alerte(s) conservée(s) mais non contrôlée(s) : la version gratuite contrôle deux alertes. " +
+                            "Choisissez lesquelles, ou retrouvez-les toutes avec HydroScope Premium.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedButton(onClick = onManageActive, modifier = Modifier.padding(top = 8.dp)) { Text("Choisir mes alertes actives") }
+                }
+            }
+        }
         if (rules.any { it.enabled }) {
             item(key = "arriere-plan") { BackgroundCard() }
         }
@@ -155,8 +169,9 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
             AlertRow(
                 r = r,
                 now = now,
+                suspendedByPlan = r.enabled && activeIds?.let { r.id !in it } == true,
                 onOpen = { onOpenStation(r.stationId) },
-                onToggle = { on -> scope.launch { container.alerts.setEnabled(r.id, on) } },
+                onToggle = { on -> scope.launch { if (!on || container.premium.guardAlertEnable()) container.alerts.setEnabled(r.id, on) } },
                 onDelete = { scope.launch { container.alerts.remove(r.id) } },
             )
         }
@@ -181,7 +196,7 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit) {
 }
 
 @Composable
-private fun AlertRow(r: AlertRule, now: Instant, onOpen: () -> Unit, onToggle: (Boolean) -> Unit, onDelete: () -> Unit) {
+private fun AlertRow(r: AlertRule, now: Instant, suspendedByPlan: Boolean = false, onOpen: () -> Unit, onToggle: (Boolean) -> Unit, onDelete: () -> Unit) {
     val alarm = r.active && r.enabled
     SectionCard(null, modifier = Modifier.clickable(onClick = onOpen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -203,6 +218,7 @@ private fun AlertRow(r: AlertRule, now: Instant, onOpen: () -> Unit, onToggle: (
                 Text(
                     when {
                         !r.enabled -> "En pause"
+                        suspendedByPlan -> "Suspendue (version gratuite) : conservée, non contrôlée"
                         lastValue != null && lastAt != null ->
                             (if (alarm) "Condition remplie · " else "") + "dernière mesure ${FrenchFormat.valueWithUnit(r.quantityEnum, lastValue)} " +
                                 FrenchDates.relative(Instant.ofEpochSecond(lastAt), now, Zones.PARIS)

@@ -81,3 +81,16 @@ class PurchaseSignatureTest {
         assertFalse(Entitlement.resolve(SubscriptionState.Suspended, cache, Instant.parse("2026-12-11T12:00:00Z")).premium)
     }
 }
+
+class HistoryWindowTest {
+    private val d = LocalDate.of(2026, 12, 11)
+
+    @Test fun keepsWindowAndAlwaysTheLatestObservation() {
+        val items = listOf(d.minusYears(5), d.minusYears(2), d.minusMonths(3))
+        assertEquals(listOf(d.minusMonths(3)), HistoryWindow.apply(items, d.minusYears(1)) { it })
+        assertEquals(items, HistoryWindow.apply(items, null) { it })
+        // Rien dans la fenêtre : la dernière observation reste affichée avec sa date.
+        val old = listOf(d.minusYears(6), d.minusYears(4), d.minusYears(4))
+        assertEquals(listOf(d.minusYears(4), d.minusYears(4)), HistoryWindow.apply(old, d.minusYears(3)) { it })
+    }
+}
