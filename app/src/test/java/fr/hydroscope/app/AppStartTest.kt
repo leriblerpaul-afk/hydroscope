@@ -207,6 +207,19 @@ class AppStartTest {
         rule.onAllNodesWithContentDescription("Mode expert actif, passer en mode grand public").onFirst().performClick()
     }
 
+    /** Nouvel appui sur l'onglet en cours : retour à son écran principal (demande du 11/12/2026). */
+    @Test fun retapTabReturnsToRoot() {
+        waitAny("Mes stations")
+        rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
+        rule.waitUntil(30_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        clickText("Accueil")
+        waitAny("Mes stations")
+        clickText("Alertes")
+        waitAny("Mes alertes")
+        clickText("Alertes")
+        waitAny("Mes alertes")
+    }
+
     @Test fun alertsTab() {
         waitAny("Mes stations")
         clickText("Alertes")

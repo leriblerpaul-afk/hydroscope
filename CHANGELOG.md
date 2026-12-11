@@ -53,6 +53,12 @@ Retours sur test15 (11/12/2026).
 - Carte « Qualité » : couches Physico-chimie, Macroinvertébrés (I2M2 depuis 3 ans) et Poissons
   (pêches depuis 4 ans), cumulables.
 
+Retours sur test17 (11/12/2026).
+
+- Barre du bas : un nouvel appui sur l'onglet où l'on se trouve (Accueil, Carte, Alertes,
+  Explorer) referme les fiches ouvertes et revient à l'écran principal de cet onglet. L'onglet reste
+  allumé quand une fiche est ouverte par-dessus.
+
 Retours sur test16 (11/12/2026).
 
 - Mode sombre, vérifié dans toute l'appli : la pastille de situation des nappes (« modérément

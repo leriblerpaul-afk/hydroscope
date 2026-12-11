@@ -17,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -97,19 +100,36 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
     }
     val backStack by nav.currentBackStackEntryAsState()
     val destination = backStack?.destination
+    // Onglet dans lequel on se trouve, même quand une fiche est ouverte par-dessus.
+    var currentTab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(destination) {
+        val i = topLevels.indexOfFirst { t -> destination?.hierarchy?.any { it.hasRoute(t.route::class) } == true }
+        if (i >= 0) currentTab = i
+    }
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar {
-                topLevels.forEach { item ->
-                    val selected = destination?.hierarchy?.any { it.hasRoute(item.route::class) } == true
+                topLevels.forEachIndexed { index, item ->
                     NavigationBarItem(
-                        selected = selected,
+                        selected = index == currentTab,
                         onClick = {
-                            nav.navigate(item.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            if (index == currentTab) {
+                                // Nouvel appui sur l'onglet en cours : retour à son écran principal
+                                // (fiches ouvertes refermées), comme le demandait Paul le 11/12/2026.
+                                if (!nav.popBackStack(item.route, inclusive = false)) {
+                                    nav.navigate(item.route) {
+                                        popUpTo(nav.graph.findStartDestination().id)
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
+                                currentTab = index
+                                nav.navigate(item.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
                             }
                         },
                         icon = { Icon(item.icon, contentDescription = null) },
