@@ -104,6 +104,7 @@ internal fun AnalysesTab(vm: StationViewModel) {
         if (a.inter != null) InterannualCard(a, vm::toggleAnalysisYear)
         if (a.inter != null) ThresholdCard(a, vm::setThresholdQuery)
         if (a.inter != null) CalendarCard(a)
+        if (a.inter != null) CompareCard(vm)
         Spacer(Modifier.height(32.dp).navigationBarsPadding())
     }
 }

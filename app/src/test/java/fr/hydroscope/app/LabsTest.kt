@@ -75,6 +75,13 @@ class LabsTest {
         assumeTrue("Référentiel Hub'Eau indisponible pendant le test", found)
         rule.onAllNodesWithText("Code U263401001", useUnmergedTree = true).onFirst().performClick()
         waitAny("En ce moment", timeoutMs = 180_000)
+        // Comparateur : une autre station réelle de la Loue mise en favori (référentiel Hub'Eau).
+        val c = (org.robolectric.RuntimeEnvironment.getApplication() as HydroScopeApplication).container
+        val other = kotlinx.coroutines.runBlocking {
+            c.stations.search("Loue").firstOrNull { it.id.code != "U263401001" && it.id.code.startsWith("U26") }
+                ?.also { c.favorites.add(it.id) }
+        }
+        println("[labs] station comparée : ${other?.id} ${other?.label}")
         rule.onAllNodesWithContentDescription("Mode grand public actif, passer en mode expert").onFirst().performClick()
         waitAny("Analyses")
         clickText("Analyses")
@@ -91,8 +98,17 @@ class LabsTest {
 
         // Seuils : médiane de la chronique, puis étiage sur l'été.
         scrollTo("Seuils et épisodes")
+        val chips = rule.onAllNodesWithText("Médiane : ", substring = true).fetchSemanticsNodes()
+        println("[labs] puces médiane trouvées : ${chips.size} ${chips.map { it.config }}")
         rule.onAllNodesWithText("Médiane : ", substring = true).onFirst().performScrollTo().performClick()
-        waitAny("Nombre d'épisodes", timeoutMs = 60_000)
+        rule.waitForIdle()
+        if (!tryWaitAny("Nombre d'épisodes", "Aucun jour mesuré", timeoutMs = 60_000)) {
+            shot("L4_echec_seuil")
+            val texts = rule.onAllNodes(androidx.compose.ui.test.hasText("", substring = true), useUnmergedTree = true)
+                .fetchSemanticsNodes().mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString() }
+            println("[labs] textes à l'écran : " + texts.filter { "eui" in it || "édiane" in it || "Calculer" in it || "Période" in it }.joinToString(" | "))
+            error("Résultat de l'analyse de seuil absent")
+        }
         scrollTo("Nombre d'épisodes")
         shot("L4_seuil_mediane")
         scrollTo("du seuil, par année")
@@ -109,5 +125,16 @@ class LabsTest {
         rule.onAllNodesWithText("Toutes les années, par mois").onFirst().performScrollTo().performClick()
         scrollTo("Mois classé selon")
         shot("L8_calendrier_mois")
+
+        if (other != null) {
+            scrollTo("Comparer avec d'autres stations")
+            rule.onAllNodesWithText(other.label.take(40), substring = true).onFirst().performScrollTo().performClick()
+            waitAny("Décalage temporel", "Chronique impossible", "Pas de débits", timeoutMs = 300_000)
+            Thread.sleep(1_000)
+            scrollTo("Comparer avec d'autres stations")
+            shot("L9_comparateur")
+            scrollTo("Décalage temporel")
+            shot("L10_decalage")
+        }
     }
 }

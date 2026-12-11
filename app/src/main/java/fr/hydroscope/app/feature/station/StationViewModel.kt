@@ -102,6 +102,25 @@ data class StatsState(
 
 /** Onglet « Analyses » (nouveautés en test, version perso) : chronique journalière complète des débits. */
 const val MAX_YEARS_SHOWN = 8
+const val MAX_COMPARED = 9
+
+/** Station ajoutée au comparateur : chronique des débits journaliers, module et surface du bassin. */
+data class ComparedStation(
+    val station: Station,
+    val daily: List<DailyValue> = emptyList(),
+    val module: Double? = null,
+    val areaKm2: Double? = null,
+    val loading: Boolean = true,
+    val error: String? = null,
+)
+
+data class CompareState(
+    /** Stations hydrométriques favorites proposées à la comparaison (hors station affichée). */
+    val candidates: List<Station> = emptyList(),
+    val selected: List<ComparedStation> = emptyList(),
+    /** Station affichée (référence). */
+    val reference: ComparedStation? = null,
+)
 
 data class AnalysesState(
     val daily: List<DailyValue> = emptyList(),
@@ -350,6 +369,47 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
     }
 
     private var thresholdJob: Job? = null
+
+    private val _compare = MutableStateFlow(CompareState())
+    val compare: StateFlow<CompareState> = _compare
+
+    private suspend fun loadCompared(st: Station): ComparedStation {
+        val today = LocalDate.now(_state.value.zone)
+        val stats = c.stats.compute(st, false, today)
+        if (stats.isFailure) return ComparedStation(st, loading = false, error = "Chronique impossible à télécharger.")
+        val daily = c.observations.elab(c.stats.dischargeEntity(st), ElabQuantity.QMNJ)
+        if (daily.isEmpty()) return ComparedStation(st, loading = false, error = "Pas de débits journaliers publiés.")
+        val module = (stats.getOrNull() as? StationStats.Discharge)?.stats?.module
+        val area = st.siteCode?.let { runCatching { c.sites.get(it) }.getOrNull() }?.catchmentAreaKm2
+        return ComparedStation(st, daily, module, area, loading = false)
+    }
+
+    /** Prépare le comparateur : référence (station affichée) et favoris hydrométriques proposés. */
+    fun loadCompare() {
+        val station = _state.value.station ?: return
+        if (_compare.value.reference != null) return
+        viewModelScope.launch {
+            val favs = c.stations.getAll(c.favorites.all().filter { it != station.id })
+                .filter { it.id.provider == station.id.provider }
+            _compare.update { it.copy(candidates = favs, reference = ComparedStation(station)) }
+            val ref = loadCompared(station)
+            _compare.update { it.copy(reference = ref) }
+        }
+    }
+
+    fun toggleCompared(st: Station) {
+        val cur = _compare.value.selected
+        if (cur.any { it.station.id == st.id }) {
+            _compare.update { s -> s.copy(selected = s.selected.filterNot { it.station.id == st.id }) }
+            return
+        }
+        if (cur.size >= MAX_COMPARED) return
+        _compare.update { s -> s.copy(selected = s.selected + ComparedStation(st)) }
+        viewModelScope.launch {
+            val loaded = loadCompared(st)
+            _compare.update { s -> s.copy(selected = s.selected.map { if (it.station.id == st.id) loaded else it }) }
+        }
+    }
 
     fun setThresholdQuery(q: ThresholdQuery) {
         _analyses.update { it.copy(query = q) }
