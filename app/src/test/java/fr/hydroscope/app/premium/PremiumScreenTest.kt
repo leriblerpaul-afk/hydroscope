@@ -92,6 +92,7 @@ class PremiumScreenTest {
         click("Essayer gratuitement 7 jours")
         waitFor("Merci ! HydroScope Premium est activé.")
         assertEquals(1, FakeBillingGateway.current?.purchases)
+        waitFor("Votre formule actuelle")
         scrollTo("Votre formule actuelle")
         assertTrue("formule mémorisée après achat", has("Passer à l'offre mensuelle"))
         shot("44_premium_actif")

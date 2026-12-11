@@ -116,7 +116,7 @@ class LabsTest {
         scrollTo("du seuil, par année")
         shot("L5_seuil_par_annee")
         rule.onAllNodesWithText("En dessous (étiage)").onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        waitAny("Déficit total", "Nombre d'épisodes", timeoutMs = 60_000)
+        waitAny("Déficit total", timeoutMs = 60_000)
         scrollTo("Étiages les plus marqués")
         shot("L6_etiages")
 
