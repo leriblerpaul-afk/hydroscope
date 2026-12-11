@@ -85,17 +85,24 @@ class HubEauEnvironmentLiveTest {
         notice("Qualité station_pc France : count=${all.substringAfter("\"count\":").take(10)}")
         val recent = get("station_pc", "format=json&size=1&fields=code_station&date_debut_prelevement=" + LocalDate.now().minusDays(365))
         notice("Qualité stations avec prélèvement depuis 1 an : count=${recent.substringAfter("\"count\":").take(10)}")
-        val code = Regex("\"code_station\":\"([^\"]+)\"").find(st)?.groupValues?.get(1)
+        val rec25 = get("station_pc", "format=json&size=3&code_departement=25&fields=code_station,libelle_station,nom_cours_eau&date_debut_prelevement=" + LocalDate.now().minusDays(365))
+        notice("Qualité stations dép. 25 prélevées depuis 1 an : ${rec25.substringAfter("\"count\":").take(6)} ${rec25.substringAfter("\"data\"").take(400)}")
+        val code = Regex("\"code_station\":\"([^\"]+)\"").find(rec25)?.groupValues?.get(1)
         if (code != null) {
-            val an = get("analyse_pc", "format=json&size=3&sort=desc&code_station=$code")
-            notice("Qualité analyse_pc $code (3 dernières) : count=${an.substringAfter("\"count\":").take(10)} ${an.substringAfter("\"data\"").take(2200)}")
+            val an = get("analyse_pc", "format=json&size=400&sort=desc&code_station=$code&date_debut_prelevement=" + LocalDate.now().minusDays(400) +
+                "&fields=code_parametre,libelle_parametre,symbole_unite,date_prelevement,resultat,code_remarque,mnemo_remarque,code_qualification,libelle_qualification,code_fraction,libelle_fraction,code_groupe_parametres")
+            notice("Qualité analyse_pc $code depuis 400 j : count=${an.substringAfter("\"count\":").take(8)}")
+            val o = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(an) as kotlinx.serialization.json.JsonObject }.getOrNull()
+            val data = (o?.get("data") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            notice("Qualité clés analyse : ${(data.firstOrNull() as? kotlinx.serialization.json.JsonObject)?.keys}")
+            val dates = data.mapNotNull { (it as kotlinx.serialization.json.JsonObject)["date_prelevement"]?.toString() }.distinct()
+            notice("Qualité dates de prélèvement $code : ${dates.take(15)}")
+            val byParam = data.groupBy { (it as kotlinx.serialization.json.JsonObject)["code_parametre"].toString().trim('"') }
+            for (pc in listOf("1340", "1311", "1312", "1433", "1350", "1335", "1339", "1313", "1302", "1303", "1301", "1305", "1841")) {
+                val first = byParam[pc]?.firstOrNull() as? kotlinx.serialization.json.JsonObject
+                notice("Qualité $code param $pc : ${byParam[pc]?.size ?: 0} analyses ; dernière=${first?.let { f -> listOf("libelle_parametre", "resultat", "symbole_unite", "date_prelevement", "code_remarque", "mnemo_remarque", "libelle_qualification", "libelle_fraction").joinToString(" | ") { k -> f[k].toString() } }}")
+            }
+            notice("Qualité groupes $code : ${data.groupingBy { (it as kotlinx.serialization.json.JsonObject)["code_groupe_parametres"].toString() }.eachCount().entries.take(10)}")
         }
-        for ((p, lib) in listOf("1340" to "nitrates", "1311" to "O2 dissous", "1433" to "orthophosphates", "1350" to "P total", "1335" to "ammonium",
-            "1339" to "nitrites", "1313" to "DBO5", "1302" to "pH", "1303" to "conductivité", "1301" to "température", "1312" to "saturation O2", "1305" to "MES")) {
-            val r = get("analyse_pc", "format=json&size=1&sort=desc&code_parametre=$p&code_departement=25&fields=libelle_parametre,symbole_unite,date_prelevement,resultat,code_remarque,mnemo_remarque,code_station")
-            notice("Qualité param $p ($lib) : count=${r.substringAfter("\"count\":").take(8)} ${r.substringAfter("\"data\"").take(330)}")
-        }
-        val last = get("analyse_pc", "format=json&size=1&sort=desc&fields=date_prelevement,code_station&date_debut_prelevement=" + LocalDate.now().minusDays(120))
-        notice("Qualité prélèvement le plus récent (France) : ${last.substringAfter("\"data\"").take(200)}")
     }
 }
