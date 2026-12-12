@@ -66,9 +66,7 @@ class LookTest {
         waitFor("Mes stations")
         val c = (org.robolectric.RuntimeEnvironment.getApplication() as HydroScopeApplication).container
         // Le référentiel des stations se télécharge au premier lancement : on l'attend.
-        runCatching {
-            rule.waitUntil(240_000) { kotlinx.coroutines.runBlocking { c.stations.search("Loue").isNotEmpty() } }
-        }
+        kotlinx.coroutines.runBlocking { runCatching { c.stations.syncReferential(force = false) } }
         val added = kotlinx.coroutines.runBlocking {
             val loue = runCatching { c.stations.search("Loue").filter { it.id.code.startsWith("U26") }.take(3) }.getOrDefault(emptyList())
             val doubs = runCatching { c.stations.search("Doubs").filter { it.id.code.startsWith("U2") && !it.id.code.startsWith("U26") }.take(2) }.getOrDefault(emptyList())
