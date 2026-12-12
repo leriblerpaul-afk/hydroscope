@@ -17,9 +17,13 @@ class AppLook(private val context: Context) {
     fun setDynamicColor(on: Boolean) { prefs.edit().putBoolean(KEY_DYNAMIC, on).apply(); _look.value = _look.value.copy(dynamicColor = on) }
     fun setAnimations(on: Boolean) { prefs.edit().putBoolean(KEY_ANIM, on).apply(); _look.value = _look.value.copy(animations = on) }
 
+    /** Dernier fond de carte choisi (nom de l'énumération), ou null. */
+    val baseLayer: String? get() = prefs.getString(KEY_BASE, null)
+    fun setBaseLayer(name: String) { prefs.edit().putString(KEY_BASE, name).apply() }
+
     /** Android permet de couper les animations (accessibilité) : on respecte ce choix. */
     fun systemAnimationsOn(): Boolean =
         runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }.getOrDefault(1f) > 0f
 
-    private companion object { const val KEY_DYNAMIC = "couleurs_dynamiques"; const val KEY_ANIM = "animations" }
+    private companion object { const val KEY_DYNAMIC = "couleurs_dynamiques"; const val KEY_ANIM = "animations"; const val KEY_BASE = "fond_carte" }
 }

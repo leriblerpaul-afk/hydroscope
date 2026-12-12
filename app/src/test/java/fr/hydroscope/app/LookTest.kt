@@ -101,6 +101,24 @@ class LookTest {
         shot("M4_couleurs_fond_ecran")
         tap("Couleurs du fond d'écran") // retour à la palette HydroScope
 
+        // Carte : bouton « Calques » et panneau des fonds de carte.
+        rule.onAllNodesWithText("Carte").onFirst().performClick()
+        rule.waitUntil(30_000) {
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Fond de carte et calques")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Fond de carte et calques")).onFirst().performClick()
+        waitFor("Fond de carte")
+        Thread.sleep(800)
+        shot("M6_carte_calques")
+        rule.onAllNodesWithText("Photo").onFirst().performClick()
+        rule.waitForIdle()
+        assertTrue("Choix du fond non mémorisé", c.look.baseLayer == "PHOTO")
+        shot("M7_carte_photo_choisie")
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        Thread.sleep(3_000)
+        shot("M8_carte_photo")
+
         // Fiche station animée (débit qui défile, courbe qui se dessine).
         rule.activity.onBackPressedDispatcher.onBackPressed()
         rule.waitForIdle()

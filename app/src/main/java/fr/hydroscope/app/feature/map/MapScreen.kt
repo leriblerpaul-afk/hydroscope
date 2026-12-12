@@ -370,7 +370,11 @@ fun MapScreen(
     val vm: MapViewModel = viewModel { MapViewModel(container) }
     val ui by vm.state.collectAsStateWithLifecycle()
     val mapState = vm.mapState
-    var layerName by rememberSaveable { mutableStateOf(BaseLayer.GRIS.name) }
+    val labs = fr.hydroscope.app.Labs.enabled
+    var layerName by rememberSaveable {
+        mutableStateOf(if (labs) container.look.baseLayer.takeIf { n -> BaseLayer.entries.any { it.name == n } } ?: BaseLayer.GRIS.name else BaseLayer.GRIS.name)
+    }
+    var layersSheet by rememberSaveable { mutableStateOf(false) }
     val layer = BaseLayer.valueOf(layerName)
     var dataName by rememberSaveable { mutableStateOf(MapData.RIVIERES.name) }
     val data = MapData.valueOf(dataName)
@@ -621,7 +625,8 @@ fun MapScreen(
                 }
             }
             // Deuxième rangée : calques par-dessus (vigilance, cours d'eau) puis fonds de carte.
-            Row(
+            // Version perso : remplacée par le bouton « Calques » (panneau dédié).
+            if (!labs) Row(
                 Modifier.padding(top = 2.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -683,11 +688,31 @@ fun MapScreen(
             }
         }
 
+        if (layersSheet) {
+            MapLayersSheet(
+                base = layer,
+                onBase = { b -> layerName = b.name; container.look.setBaseLayer(b.name) },
+                vigilance = showVigilance,
+                onVigilance = { showVigilance = it; sectionCode = null },
+                rivers = showRivers,
+                onRivers = { showRivers = it },
+                onDismiss = { layersSheet = false },
+            )
+        }
+
         // Zoom.
         Column(
             Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (labs) {
+                androidx.compose.material3.FloatingActionButton(
+                    onClick = { layersSheet = true },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Icon(androidx.compose.material.icons.Icons.Outlined.Layers, contentDescription = "Fond de carte et calques")
+                }
+            }
             SmallFloatingActionButton(onClick = { mapState.zoom = (mapState.zoom + 1).coerceAtMost(layer.maxZoom.toDouble()) }) {
                 Icon(Icons.Outlined.Add, contentDescription = "Zoomer")
             }
