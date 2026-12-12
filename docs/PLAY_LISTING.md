@@ -40,6 +40,7 @@ HydroScope est gratuit au téléchargement et utilisable sans abonnement : donn�
 HydroScope Premium (abonnement mensuel ou annuel, facultatif) débloque :
 • les historiques complets disponibles (jusqu'à plusieurs décennies selon les stations) ;
 • les statistiques avancées : débits d'étiage de référence (QMNA5, VCN3, VCN10), courbe des débits classés, moyennes mensuelles, crues de période de retour 5 à 50 ans, classements interannuels des nappes ;
+• les outils d'analyse (mode expert) : comparaison interannuelle des débits, seuils et épisodes (jours au-dessus ou en dessous d'un débit, déficit d'étiage, période et saison au choix), calendrier hydrologique, comparateur jusqu'à 10 stations (module, débit spécifique, décalage temporel) ;
 • l'export des données au format CSV ;
 • des favoris et des alertes sans limite commerciale, un widget à plusieurs stations.
 L'abonnement se renouvelle automatiquement et se résilie à tout moment depuis Google Play.

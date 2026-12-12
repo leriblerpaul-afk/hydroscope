@@ -269,8 +269,8 @@ fun HomeScreen(
 /** Onglet « Débits » : vigilance, stations suivies rangées par cours d'eau, widget. */
 @Composable
 private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch: () -> Unit, footer: @Composable () -> Unit) {
-    // Dossiers de favoris : nouveauté en test (version perso).
-    val labsFolders = fr.hydroscope.app.Labs.enabled
+    // Dossiers de favoris (ouverts à tous).
+    val labsFolders = true
     val container = fr.hydroscope.app.ui.LocalAppContainer.current
     val folders by remember(container) { container.folders.observe() }
         .collectAsStateWithLifecycle(initialValue = fr.hydroscope.app.favorites.Folders())

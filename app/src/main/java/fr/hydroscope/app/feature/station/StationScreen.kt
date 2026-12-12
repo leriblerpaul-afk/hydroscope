@@ -56,13 +56,8 @@ import fr.hydroscope.core.hydrology.RefValues
 import fr.hydroscope.core.model.ReadingMode
 import fr.hydroscope.core.model.StationId
 
-private val TABS: List<String>
-    get() = if (fr.hydroscope.app.Labs.enabled) {
-        listOf("Direct", "Historique", "Statistiques", "Analyses", "Infos")
-    } else {
-        listOf("Direct", "Historique", "Statistiques", "Infos")
-    }
-private val ANALYSES_TAB: Int get() = if (fr.hydroscope.app.Labs.enabled) 3 else -1
+private val TABS = listOf("Direct", "Historique", "Statistiques", "Analyses", "Infos")
+private const val ANALYSES_TAB = 3
 
 @Composable
 fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMode: () -> Unit, onBack: () -> Unit) {

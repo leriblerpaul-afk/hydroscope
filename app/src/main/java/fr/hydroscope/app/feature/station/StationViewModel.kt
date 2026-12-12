@@ -344,6 +344,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
         if (analysesJob?.isActive == true || _analyses.value.inter != null || _analyses.value.noDischarge) return
         val station = _state.value.station ?: return
         analysesJob = viewModelScope.launch {
+            if (!c.premium.allows(fr.hydroscope.core.model.premium.PremiumFeature.ANALYSIS_TOOLS)) return@launch
             _analyses.update { it.copy(loading = "Téléchargement de la chronique des débits journaliers…", error = null) }
             val today = LocalDate.now(_state.value.zone)
             val res = c.stats.compute(station, false, today)

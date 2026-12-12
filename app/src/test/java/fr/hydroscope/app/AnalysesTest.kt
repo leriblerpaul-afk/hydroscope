@@ -32,18 +32,17 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Nouveautés en test (visibles dans la version « perso » ; activées ici par [Labs.override]) :
- * onglet Analyses d'une station réelle (la Loue à Champagne-sur-Loue).
+ * Onglet Analyses (Premium) d'une station réelle (la Loue à Champagne-sur-Loue) : présentation
+ * en version gratuite, puis outils après un abonnement simulé par le faux Google Play des tests.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
-class LabsTest {
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = fr.hydroscope.app.premium.FakeBillingApplication::class)
+class AnalysesTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val outDir = System.getenv("SCREENSHOTS")?.takeIf { it.isNotBlank() }
 
     @After fun noCrashRecorded() {
-        Labs.override = null
         assertNull("Plantage enregistré pendant le test", CrashRecorder.pending(rule.activity.applicationContext))
     }
 
@@ -71,7 +70,6 @@ class LabsTest {
     private fun clickText(text: String) = rule.onAllNodesWithText(text).onFirst().performClick()
 
     @Test fun analysesTab() {
-        Labs.override = true
         waitAny("Mes stations")
         rule.onAllNodesWithContentDescription("Rechercher une station").onFirst().performClick()
         rule.onNode(hasSetTextAction()).performTextInput("U263401001")
@@ -94,6 +92,11 @@ class LabsTest {
         rule.onAllNodesWithContentDescription("Mode grand public actif, passer en mode expert").onFirst().performClick()
         waitAny("Analyses")
         clickText("Analyses")
+        waitAny("Réservés à HydroScope Premium", timeoutMs = 30_000)
+        shot("L0_analyses_free")
+        fr.hydroscope.app.premium.FakeBillingGateway.current!!.snapshot.value = fr.hydroscope.app.premium.PlaySnapshot(
+            fr.hydroscope.core.model.premium.SubscriptionState.Active("yearly", true, java.time.Instant.now()), null, java.time.Instant.now(),
+        )
         waitAny("Comparaison interannuelle", "Chronique impossible", "ne publie pas", timeoutMs = 300_000)
         Thread.sleep(1_000)
         shot("L1_analyses_interannuel")

@@ -68,22 +68,38 @@ private val YEAR_COLORS = listOf(
     Color(0xFF7B1FA2), Color(0xFFEF6C00), Color(0xFF546E7A), Color(0xFF2E7D32),
 )
 
-/** Petit bandeau rappelant que l'onglet regroupe des fonctions en test (version perso uniquement). */
+/** Version gratuite : présentation des outils, sans aucune valeur calculée ni fictive. */
 @Composable
-internal fun LabsBanner() {
-    Text(
-        "Nouveautés en test, visibles seulement dans ta version perso. Elles ne sont pas encore dans la version Play Store.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-    )
+private fun AnalysesLocked() {
+    val c = fr.hydroscope.app.ui.LocalAppContainer.current
+    SectionCard("Outils d'analyse", subtitle = "Réservés à HydroScope Premium") {
+        listOf(
+            "Comparaison interannuelle" to "L'année en cours face aux années passées, aux années les plus sèches et les plus humides.",
+            "Seuils et épisodes" to "Jours au-dessus ou en dessous d'un débit, épisodes, déficit d'étiage, saisons et période au choix.",
+            "Calendrier hydrologique" to "Chaque jour ou chaque mois coloré selon sa position par rapport aux autres années.",
+            "Comparateur multistation" to "Jusqu'à 10 stations superposées, module, débit spécifique et décalage temporel.",
+        ).forEach { (t, d) ->
+            Text(t, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+            Text(d, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Button(onClick = { c.premium.prompt(fr.hydroscope.app.premium.LimitPrompt.ANALYSES) }, modifier = Modifier.padding(top = 10.dp)) {
+            Text("Découvrir Premium")
+        }
+    }
 }
 
 @Composable
 internal fun AnalysesTab(vm: StationViewModel) {
     val a by vm.analyses.collectAsStateWithLifecycle()
+    val entitlement by fr.hydroscope.app.ui.LocalAppContainer.current.premium.entitlement.collectAsStateWithLifecycle()
+    val allowed = entitlement.allows(fr.hydroscope.core.model.premium.PremiumFeature.ANALYSIS_TOOLS)
+    androidx.compose.runtime.LaunchedEffect(allowed) { if (allowed) vm.loadAnalyses() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        LabsBanner()
+        if (!allowed) {
+            AnalysesLocked()
+            Spacer(Modifier.height(32.dp).navigationBarsPadding())
+            return@Column
+        }
         a.loading?.let {
             Column(Modifier.padding(16.dp)) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())

@@ -4,6 +4,13 @@
 
 Cahier des charges V1.0 du 11/12/2026 (Premium et publication Google Play).
 
+- Onglet « Analyses » des stations (mode expert, Premium ; validé par le propriétaire le 12/12/2026
+  sur la version perso) : comparaison interannuelle, seuils et épisodes avec période libre sur
+  calendrier, calendrier hydrologique, comparateur multistation. En version gratuite : présentation
+  des outils, sans aucune valeur.
+- Dossiers de favoris (accueil, onglet Débits), pour tous.
+- Correction : infobulle des graphiques plus large que le graphique (plantage).
+
 - HydroScope Premium par Google Play Billing 9.1.0 : formules mensuelle et annuelle, essai de
   7 jours seulement si Google Play le propose, prix toujours fournis par Google Play, changement de
   formule, restauration automatique et bouton « Restaurer mes achats », paiement en attente et

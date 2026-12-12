@@ -35,11 +35,6 @@ internal fun FolderModeBar(byFolder: Boolean, onMode: (Boolean) -> Unit, onManag
             FilterChip(selected = byFolder, onClick = { onMode(true) }, label = { Text("Par dossier") })
             TextButton(onClick = onManage) { Text("Dossiers…") }
         }
-        Text(
-            "Dossiers : nouveauté en test (version perso).",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

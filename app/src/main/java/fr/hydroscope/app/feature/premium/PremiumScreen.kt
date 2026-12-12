@@ -114,7 +114,7 @@ fun PremiumScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit) {
             }
             SubscriptionStatusCard()
             Benefit(Icons.Outlined.History, "Remontez plus loin dans le temps", "Consultez plusieurs décennies de données historiques selon les chroniques disponibles.")
-            Benefit(Icons.Outlined.Insights, "Approfondissez vos analyses", "Accédez aux statistiques hydrologiques et environnementales avancées.")
+            Benefit(Icons.Outlined.Insights, "Approfondissez vos analyses", "Accédez aux statistiques avancées et aux outils d'analyse : comparaison interannuelle, seuils et épisodes, calendrier hydrologique, comparateur multistation.")
             Benefit(Icons.Outlined.TravelExplore, "Suivez tous vos territoires", "Enregistrez davantage de stations et configurez vos alertes personnalisées.")
             Benefit(Icons.Outlined.CloudDownload, "Exploitez vos données", "Exportez les chroniques et résultats disponibles directement depuis HydroScope.")
             Benefit(Icons.Outlined.FavoriteBorder, "Soutenez un projet indépendant", "Contribuez au développement d'une application spécialisée, accessible et sans publicité.")

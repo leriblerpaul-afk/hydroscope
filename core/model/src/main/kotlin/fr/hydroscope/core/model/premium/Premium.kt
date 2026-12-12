@@ -65,6 +65,8 @@ enum class PremiumFeature(val title: String) {
     ADVANCED_GROUNDWATER_STATS("Statistiques piézométriques avancées"),
     ADVANCED_TEMPERATURE_STATS("Statistiques thermiques avancées"),
     ADVANCED_INTERANNUAL_ANALYSIS("Comparaisons interannuelles avancées"),
+    /** Onglet Analyses : comparaison interannuelle, seuils et épisodes, calendrier, comparateur multistation. */
+    ANALYSIS_TOOLS("Outils d'analyse"),
     CSV_EXPORT("Export CSV"),
     MULTIPLE_WIDGET_STATIONS("Widget à plusieurs stations"),
     ;

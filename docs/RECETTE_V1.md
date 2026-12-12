@@ -36,6 +36,7 @@ Android 16, ni d'achat réel n'a été effectué par Claude.**
 | Historique gratuit : fenêtre + dernière mesure toujours visible | ✅ `PremiumTest.keepsWindowAndAlwaysTheLatestObservation` |
 | Écran Premium, prix Google Play, économie calculée, essai si proposé | ✅ `PremiumScreenTest` (faux Google Play, prix fictifs) 🖼 |
 | Statut dans Réglages | ✅ `PremiumScreenTest` 🖼 |
+| Onglet Analyses : présentation en Free, outils en Premium | ✅ `AnalysesTest.analysesTab` (vraie station, faux Google Play) 🖼 |
 | Historiques limités, CSV et statistiques avancées verrouillés | 🧑 visuel sur téléphone (code centralisé, pas de test d'écran dédié) |
 
 ## 64. Google Play Billing (vrais achats)

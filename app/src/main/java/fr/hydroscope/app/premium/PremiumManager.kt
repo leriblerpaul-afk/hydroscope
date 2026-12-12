@@ -74,6 +74,10 @@ enum class LimitPrompt(val title: String, val message: String) {
         "Export CSV avec Premium",
         "L'export des chroniques au format CSV est réservé à HydroScope Premium. Le partage des graphiques reste gratuit.",
     ),
+    ANALYSES(
+        "Outils d'analyse avec Premium",
+        "Comparaison interannuelle, seuils et épisodes (connexion, crue, étiage), calendrier hydrologique et comparateur multistation sont réservés à HydroScope Premium.",
+    ),
     WIDGET(
         "Widget à plusieurs stations avec Premium",
         "En version gratuite, le widget affiche une station : votre premier favori actif. Avec HydroScope Premium, il affiche plusieurs stations.",
