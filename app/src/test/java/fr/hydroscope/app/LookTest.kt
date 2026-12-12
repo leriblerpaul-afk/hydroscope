@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import org.junit.After
 import org.junit.Assert.assertNull
@@ -86,7 +87,10 @@ class LookTest {
 
         // Réglages : carte « Apparence ».
         rule.onAllNodesWithText("Explorer").onFirst().performClick()
-        waitFor("Réglages")
+        waitFor("Modules")
+        // Liste paresseuse : amener « Réglages » à l'écran avant de le toucher.
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(androidx.compose.ui.test.hasText("Réglages"))
         rule.onAllNodesWithText("Réglages").onFirst().performClick()
         waitFor("Apparence")
         rule.onAllNodesWithText("Apparence").onFirst().performScrollTo()
