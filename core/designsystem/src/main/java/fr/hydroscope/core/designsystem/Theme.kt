@@ -34,10 +34,23 @@ internal val HydroShapes = Shapes(
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
-fun HydroScopeTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+fun HydroScopeTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    /** Couleurs tirées du fond d'écran (Android 12 et plus) ; sinon palette HydroScope. */
+    dynamicColor: Boolean = false,
+    motion: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scheme = when {
+        dynamicColor && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S ->
+            if (darkTheme) androidx.compose.material3.dynamicDarkColorScheme(context) else androidx.compose.material3.dynamicLightColorScheme(context)
+        darkTheme -> DarkColors
+        else -> LightColors
+    }
+    CompositionLocalProvider(LocalDarkTheme provides darkTheme, LocalMotion provides motion) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = scheme,
             typography = HydroTypography,
             shapes = HydroShapes,
             content = content,

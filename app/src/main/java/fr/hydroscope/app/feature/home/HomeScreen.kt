@@ -1,5 +1,10 @@
 package fr.hydroscope.app.feature.home
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -287,6 +292,12 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
             moving = null
         }
     }
+    // Groupes repliables (version perso d'abord) : toucher le titre d'un cours d'eau ou d'un dossier.
+    val collapsible = fr.hydroscope.app.Labs.enabled
+    val motion = fr.hydroscope.core.designsystem.LocalMotion.current
+    var foldedRaw by rememberSaveable { mutableStateOf("") }
+    val folded: Set<String> = if (foldedRaw.isEmpty()) emptySet() else foldedRaw.split(FOLD_SEP).toSet()
+    fun setFolded(v: Set<String>) { foldedRaw = v.joinToString(FOLD_SEP) }
     if (manage) ManageFoldersDialog(folders, onDismiss = { manage = false }, onCreate = { n -> edit { it.create(n) } }, onDelete = { n -> edit { it.delete(n) } })
 
     LazyColumn(
@@ -336,14 +347,21 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
             }
         }
         groups.forEach { (river, list) ->
+            val isFolded = collapsible && river in folded
             item(key = "riviere:$river") {
-                Text(
-                    river, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(start = 24.dp, top = 8.dp),
-                )
+                if (collapsible) {
+                    GroupHeader(river, list.size, isFolded, animateItemIf(motion)) {
+                        setFolded(if (isFolded) folded - river else folded + river)
+                    }
+                } else {
+                    Text(
+                        river, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.padding(start = 24.dp, top = 8.dp),
+                    )
+                }
             }
-            items(list, key = { it.station.id.toString() }) { f ->
-                FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) }
+            if (!isFolded) items(list, key = { it.station.id.toString() }) { f ->
+                Box(animateItemIf(motion)) { FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) } }
                 if (byFolder) {
                     TextButton(onClick = { moving = f.station.id.toString() to f.station.label }, modifier = Modifier.padding(start = 20.dp)) {
                         Text("Ranger dans un dossier…", style = MaterialTheme.typography.labelMedium)
@@ -527,5 +545,34 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                 }
             }
         }
+    }
+}
+
+private const val FOLD_SEP = "\u0001"
+
+private fun androidx.compose.foundation.lazy.LazyItemScope.animateItemIf(on: Boolean): Modifier =
+    if (on) Modifier.animateItem() else Modifier
+
+/** Titre de groupe repliable, avec le nombre de stations. */
+@Composable
+private fun GroupHeader(title: String, count: Int, folded: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    val rotation by androidx.compose.animation.core.animateFloatAsState(if (folded) -90f else 0f, label = "chevron")
+    Row(
+        modifier.fillMaxWidth()
+            .clickable(onClickLabel = if (folded) "Déplier" else "Replier", onClick = onToggle)
+            .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.Outlined.KeyboardArrowDown, contentDescription = null,
+            tint = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+        Text(
+            if (count > 1) "$count stations" else "1 station",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

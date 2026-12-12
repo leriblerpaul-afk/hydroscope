@@ -3,6 +3,7 @@ package fr.hydroscope.app.feature.explore
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -279,6 +280,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
                     ChoiceRow("Sombre", null, prefs.theme == ThemePreference.DARK) { scope.launch { container.preferences.setTheme(ThemePreference.DARK) } }
                 }
             }
+            if (fr.hydroscope.app.Labs.enabled) AppearanceCard(container.look)
             HydroCard {
                 Text("Référentiel des stations", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Spacing.xs))
@@ -433,5 +435,42 @@ fun AboutScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit = {}) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AppearanceCard(lookStore: fr.hydroscope.app.AppLook) {
+    val look by lookStore.look.collectAsStateWithLifecycle()
+    val dynamicAvailable = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    HydroCard {
+        Text("Apparence", style = MaterialTheme.typography.titleMedium)
+        SwitchRow(
+            "Couleurs du fond d'écran",
+            if (dynamicAvailable) "Reprend les teintes de votre fond d'écran (Android 12 et plus). Les couleurs de vigilance et de situation ne changent pas."
+            else "Nécessite Android 12 ou plus.",
+            checked = look.dynamicColor && dynamicAvailable,
+            enabled = dynamicAvailable,
+        ) { lookStore.setDynamicColor(it) }
+        SwitchRow(
+            "Animations",
+            "Courbes qui se dessinent, transitions entre écrans, valeurs qui défilent. Coupées automatiquement si Android les a désactivées.",
+            checked = look.animations,
+        ) { lookStore.setAnimations(it) }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, detail: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange)
+            .padding(vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(Spacing.md))
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }

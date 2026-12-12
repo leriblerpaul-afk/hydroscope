@@ -36,6 +36,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import fr.hydroscope.app.AppContainer
+import fr.hydroscope.app.Labs
+import fr.hydroscope.core.designsystem.LocalMotion
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import fr.hydroscope.app.feature.alerts.AlertsScreen
 import fr.hydroscope.app.feature.env.OndeScreen
 import fr.hydroscope.app.feature.env.TemperatureScreen
@@ -75,8 +84,11 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
         ThemePreference.DARK -> true
     }
     val scope = rememberCoroutineScope()
+    val look by container.look.look.collectAsStateWithLifecycle()
+    // Nouveautés d'apparence d'abord dans la version perso (Labs).
+    val motion = Labs.enabled && look.animations && remember { container.look.systemAnimationsOn() }
     CompositionLocalProvider(LocalAppContainer provides container) {
-        HydroScopeTheme(darkTheme = dark) {
+        HydroScopeTheme(darkTheme = dark, dynamicColor = Labs.enabled && look.dynamicColor, motion = motion) {
             AppNavigation(
                 openStation = openStation,
                 onStationOpened = onStationOpened,
@@ -165,7 +177,14 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = HomeRoute, modifier = Modifier.padding(padding)) {
+        val motion = LocalMotion.current
+        NavHost(
+            nav, startDestination = HomeRoute, modifier = Modifier.padding(padding),
+            enterTransition = { if (motion) fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 } else EnterTransition.None },
+            exitTransition = { if (motion) fadeOut(tween(160)) else ExitTransition.None },
+            popEnterTransition = { if (motion) fadeIn(tween(220)) else EnterTransition.None },
+            popExitTransition = { if (motion) fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 12 } else ExitTransition.None },
+        ) {
             composable<HomeRoute> {
                 HomeScreen(
                     onOpenStation = { nav.navigate(StationRoute(it)) },

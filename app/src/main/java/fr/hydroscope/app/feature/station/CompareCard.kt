@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.designsystem.revealOnAppear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -226,6 +227,7 @@ private fun MultiSeriesChart(series: List<Series>, logY: Boolean, unit: String) 
 
     Canvas(
         Modifier.fillMaxWidth().height(280.dp)
+            .revealOnAppear()
             .semantics { contentDescription = "Débits de ${series.size} stations superposés" }
             .pointerInput(series) {
                 awaitEachGesture {

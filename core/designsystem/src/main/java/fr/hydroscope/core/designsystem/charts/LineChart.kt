@@ -1,5 +1,6 @@
 package fr.hydroscope.core.designsystem.charts
 
+import fr.hydroscope.core.designsystem.revealOnAppear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -133,6 +134,7 @@ fun LineChart(
             Modifier
                 .fillMaxWidth()
                 .height(height)
+                .revealOnAppear()
                 .semantics { contentDescription = description }
                 .pointerInput(data, zoomable) {
                     val left = 48.dp.toPx()

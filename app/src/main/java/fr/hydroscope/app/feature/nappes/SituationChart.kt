@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.nappes
 
+import fr.hydroscope.core.designsystem.revealOnAppear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -89,6 +90,7 @@ fun SituationChart(
         modifier
             .fillMaxWidth()
             .height(height)
+            .revealOnAppear()
             .semantics { contentDescription = description }
             .pointerInput(curves, envelope) {
                 val left = 44.dp.toPx()

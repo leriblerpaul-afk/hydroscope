@@ -187,7 +187,7 @@ private fun StationHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Débit ${FrenchFormat.discharge(q.value)} mètres cubes par seconde" },
                     ) {
-                        Text(FrenchFormat.discharge(q.value), style = BigNumberStyle, color = Color.White)
+                        Text(rollingDischarge(q.value), style = BigNumberStyle, color = Color.White)
                         Spacer(Modifier.width(4.dp))
                         Text("m³/s", style = MaterialTheme.typography.titleSmall, color = white85)
                     }
@@ -249,3 +249,18 @@ internal fun refCandidates(ref: RefValues): List<fr.hydroscope.core.designsystem
     ref.q5?.let { fr.hydroscope.core.designsystem.charts.RefLine("Crue 5 ans", it, fr.hydroscope.core.designsystem.EtatColors.Crue) },
     ref.q10?.let { fr.hydroscope.core.designsystem.charts.RefLine("Crue 10 ans", it, fr.hydroscope.core.designsystem.Palette.Marine) },
 )
+
+/**
+ * Valeur du débit qui défile jusqu'à la mesure (animations activées). La valeur finale affichée,
+ * et celle lue par l'accessibilité, est toujours la mesure exacte.
+ */
+@Composable
+private fun rollingDischarge(value: Double): String {
+    val motion = fr.hydroscope.core.designsystem.LocalMotion.current
+    val anim = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else value.toFloat()) }
+    androidx.compose.runtime.LaunchedEffect(value) {
+        if (motion) anim.animateTo(value.toFloat(), androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        else anim.snapTo(value.toFloat())
+    }
+    return if (!motion || anim.value == value.toFloat()) FrenchFormat.discharge(value) else FrenchFormat.discharge(anim.value.toDouble())
+}

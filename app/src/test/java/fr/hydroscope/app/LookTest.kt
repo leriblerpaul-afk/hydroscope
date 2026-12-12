@@ -1,0 +1,112 @@
+package fr.hydroscope.app
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import org.junit.After
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Nouveautés d'apparence de la version perso (Labs) : groupes de favoris repliables, réglages
+ * « Apparence » (couleurs du fond d'écran, animations), animations actives sans plantage.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class LookTest {
+    /** Active les nouveautés « perso » avant le lancement de l'écran. */
+    @get:Rule(order = 0) val labs = object : org.junit.rules.ExternalResource() {
+        override fun before() { Labs.override = true }
+        override fun after() { Labs.override = null }
+    }
+
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
+    private val outDir = System.getenv("SCREENSHOTS")?.takeIf { it.isNotBlank() }
+
+    @After fun noCrashRecorded() {
+        assertNull("Plantage enregistré pendant le test", CrashRecorder.pending(rule.activity.applicationContext))
+    }
+
+    private fun shot(name: String) {
+        val dir = outDir ?: return
+        rule.waitForIdle()
+        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir).mkdirs()
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun has(t: String) = rule.onAllNodesWithText(t, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun waitFor(t: String, ms: Long = 30_000) = rule.waitUntil(ms) { has(t) }
+    private fun tap(t: String) = rule.onAllNodesWithText(t, substring = true).onFirst()
+        .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+
+    private fun clickLabel(l: String) = androidx.compose.ui.test.SemanticsMatcher("clic « $l »") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == l
+    }
+
+    @Test fun lookAndLayout() {
+        waitFor("Mes stations")
+        val c = (org.robolectric.RuntimeEnvironment.getApplication() as HydroScopeApplication).container
+        val added = kotlinx.coroutines.runBlocking {
+            val loue = runCatching { c.stations.search("Loue").filter { it.id.code.startsWith("U26") }.take(3) }.getOrDefault(emptyList())
+            val doubs = runCatching { c.stations.search("Doubs").filter { it.id.code.startsWith("U2") && !it.id.code.startsWith("U26") }.take(2) }.getOrDefault(emptyList())
+            (loue + doubs).onEach { c.favorites.add(it.id) }
+        }
+        assumeTrue("Référentiel Hub'Eau indisponible pendant le test", added.isNotEmpty())
+        rule.waitUntil(120_000) { rule.onAllNodes(clickLabel("Replier")).fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(1_000)
+        shot("M1_accueil_groupes")
+        // Replie le premier groupe : ses cartes disparaissent, le titre reste.
+        rule.onAllNodes(clickLabel("Replier")).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertTrue("Groupe non replié", rule.onAllNodes(clickLabel("Déplier")).fetchSemanticsNodes().isNotEmpty())
+        shot("M2_accueil_groupe_replie")
+        rule.onAllNodes(clickLabel("Déplier")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+
+        // Réglages : carte « Apparence ».
+        rule.onAllNodesWithText("Explorer").onFirst().performClick()
+        waitFor("Réglages")
+        rule.onAllNodesWithText("Réglages").onFirst().performClick()
+        waitFor("Apparence")
+        rule.onAllNodesWithText("Apparence").onFirst().performScrollTo()
+        shot("M3_reglages_apparence")
+        assertTrue(has("Couleurs du fond d'écran") && has("Animations"))
+        tap("Couleurs du fond d'écran")
+        rule.waitForIdle()
+        shot("M4_couleurs_fond_ecran")
+        tap("Couleurs du fond d'écran") // retour à la palette HydroScope
+
+        // Fiche station animée (débit qui défile, courbe qui se dessine).
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Accueil").onFirst().performClick()
+        waitFor("Mes stations")
+        val first = added.first()
+        rule.onAllNodesWithText(first.label, substring = true).fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let {
+            rule.onAllNodesWithText(first.label, substring = true).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            if (runCatching { waitFor("En ce moment", 120_000) }.isSuccess) {
+                Thread.sleep(1_500)
+                shot("M5_station_animee")
+            }
+        }
+    }
+}

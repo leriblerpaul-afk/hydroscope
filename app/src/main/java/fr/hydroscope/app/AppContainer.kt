@@ -75,6 +75,7 @@ class AppContainer(context: Context) {
     val envFavorites by lazy { EnvFavorites(appContext) }
     /** Dossiers de favoris (nouveauté en test, version perso). */
     val folders by lazy { fr.hydroscope.app.favorites.FavoriteFolders(appContext) }
+    val look by lazy { fr.hydroscope.app.AppLook(appContext) }
     val alerts by lazy { AlertStore(appContext) { rules -> AlertWorker.sync(appContext, rules) } }
 
     /** Droits Free / Premium (Google Play Billing) : seule source de vérité pour toute l'application. */

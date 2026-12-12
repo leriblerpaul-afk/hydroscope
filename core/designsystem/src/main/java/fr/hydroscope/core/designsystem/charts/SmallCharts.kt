@@ -1,5 +1,6 @@
 package fr.hydroscope.core.designsystem.charts
 
+import fr.hydroscope.core.designsystem.revealOnAppear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,7 +39,7 @@ fun Sparkline(
     description: String = "Évolution récente",
 ) {
     val color = color.readableOn(fr.hydroscope.core.designsystem.readableBackground(), 3f)
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+    Canvas(modifier.fillMaxWidth().height(height).revealOnAppear(600).semantics { contentDescription = description }) {
         if (points.size < 2) return@Canvas
         val x0 = xMin ?: points.first().x
         val x1 = xMax ?: points.last().x
@@ -87,7 +88,7 @@ fun BarChart(
     val base = scheme.primary.copy(alpha = 0.55f)
     val hi = scheme.secondary
     val maxV = remember(values) { values.filterNotNull().maxOrNull() ?: 1.0 }
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+    Canvas(modifier.fillMaxWidth().height(height).revealOnAppear(600).semantics { contentDescription = description }) {
         val bottom = 18.dp.toPx()
         val top = 16.dp.toPx()
         val h = size.height - bottom - top
