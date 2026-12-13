@@ -439,6 +439,7 @@ fun MapScreen(
         MapData.QUALITE -> QUALITY_COLOR
         else -> Palette.Marine
     }
+    val ignLabel = if (layer == BaseLayer.PHOTO) "Photographies aériennes" else "Plan IGN"
     val layerLoading = when (data) {
         MapData.RIVIERES -> ui.loading
         MapData.NAPPES -> ui.piezoLoading
@@ -473,11 +474,11 @@ fun MapScreen(
             modifier = Modifier.fillMaxSize(),
             tileOverlay = if (showRivers) HYDROGRAPHY else null,
             attribution = (if (showVigilance) "Vigilance : Vigicrues · " else "") + when (data) {
-                MapData.NAPPES -> "© IGN – Plan IGN · Piézomètres : ADES / Hub'Eau"
-                MapData.ASSECS -> "© IGN – Plan IGN · Observations : OFB ONDE / Hub'Eau"
-                MapData.TEMPERATURE -> "© IGN – Plan IGN · Température : Hub'Eau"
-                MapData.QUALITE -> "© IGN – Plan IGN · Qualité : Naïades, OFB / Hub'Eau"
-                MapData.RIVIERES -> "© IGN – Plan IGN · Stations : Hub'Eau"
+                MapData.NAPPES -> "© IGN – $ignLabel · Piézomètres : ADES / Hub'Eau"
+                MapData.ASSECS -> "© IGN – $ignLabel · Observations : OFB ONDE / Hub'Eau"
+                MapData.TEMPERATURE -> "© IGN – $ignLabel · Température : Hub'Eau"
+                MapData.QUALITE -> "© IGN – $ignLabel · Qualité : Naïades, OFB / Hub'Eau"
+                MapData.RIVIERES -> "© IGN – $ignLabel · Stations : Hub'Eau"
             },
             onTap = { lon, lat ->
                 val p = mapState.projector()
