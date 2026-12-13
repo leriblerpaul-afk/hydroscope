@@ -114,8 +114,13 @@ class LookTest {
         rule.waitForIdle()
         assertTrue("Choix du fond non mémorisé", c.look.baseLayer == "PHOTO")
         shot("M7_carte_photo_choisie")
-        rule.activity.onBackPressedDispatcher.onBackPressed() // ferme le panneau
+        // Retour puis réouverture de la carte : le fond « Photo » doit être retenu.
+        rule.activity.onBackPressedDispatcher.onBackPressed()
         rule.waitForIdle()
+        rule.onAllNodesWithText("Carte").onFirst().performClick()
+        rule.waitUntil(30_000) {
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Zoomer")).fetchSemanticsNodes().isNotEmpty()
+        }
         // Zoom rapide très près puis retour (bug du 13/12/2026 : fond de carte disparu pour de bon).
         val photo = fr.hydroscope.app.feature.map.BaseLayer.PHOTO.layer
         fun tilesIn() = fr.hydroscope.app.feature.map.IgnTiles.countFor(photo).first
