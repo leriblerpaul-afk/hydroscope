@@ -154,16 +154,35 @@ class Projector(val lon: Double, val lat: Double, val zoom: Double, val size: In
  * Etalab 2.0) : cache disque HTTP + cache mémoire, au plus 6 téléchargements simultanés.
  */
 object IgnTiles {
-    private val cache = LruCache<String, ImageBitmap>(160)
+    /**
+     * Cache mémoire mesuré en octets (une tuile décodée ≈ 256 Ko). Ancienne limite de 160 tuiles :
+     * sur un grand écran, fond + cours d'eau demandaient plus de 160 tuiles à la fois ; elles
+     * s'évinçaient mutuellement et se rechargeaient sans fin (carte vide).
+     */
+    private val cache = object : LruCache<String, ImageBitmap>(cacheBytes()) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
     @Volatile var loaded = 0
         private set
     @Volatile var failed = 0
         private set
     @Volatile var lastError: String? = null
         private set
+    @Volatile private var lastFailureAt = 0L
+    @Volatile private var lastSuccessAt = 0L
     private val pending = ConcurrentHashMap.newKeySet<String>()
+    /** Dernier instant où chaque tuile a été demandée par l'écran (pour ignorer les demandes périmées). */
+    private val wantedAt = ConcurrentHashMap<String, Long>()
+    /** Tuiles en échec : pas de nouvel essai avant [RETRY_MS]. */
+    private val failedAt = ConcurrentHashMap<String, Long>()
     private val sem = Semaphore(6)
     @Volatile private var client: OkHttpClient? = null
+
+    private const val STALE_MS = 1_500L
+    private const val RETRY_MS = 4_000L
+
+    private fun cacheBytes(): Int =
+        (Runtime.getRuntime().maxMemory() / 6).coerceIn(16L * 1024 * 1024, 96L * 1024 * 1024).toInt()
 
     fun init(base: OkHttpClient, cacheDir: File) {
         if (client != null) return
@@ -179,13 +198,25 @@ object IgnTiles {
     /** Diagnostic (tests) : tuiles en mémoire et en cours pour une couche. */
     fun countFor(layerId: String): Pair<Int, Int> = cache.snapshot().keys.count { it.startsWith("$layerId/") } to pending.count { it.startsWith("$layerId/") }
 
+    /** Erreur à signaler si les dernières tuiles ont échoué sans aucun succès depuis (10 s). */
+    fun recentError(now: Long = System.currentTimeMillis()): String? =
+        lastError.takeIf { now - lastFailureAt < 10_000 && lastFailureAt > lastSuccessAt }
+
     fun request(scope: CoroutineScope, layer: WmtsLayer, z: Int, x: Int, y: Int, onLoaded: () -> Unit) {
         val key = "${layer.id}/$z/$x/$y"
+        val now = System.currentTimeMillis()
+        wantedAt[key] = now
         val c = client ?: return
-        if (cache.get(key) != null || !pending.add(key)) return
-        scope.launch {
-            try {
-                sem.withPermit {
+        if (cache.get(key) != null) return
+        failedAt[key]?.let { if (now - it < RETRY_MS) return }
+        if (!pending.add(key)) return
+        val job = scope.launch {
+            // Pendant un zoom rapide, des centaines de tuiles intermédiaires sont demandées : celles
+            // qui ne sont plus à l'écran au moment de leur tour sont abandonnées, sinon elles
+            // bloquent la file et plus rien ne s'affiche.
+            sem.withPermit {
+                if (System.currentTimeMillis() - (wantedAt[key] ?: 0L) > STALE_MS) return@withPermit
+                try {
                     val bmp = withContext(Dispatchers.IO) {
                         c.newCall(Request.Builder().url(url(layer, z, x, y)).build()).execute().use { r ->
                             if (!r.isSuccessful) {
@@ -197,19 +228,31 @@ object IgnTiles {
                         }
                     }
                     if (bmp != null) {
-                        cache.put(key, bmp.asImageBitmap()); loaded++; onLoaded()
+                        cache.put(key, bmp.asImageBitmap()); loaded++; failedAt.remove(key)
+                        lastSuccessAt = System.currentTimeMillis()
                     } else {
-                        failed++
+                        fail(key)
                     }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    lastError = e.javaClass.simpleName + (e.message?.let { ": $it" } ?: "")
+                    fail(key)
                 }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                failed++
-                lastError = e.javaClass.simpleName + ": " + e.message
-            } finally {
-                pending.remove(key)
             }
         }
+        // Libère la tuile même si la tâche est annulée avant d'avoir démarré (écran quitté).
+        job.invokeOnCompletion { pending.remove(key); onLoaded() }
+        // Après un échec, redessiner plus tard pour réessayer même si la carte ne bouge pas.
+        job.invokeOnCompletion {
+            if (failedAt.containsKey(key)) scope.launch { kotlinx.coroutines.delay(RETRY_MS + 100); onLoaded() }
+        }
+    }
+
+    private fun fail(key: String) {
+        failed++
+        val now = System.currentTimeMillis()
+        failedAt[key] = now
+        lastFailureAt = now
     }
 }
 
@@ -313,6 +356,17 @@ fun TileMap(
             tileOverlay?.let { drawTiles(state, it, scope, { tick++ }, RIVER_TINT, 0.95f) }
             overlay(state.projector())
         }
+        // Fond de carte en échec (réseau, serveur IGN) : le dire au lieu de laisser une carte vide.
+        val tileError = tick.let { IgnTiles.recentError() }
+        if (tileError != null) {
+            Text(
+                "Fond de carte IGN injoignable ($tileError) · nouvel essai automatique",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                    .background(Color(0xCC5A1A1A), MaterialTheme.shapes.small).padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
         Text(
             attribution,
             style = MaterialTheme.typography.labelSmall,
@@ -350,7 +404,27 @@ private fun DrawScope.drawTiles(
         if (img != null) {
             drawImage(img, dstOffset = IntOffset(dx.toInt(), dy.toInt()), dstSize = IntSize(sz, sz), colorFilter = colorFilter, alpha = alpha)
         } else {
+            // En attendant, agrandir une tuile d'un niveau moins détaillé déjà chargée (jamais de vide).
+            drawParent(layer, z, wx, ty, IntOffset(dx.toInt(), dy.toInt()), sz, colorFilter, alpha)
             IgnTiles.request(scope, layer, z, wx, ty, onLoaded)
         }
+    }
+}
+
+/** Dessine la portion d'une tuile parente (jusqu'à 4 niveaux au-dessus) qui couvre la tuile (z, x, y). */
+private fun DrawScope.drawParent(layer: WmtsLayer, z: Int, x: Int, y: Int, dst: IntOffset, sz: Int, colorFilter: ColorFilter?, alpha: Float) {
+    for (d in 1..4) {
+        val pz = z - d
+        if (pz < layer.minZoom) return
+        val px = x shr d; val py = y shr d
+        val img = IgnTiles.get("${layer.id}/$pz/$px/$py") ?: continue
+        val part = 256 shr d
+        if (part < 8) return
+        val sx = (x - (px shl d)) * part; val sy = (y - (py shl d)) * part
+        drawImage(
+            img, srcOffset = IntOffset(sx, sy), srcSize = IntSize(part, part),
+            dstOffset = dst, dstSize = IntSize(sz, sz), colorFilter = colorFilter, alpha = alpha,
+        )
+        return
     }
 }

@@ -114,10 +114,24 @@ class LookTest {
         rule.waitForIdle()
         assertTrue("Choix du fond non mémorisé", c.look.baseLayer == "PHOTO")
         shot("M7_carte_photo_choisie")
-        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.activity.onBackPressedDispatcher.onBackPressed() // ferme le panneau
         rule.waitForIdle()
-        Thread.sleep(3_000)
-        shot("M8_carte_photo")
+        // Zoom rapide très près puis retour (bug du 13/12/2026 : fond de carte disparu pour de bon).
+        val photo = fr.hydroscope.app.feature.map.BaseLayer.PHOTO.layer
+        fun tilesIn() = fr.hydroscope.app.feature.map.IgnTiles.countFor(photo).first
+        fun zoomBtn(d: String, n: Int) = repeat(n) {
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(d)).onFirst().performClick()
+            rule.mainClock.advanceTimeBy(50)
+        }
+        zoomBtn("Zoomer", 12)
+        Thread.sleep(500)
+        zoomBtn("Dézoomer", 6)
+        val before = tilesIn()
+        val ok = runCatching { rule.waitUntil(60_000) { rule.waitForIdle(); tilesIn() > before } }.isSuccess
+        println("[carte] tuiles photo avant=$before après=${tilesIn()} erreur=${fr.hydroscope.app.feature.map.IgnTiles.lastError}")
+        Thread.sleep(2_000)
+        shot("M8_carte_photo_apres_zoom")
+        assertTrue("Fond de carte jamais rechargé après un zoom rapide", ok || fr.hydroscope.app.feature.map.IgnTiles.loaded == 0)
 
         // Fiche station animée (débit qui défile, courbe qui se dessine).
         rule.activity.onBackPressedDispatcher.onBackPressed()
