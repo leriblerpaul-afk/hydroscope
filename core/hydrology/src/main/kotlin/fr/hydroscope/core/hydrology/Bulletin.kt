@@ -32,11 +32,25 @@ object Bulletin {
     val HORIZON: Duration = Duration.ofHours(24)
 
     /**
-     * Fenêtre des « dernières mesures ». Constaté en CI le 15/12/2026 : une partie des producteurs
-     * (ex. bassin Doubs-Saône, ≈ 140 stations) publie par lots horaires, jusqu'à ~1 h 30 après la
-     * mesure ; une fenêtre de 30 min les excluait selon l'heure de consultation.
+     * Fenêtres des « dernières mesures ». Constaté en CI le 15/12/2026 : beaucoup de producteurs
+     * (ex. tout le bassin Doubs-Saône) publient par lots horaires, jusqu'à ~1 h 30 après la mesure ;
+     * les seules 30 dernières minutes ne contenaient que 850 stations sur ~2 300. Télécharger
+     * 2 h complètes pour toute la France est trop lourd (≈ 90 000 lignes) : on prend le dernier
+     * quart d'heure, plus quelques minutes autour des trois dernières heures pleines (les mesures
+     * sont horodatées à pas fixe, l'heure pleine en fait partie).
      */
-    val RECENT_WINDOW: Duration = Duration.ofMinutes(100)
+    fun recentWindows(now: java.time.Instant): List<Pair<java.time.Instant, java.time.Instant>> {
+        val fresh = now.minus(Duration.ofMinutes(15))
+        val out = mutableListOf(fresh to now)
+        val h0 = now.truncatedTo(java.time.temporal.ChronoUnit.HOURS)
+        for (k in 0L..2L) {
+            val h = h0.minus(Duration.ofHours(k))
+            if (h.plus(HOUR_MARGIN).isBefore(fresh)) out += h.minus(HOUR_MARGIN) to h.plus(HOUR_MARGIN)
+        }
+        return out
+    }
+
+    private val HOUR_MARGIN: Duration = Duration.ofMinutes(3)
 
     /**
      * Fenêtres nationales à interroger pour retrouver la mesure d'il y a 24 h de chaque station :

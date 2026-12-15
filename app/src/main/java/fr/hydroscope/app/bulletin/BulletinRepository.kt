@@ -48,23 +48,27 @@ class BulletinRepository(
     private var cached: DebitsPart? = null
 
     /**
-     * Débits de toutes les stations : dernière mesure publiée (100 dernières minutes) comparée à
-     * celle d'il y a 24 h. Mis en cache 30 min. Débits publiés en l/s, convertis en m³/s.
+     * Débits de toutes les stations : dernière mesure publiée (voir [Bulletin.recentWindows])
+     * comparée à celle d'il y a 24 h. Mis en cache 30 min. Débits publiés en l/s, convertis en m³/s.
      */
     suspend fun debits(force: Boolean = false): Result<DebitsPart> = lock.withLock {
         val now = clock()
         cached?.takeIf { !force && Duration.between(it.acquiredAt, now) < Duration.ofMinutes(30) }?.let { return@withLock Result.success(it) }
         runCatching {
-            // 1) Dernières mesures de toutes les stations (fenêtre couvrant les envois par lots horaires).
-            val recent = points(hubEau.observationsAll(Quantity.DISCHARGE, now.minus(Bulletin.RECENT_WINDOW), null))
+            // 1) Dernières mesures : dernier quart d'heure + quelques minutes autour des dernières
+            //    heures pleines (producteurs qui publient par lots horaires, avec retard).
+            val recent = coroutineScope {
+                Bulletin.recentWindows(now).map { (from, to) -> async { hubEau.observationsAll(Quantity.DISCHARGE, from, to) } }
+                    .flatMap { it.await() }
+            }.let { points(it) }
             // 2) Mesures d'il y a 24 h : requêtes nationales sur les seules fenêtres utiles.
             val latest = recent.values.map { pts -> pts.maxOf { it.time } }
             val past = coroutineScope {
-                Bulletin.pastWindows(latest, tolerance = Duration.ofMinutes(15))
+                Bulletin.pastWindows(latest, tolerance = Duration.ofMinutes(5))
                     .map { (from, to) -> async { hubEau.observationsAll(Quantity.DISCHARGE, from, to) } }
                     .flatMap { it.await() }
             }
-            val moves = Bulletin.moves(recent, points(past), tolerance = Duration.ofMinutes(15))
+            val moves = Bulletin.moves(recent, points(past), tolerance = Duration.ofMinutes(5))
             val pins = runCatching { stations.pins() }.getOrDefault(emptyList()).associateBy { it.id.code }
             val part = DebitsPart(
                 moves.map { m -> pins[m.code].let { p -> BulletinMove(m, p, Departements.normalize(p?.departmentCode)) } },
