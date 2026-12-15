@@ -38,17 +38,18 @@ class BulletinTest {
         assertNull(Bulletin.movesSentence(Bulletin.counts(emptyList())))
     }
 
-    @Test fun pastBatchesCoverEachTargetWithTolerance() {
-        val base = java.time.Instant.parse("2026-12-15T10:00:00Z")
-        // 120 stations : dernières mesures étalées sur 100 min (lots horaires et temps réel mêlés).
-        val latest = (0 until 120).associate { "S$it" to base.minus(java.time.Duration.ofMinutes((it * 7L) % 100)) }
-        val batches = Bulletin.pastBatches(latest, size = 50)
-        assertEquals(3, batches.size)
-        assertEquals(latest.keys, batches.flatMap { it.codes }.toSet())
-        for (b in batches) for (c in b.codes) {
-            val target = latest.getValue(c).minus(Bulletin.HORIZON)
-            assertTrue(!target.minus(java.time.Duration.ofMinutes(20)).isBefore(b.from))
-            assertTrue(!target.plus(java.time.Duration.ofMinutes(20)).isAfter(b.to))
+    @Test fun pastWindowsCoverEachTargetAndMergeClusters() {
+        val base = Instant.parse("2026-12-15T10:30:00Z")
+        val m = { n: Long -> base.minus(java.time.Duration.ofMinutes(n)) }
+        // Temps réel (0 à 15 min) et lot horaire (dernière mesure à 10 h 00, soit 30 min).
+        val latest = listOf(m(0), m(5), m(10), m(15), m(30), m(30), m(95))
+        val w = Bulletin.pastWindows(latest, tolerance = java.time.Duration.ofMinutes(10))
+        // 0..30 min se chevauchent (une fenêtre), 95 min est isolé (une seconde fenêtre).
+        assertEquals(2, w.size)
+        for (t in latest) {
+            val target = t.minus(Bulletin.HORIZON)
+            assertTrue(w.any { (a, b) -> !target.minus(java.time.Duration.ofMinutes(10)).isBefore(a) && !target.plus(java.time.Duration.ofMinutes(10)).isAfter(b) })
         }
+        assertEquals(m(30).minus(Bulletin.HORIZON).minus(java.time.Duration.ofMinutes(10)), w[1].first)
     }
 }

@@ -38,21 +38,20 @@ object Bulletin {
      */
     val RECENT_WINDOW: Duration = Duration.ofMinutes(100)
 
-    /** Lot de stations dont on demande la mesure d'il y a 24 h, sur une fenêtre commune. */
-    data class PastBatch(val codes: List<String>, val from: java.time.Instant, val to: java.time.Instant)
-
     /**
-     * Regroupe les stations par instant cible (dernière mesure − 24 h) en lots de [size] codes,
-     * chacun sur la fenêtre couvrant ses cibles ± [tolerance] : peu de données à télécharger.
+     * Fenêtres nationales à interroger pour retrouver la mesure d'il y a 24 h de chaque station :
+     * cibles (dernière mesure − 24 h) ± [tolerance], fusionnées quand elles se chevauchent. Les
+     * dernières mesures se regroupent (temps réel, lots horaires) : peu de fenêtres, peu de données.
      */
-    fun pastBatches(latest: Map<String, java.time.Instant>, size: Int = 50, tolerance: Duration = Duration.ofMinutes(20)): List<PastBatch> =
-        latest.entries.sortedBy { it.value }.chunked(size).map { chunk ->
-            PastBatch(
-                chunk.map { it.key },
-                chunk.first().value.minus(HORIZON).minus(tolerance),
-                chunk.last().value.minus(HORIZON).plus(tolerance),
-            )
+    fun pastWindows(latest: Collection<java.time.Instant>, tolerance: Duration = Duration.ofMinutes(20)): List<Pair<java.time.Instant, java.time.Instant>> {
+        val out = ArrayList<Pair<java.time.Instant, java.time.Instant>>()
+        for (t in latest.map { it.minus(HORIZON) }.sorted()) {
+            val from = t.minus(tolerance); val to = t.plus(tolerance)
+            val last = out.lastOrNull()
+            if (last != null && !from.isAfter(last.second)) out[out.size - 1] = last.first to maxOf(last.second, to) else out += from to to
         }
+        return out
+    }
 
     /**
      * Pour chaque station : dernière mesure de [recent], comparée à la mesure de [past] la plus
