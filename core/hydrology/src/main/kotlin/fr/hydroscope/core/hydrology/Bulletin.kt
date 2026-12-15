@@ -32,6 +32,29 @@ object Bulletin {
     val HORIZON: Duration = Duration.ofHours(24)
 
     /**
+     * Fenêtre des « dernières mesures ». Constaté en CI le 15/12/2026 : une partie des producteurs
+     * (ex. bassin Doubs-Saône, ≈ 140 stations) publie par lots horaires, jusqu'à ~1 h 30 après la
+     * mesure ; une fenêtre de 30 min les excluait selon l'heure de consultation.
+     */
+    val RECENT_WINDOW: Duration = Duration.ofMinutes(100)
+
+    /** Lot de stations dont on demande la mesure d'il y a 24 h, sur une fenêtre commune. */
+    data class PastBatch(val codes: List<String>, val from: java.time.Instant, val to: java.time.Instant)
+
+    /**
+     * Regroupe les stations par instant cible (dernière mesure − 24 h) en lots de [size] codes,
+     * chacun sur la fenêtre couvrant ses cibles ± [tolerance] : peu de données à télécharger.
+     */
+    fun pastBatches(latest: Map<String, java.time.Instant>, size: Int = 50, tolerance: Duration = Duration.ofMinutes(20)): List<PastBatch> =
+        latest.entries.sortedBy { it.value }.chunked(size).map { chunk ->
+            PastBatch(
+                chunk.map { it.key },
+                chunk.first().value.minus(HORIZON).minus(tolerance),
+                chunk.last().value.minus(HORIZON).plus(tolerance),
+            )
+        }
+
+    /**
      * Pour chaque station : dernière mesure de [recent], comparée à la mesure de [past] la plus
      * proche de 24 h avant (écart toléré : [tolerance]). Débits en m³/s.
      */

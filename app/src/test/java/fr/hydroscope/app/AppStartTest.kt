@@ -236,6 +236,17 @@ class AppStartTest {
         // Noms des stations des classements (lus sur Hub'Eau si le référentiel local est absent).
         val named = runCatching { rule.waitUntil(60_000) { !hasAny("Station K", "Station O", "Station P", "Station U", "Station Y", "Station V", "Station W") } }.isSuccess
         println("[bulletin] noms des stations affichés : $named")
+        // Couverture nationale (bug du 15/12/2026 : bassin Doubs-Saône absent, publié par lots horaires).
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as HydroScopeApplication
+        val t0 = System.currentTimeMillis()
+        val part = kotlinx.coroutines.runBlocking { app.container.bulletin.debits(force = true) }
+        part.onSuccess { d ->
+            val codes = d.moves.map { it.move.code }
+            val byBasin = codes.groupingBy { it.take(1) }.eachCount().toSortedMap()
+            println("[bulletin] couverture : ${codes.size} stations comparées en ${System.currentTimeMillis() - t0} ms, par bassin : $byBasin")
+            org.junit.Assert.assertTrue("Trop peu de stations comparées : ${codes.size}", codes.size > 1000)
+            org.junit.Assert.assertTrue("Bassin Doubs-Saône (U) absent", codes.count { it.startsWith("U") } > 20)
+        }.onFailure { println("[bulletin] débits indisponibles : $it") }
         runCatching {
             scrollTo("Les campagnes usuelles ONDE")
             shot("36_bulletin_assecs")

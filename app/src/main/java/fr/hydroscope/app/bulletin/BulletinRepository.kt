@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -48,19 +49,31 @@ class BulletinRepository(
     private var cached: DebitsPart? = null
 
     /**
-     * Débits de toutes les stations : mesures des 30 dernières minutes comparées à celles d'il y a
-     * 24 h (fenêtre d'une heure). Mis en cache 30 min. Débits publiés en l/s, convertis en m³/s.
+     * Débits de toutes les stations : dernière mesure publiée (100 dernières minutes) comparée à
+     * celle d'il y a 24 h. Mis en cache 30 min. Débits publiés en l/s, convertis en m³/s.
      */
     suspend fun debits(force: Boolean = false): Result<DebitsPart> = lock.withLock {
         val now = clock()
         cached?.takeIf { !force && Duration.between(it.acquiredAt, now) < Duration.ofMinutes(30) }?.let { return@withLock Result.success(it) }
         runCatching {
-            val (recent, past) = coroutineScope {
-                val r = async { hubEau.observationsAll(Quantity.DISCHARGE, now.minus(Duration.ofMinutes(30)), null) }
-                val p = async { hubEau.observationsAll(Quantity.DISCHARGE, now.minus(Duration.ofMinutes(24 * 60 + 45)), now.minus(Duration.ofMinutes(24 * 60 - 15))) }
-                r.await() to p.await()
+            // 1) Dernières mesures de toutes les stations (fenêtre couvrant les envois par lots horaires).
+            val recent = points(hubEau.observationsAll(Quantity.DISCHARGE, now.minus(Bulletin.RECENT_WINDOW), null))
+            // 2) Mesure d'il y a 24 h, station par station, par lots de codes sur des fenêtres étroites.
+            val latest = recent.mapValues { (_, pts) -> pts.maxOf { it.time } }
+            val batches = Bulletin.pastBatches(latest)
+            val gate = kotlinx.coroutines.sync.Semaphore(6)
+            val past = coroutineScope {
+                batches.map { b ->
+                    async {
+                        gate.withPermit {
+                            // Un nouvel essai, puis l'échec remonte : pas de bulletin partiel silencieux.
+                            runCatching { hubEau.observationsBetween(b.codes, Quantity.DISCHARGE, b.from, b.to) }
+                                .getOrElse { hubEau.observationsBetween(b.codes, Quantity.DISCHARGE, b.from, b.to) }
+                        }
+                    }
+                }.flatMap { it.await() }
             }
-            val moves = Bulletin.moves(points(recent), points(past), tolerance = Duration.ofMinutes(20))
+            val moves = Bulletin.moves(recent, points(past), tolerance = Duration.ofMinutes(20))
             val pins = runCatching { stations.pins() }.getOrDefault(emptyList()).associateBy { it.id.code }
             val part = DebitsPart(
                 moves.map { m -> pins[m.code].let { p -> BulletinMove(m, p, Departements.normalize(p?.departmentCode)) } },

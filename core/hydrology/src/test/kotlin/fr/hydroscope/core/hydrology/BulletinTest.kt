@@ -37,4 +37,18 @@ class BulletinTest {
         assertEquals(listOf("A", "D"), Bulletin.strongestRises(m).map { it.code })
         assertNull(Bulletin.movesSentence(Bulletin.counts(emptyList())))
     }
+
+    @Test fun pastBatchesCoverEachTargetWithTolerance() {
+        val base = java.time.Instant.parse("2026-12-15T10:00:00Z")
+        // 120 stations : dernières mesures étalées sur 100 min (lots horaires et temps réel mêlés).
+        val latest = (0 until 120).associate { "S$it" to base.minus(java.time.Duration.ofMinutes((it * 7L) % 100)) }
+        val batches = Bulletin.pastBatches(latest, size = 50)
+        assertEquals(3, batches.size)
+        assertEquals(latest.keys, batches.flatMap { it.codes }.toSet())
+        for (b in batches) for (c in b.codes) {
+            val target = latest.getValue(c).minus(Bulletin.HORIZON)
+            assertTrue(!target.minus(java.time.Duration.ofMinutes(20)).isBefore(b.from))
+            assertTrue(!target.plus(java.time.Duration.ofMinutes(20)).isAfter(b.to))
+        }
+    }
 }
