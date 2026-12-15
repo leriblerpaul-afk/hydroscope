@@ -67,6 +67,16 @@ class BulletinCoverageProbe {
         if (lastCodes.isNotEmpty()) runCatching {
             probe("liste de ${lastCodes.size} codes", now.minus(Duration.ofHours(3)), null, "&code_entite=" + lastCodes.joinToString(","))
         }.onFailure { println("[bulletin] échec liste : $it") }
+        // Horodatages d'une station du Doubs : dernière mesure et filtre « 30 dernières minutes ».
+        for (code in lastCodes.take(2)) runCatching {
+            val t0 = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+            val (c1, b1) = get("https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=$code&grandeur_hydro=Q&size=4&sort=desc&fields=date_obs,resultat_obs,date_debut_serie,date_fin_serie")
+            println("[bulletin] $code à $t0 dernières (HTTP $c1) : ${b1.substringAfter("\"data\"").take(400)}")
+            val (c2, b2) = get("https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=$code&grandeur_hydro=Q&size=20&date_debut_obs=${t0.minus(Duration.ofMinutes(30))}&fields=date_obs")
+            println("[bulletin] $code depuis 30 min (HTTP $c2) : ${b2.substringAfter("\"data\"").take(400)}")
+            val (c3, b3) = get("https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=$code&grandeur_hydro=Q&size=20&date_debut_obs=${t0.minus(Duration.ofMinutes(90))}&fields=date_obs")
+            println("[bulletin] $code depuis 90 min (HTTP $c3) : ${b3.substringAfter("\"data\"").take(600)}")
+        }.onFailure { println("[bulletin] échec horodatage : $it") }
         // Retard de publication : dernière mesure de quelques stations du Doubs et de la Loue.
         for (code in listOf("U263401001", "U243001001", "U200001001", "U234201001")) {
             runCatching {
