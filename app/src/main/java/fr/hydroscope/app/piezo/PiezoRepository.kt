@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import fr.hydroscope.app.favorites.NAPPE_PREFIX
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -99,15 +101,20 @@ data class PiezoSituation(val cls: NappeClass, val quantile: Double)
 
 /**
  * Dépôt des nappes. Tout est stocké dans des fichiers privés (pas de base de données) :
- * référentiel national (rafraîchi chaque semaine), nappes suivies, chronique journalière par
+ * référentiel national (rafraîchi chaque semaine), chronique journalière par
  * piézomètre (téléchargée une fois puis complétée). Le temps réel reste en mémoire (15 min).
  */
-class PiezoRepository(context: Context, private val api: HubEauPiezoApi, private val clock: () -> Instant = Instant::now) {
+class PiezoRepository(
+    context: Context,
+    private val api: HubEauPiezoApi,
+    private val favorites: fr.hydroscope.core.data.FavoritesRepository,
+    private val legacy: fr.hydroscope.app.favorites.LegacyFavoritesImport,
+    private val clock: () -> Instant = Instant::now,
+) {
     private val dir = File(context.applicationContext.filesDir, "piezo").apply { mkdirs() }
     private val daysDir = File(dir, "jours").apply { mkdirs() }
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
     private val refFile = File(dir, "stations-actifs.json")
-    private val followedFile = File(dir, "suivis.json")
 
     private val refLock = Mutex()
     private var referential: List<Piezometer>? = null
@@ -115,7 +122,6 @@ class PiezoRepository(context: Context, private val api: HubEauPiezoApi, private
     private fun lock(id: String) = locks.getOrPut(id) { Mutex() }
     private val statsCache = ConcurrentHashMap<String, Pair<LocalDate, PiezoStatsResult>>()
     private val trCache = ConcurrentHashMap<String, Pair<Instant, List<PiezoPoint>>>()
-    private val followed = MutableStateFlow<List<String>?>(null)
 
     // ------------------------------------------------------------------ référentiel
 
@@ -168,26 +174,15 @@ class PiezoRepository(context: Context, private val api: HubEauPiezoApi, private
 
     // ------------------------------------------------------------------ nappes suivies
 
-    private suspend fun loadFollowed(): List<String> {
-        followed.value?.let { return it }
-        val list = withContext(Dispatchers.IO) {
-            runCatching { if (followedFile.exists()) json.decodeFromString(ListSerializer(String.serializer()), followedFile.readText()) else emptyList() }
-                .getOrDefault(emptyList())
-        }
-        followed.compareAndSet(null, list)
-        return followed.value ?: list
-    }
-
+    /** Nappes suivies : stockage commun des favoris, clés « nappe:CODE_BSS ». */
     fun observeFollowed(): Flow<List<String>> = flow {
-        loadFollowed()
-        emitAll(followed.filterNotNull())
+        legacy.ensure()
+        emitAll(favorites.observeKeys().map { keys -> keys.filter { it.startsWith(NAPPE_PREFIX) }.map { it.removePrefix(NAPPE_PREFIX) } })
     }
 
     suspend fun setFollowed(bssId: String, follow: Boolean) {
-        val now = loadFollowed()
-        val next = if (follow) (now - bssId) + bssId else now - bssId
-        withContext(Dispatchers.IO) { writeAtomic(followedFile, json.encodeToString(ListSerializer(String.serializer()), next)) }
-        followed.value = next
+        legacy.ensure()
+        if (follow) favorites.addKey(NAPPE_PREFIX + bssId) else favorites.removeKey(NAPPE_PREFIX + bssId)
     }
 
     // ------------------------------------------------------------------ mesures

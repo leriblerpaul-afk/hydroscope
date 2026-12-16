@@ -46,8 +46,6 @@ android {
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"" + licenseKey.trim() + "\"")
         // Tout débloqué : uniquement dans le type « perso » ci-dessous (jamais dans la version publiée).
         buildConfigField("boolean", "OWNER_UNLOCK", "false")
-        // Nouveautés en test (feuille de route post-lancement) : visibles seulement dans « perso ».
-        buildConfigField("boolean", "LABS", "false")
     }
 
     signingConfigs {
@@ -80,7 +78,6 @@ android {
             versionNameSuffix = "-perso"
             matchingFallbacks += "debug"
             buildConfigField("boolean", "OWNER_UNLOCK", "true")
-            buildConfigField("boolean", "LABS", "true")
         }
     }
 
@@ -127,6 +124,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.billing)
+    implementation(libs.play.review)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

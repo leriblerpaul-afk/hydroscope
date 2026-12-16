@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
@@ -79,8 +81,13 @@ class AppStartTest {
         shot("01_accueil")
 
         clickText("Explorer")
-        waitAny("Modules")
+        waitAny("Aide et contact")
         shot("02_explorer")
+
+        // Contact de l'éditeur, en bas d'Explorer.
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Nous contacter"))
+        waitAny("hydroscopedebitsrivieres@gmail.com")
+        shot("02b_explorer_contact")
 
         // La liste des modules est paresseuse : amener « Réglages » à l'écran avant de le toucher.
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Réglages"))
@@ -101,9 +108,15 @@ class AppStartTest {
         repeat(3) { rule.onAllNodesWithContentDescription("Zoomer").onFirst().performClick() }
         repeat(10) { Thread.sleep(1_000); rule.waitForIdle() }
         shot("05_carte_zoom")
-        // Vigilance crues officielle et cours d'eau IGN par-dessus.
-        rule.onAllNodesWithText("Vigilance crues").onFirst().performScrollTo().performClick()
-        rule.onAllNodesWithText("Cours d'eau").onFirst().performScrollTo().performClick()
+        // Vigilance crues officielle et cours d'eau IGN par-dessus (panneau « Fond de carte et calques »).
+        rule.onAllNodesWithContentDescription("Fond de carte et calques").onFirst().performClick()
+        tryWaitAny("Par-dessus", timeoutMs = 10_000)
+        rule.onAllNodesWithText("Vigilance crues").onFirst().performClick()
+        rule.onAllNodesWithText("Cours d'eau").onFirst().performClick()
+        // Referme le panneau en le faisant glisser vers le bas (un retour quitterait la carte).
+        runCatching { rule.onAllNodesWithText("Fond de carte").onFirst().performTouchInput { swipeDown() } }
+        rule.waitForIdle()
+        println("[carte] panneau des calques encore ouvert : ${hasAny("Par-dessus")}")
         val vig = tryWaitAny("par tronçon", "Vigilance Vigicrues indisponible", timeoutMs = 120_000)
         println("[carte] vigilance chargée : $vig")
         // Tuiles « Cours d'eau » : servies plus lentement (rendu à la demande côté IGN).

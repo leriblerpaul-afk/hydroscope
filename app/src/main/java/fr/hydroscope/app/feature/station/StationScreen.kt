@@ -60,7 +60,13 @@ private val TABS = listOf("Direct", "Historique", "Statistiques", "Analyses", "I
 private const val ANALYSES_TAB = 3
 
 @Composable
-fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMode: () -> Unit, onBack: () -> Unit) {
+fun StationScreen(
+    stationId: String,
+    readingMode: ReadingMode,
+    onToggleReadingMode: () -> Unit,
+    onBack: () -> Unit,
+    onOpenStation: (String) -> Unit = {},
+) {
     val container = LocalAppContainer.current
     val id = remember(stationId) { StationId.parse(stationId) }
     if (id == null) {
@@ -110,7 +116,7 @@ fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMo
         if (expert) {
             SwipeTabs(TABS, tab, { tab = it }, bg) { page ->
                 when (page) {
-                    0 -> DirectTab(vm, state, ref)
+                    0 -> DirectTab(vm, state, ref, onOpenStation)
                     1 -> HistoryTab(vm, state)
                     2 -> StatsTab(vm, state, flowState)
                     ANALYSES_TAB -> AnalysesTab(vm)
@@ -118,7 +124,7 @@ fun StationScreen(stationId: String, readingMode: ReadingMode, onToggleReadingMo
                 }
             }
         } else {
-            PublicStationPage(vm, state, stats, ref, flowState)
+            PublicStationPage(vm, state, stats, ref, flowState, onOpenStation)
         }
     }
 }

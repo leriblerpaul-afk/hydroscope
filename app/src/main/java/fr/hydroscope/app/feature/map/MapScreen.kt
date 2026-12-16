@@ -371,9 +371,9 @@ fun MapScreen(
     val vm: MapViewModel = viewModel { MapViewModel(container) }
     val ui by vm.state.collectAsStateWithLifecycle()
     val mapState = vm.mapState
-    val labs = fr.hydroscope.app.Labs.enabled
+    // Fond de carte : dernier choix mémorisé (panneau « Fond de carte et calques »).
     var layerName by rememberSaveable {
-        mutableStateOf(if (labs) container.look.baseLayer.takeIf { n -> BaseLayer.entries.any { it.name == n } } ?: BaseLayer.GRIS.name else BaseLayer.GRIS.name)
+        mutableStateOf(container.look.baseLayer.takeIf { n -> BaseLayer.entries.any { it.name == n } } ?: BaseLayer.GRIS.name)
     }
     var layersSheet by rememberSaveable { mutableStateOf(false) }
     val layer = BaseLayer.valueOf(layerName)
@@ -626,40 +626,6 @@ fun MapScreen(
                     }
                 }
             }
-            // Deuxième rangée : calques par-dessus (vigilance, cours d'eau) puis fonds de carte.
-            // Version perso : remplacée par le bouton « Calques » (panneau dédié).
-            if (!labs) Row(
-                Modifier.padding(top = 2.dp).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                FilterChip(
-                    selected = showVigilance,
-                    onClick = { showVigilance = !showVigilance; sectionCode = null },
-                    label = { Text("Vigilance crues") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                )
-                FilterChip(
-                    selected = showRivers,
-                    onClick = { showRivers = !showRivers },
-                    label = { Text("Cours d'eau") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                )
-                Spacer(Modifier.width(6.dp))
-                BaseLayer.entries.forEach { b ->
-                    FilterChip(
-                        selected = b == layer,
-                        onClick = { layerName = b.name },
-                        label = { Text(b.label) },
-                        colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
-                    )
-                }
-            }
             if (layerLoading || (showVigilance && ui.vigilanceLoading)) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
             if (showVigilance && ui.vigilance.isNotEmpty()) {
                 Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), modifier = Modifier.padding(top = 6.dp)) {
@@ -707,13 +673,11 @@ fun MapScreen(
             Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (labs) {
-                androidx.compose.material3.FloatingActionButton(
-                    onClick = { layersSheet = true },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Icon(androidx.compose.material.icons.Icons.Outlined.Layers, contentDescription = "Fond de carte et calques")
-                }
+            androidx.compose.material3.FloatingActionButton(
+                onClick = { layersSheet = true },
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Icon(androidx.compose.material.icons.Icons.Outlined.Layers, contentDescription = "Fond de carte et calques")
             }
             SmallFloatingActionButton(onClick = { mapState.zoom = (mapState.zoom + 1).coerceAtMost(layer.maxZoom.toDouble()) }) {
                 Icon(Icons.Outlined.Add, contentDescription = "Zoomer")

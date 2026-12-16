@@ -26,7 +26,7 @@ internal fun Activity.showCrashReport(report: String, onContinue: () -> Unit) {
         setTypeface(typeface, Typeface.BOLD)
     })
     root.addView(TextView(this).apply {
-        text = "Le rapport technique ci-dessous est resté sur votre téléphone. Vous pouvez le partager pour aider à corriger le problème."
+        text = "Le rapport technique ci-dessous est resté sur votre téléphone. Envoyez-le par e-mail (${fr.hydroscope.app.util.Contact.EMAIL}) pour aider à corriger le problème : rien n'est envoyé sans votre accord."
         textSize = 15f
         setPadding(0, pad / 2, 0, pad / 2)
     })
@@ -41,14 +41,25 @@ internal fun Activity.showCrashReport(report: String, onContinue: () -> Unit) {
     root.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     buttons.addView(Button(this).apply {
-        text = "Partager le rapport"
+        text = "Envoyer le rapport"
         setOnClickListener {
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "Rapport de plantage HydroScope")
+            // Messagerie avec l'adresse de contact ; à défaut, partage classique du texte.
+            val subject = "Rapport de plantage HydroScope"
+            val mail = Intent(Intent.ACTION_SENDTO, fr.hydroscope.app.util.Contact.mailtoUri(subject, report)).apply {
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(fr.hydroscope.app.util.Contact.EMAIL))
+                putExtra(Intent.EXTRA_SUBJECT, subject)
                 putExtra(Intent.EXTRA_TEXT, report)
             }
-            startActivity(Intent.createChooser(send, "Partager le rapport"))
+            val sent = runCatching { startActivity(mail) }.isSuccess
+            if (!sent) {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_EMAIL, arrayOf(fr.hydroscope.app.util.Contact.EMAIL))
+                    putExtra(Intent.EXTRA_SUBJECT, subject)
+                    putExtra(Intent.EXTRA_TEXT, report)
+                }
+                runCatching { startActivity(Intent.createChooser(send, "Envoyer le rapport")) }
+            }
         }
     }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     buttons.addView(Button(this).apply {

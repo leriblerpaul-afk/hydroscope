@@ -28,7 +28,8 @@ Billing. Aucun SDK d'analyse, de publicité ou de rapport de plantage.
     fonctionnement ; à confirmer à la lecture de l'aide « Sécurité des données ») ;
   - les achats sont traités par Google Play, qui n'est pas un tiers au sens de ce formulaire pour
     son propre système de facturation ;
-  - le rapport de plantage n'est envoyé que si l'utilisateur choisit lui-même de le partager.
+  - le rapport de plantage et les messages « Nous contacter » ne partent que si l'utilisateur les
+    envoie lui-même depuis sa propre messagerie (l'application ne transmet rien elle-même).
 - **Données partagées** : aucune.
 - **Chiffrement en transit** : oui (HTTPS uniquement).
 - **Suppression des données** : pas de compte ; tout est supprimé en désinstallant l'application.

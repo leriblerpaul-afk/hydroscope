@@ -96,6 +96,24 @@ class HubEauTemperatureApi(private val http: JsonHttp, private val baseUrl: Stri
         maxPages,
     )
 
+    /**
+     * Première mesure publiée d'une station (tri croissant, une seule ligne) : début de la chronique.
+     * Constaté le 16/12/2026 : « sort=asc » est accepté par l'API Température.
+     */
+    suspend fun earliest(code: String): TempMesureDto? = page(
+        buildUrl(
+            baseUrl, "chronique",
+            mapOf(
+                "format" to "json",
+                "code_station" to code,
+                "size" to "1",
+                "sort" to "asc",
+                "fields" to "code_station,date_mesure_temp,heure_mesure_temp,resultat",
+            ),
+        ),
+        HubEauPage.serializer(TempMesureDto.serializer()),
+    ).data.firstOrNull()
+
     /** Les [n] dernières mesures publiées d'une station (accueil : valeur récente sans tout télécharger). */
     suspend fun latest(code: String, n: Int = 24): List<TempMesureDto> = page(
         buildUrl(

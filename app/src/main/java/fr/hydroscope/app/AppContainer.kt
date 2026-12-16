@@ -58,7 +58,11 @@ class AppContainer(context: Context) {
     val stats by lazy { StatsRepository(observations) }
     val favorites by lazy { FavoritesRepository(database) }
     val preferences by lazy { PreferencesRepository(appContext) }
-    val piezo by lazy { PiezoRepository(appContext, HubEauPiezoApi(piezoHttp)) }
+    /** Import unique des favoris des anciennes versions dans le stockage commun. */
+    val legacyFavorites by lazy { fr.hydroscope.app.favorites.LegacyFavoritesImport(appContext, favorites) }
+    val piezo by lazy {
+        PiezoRepository(appContext, HubEauPiezoApi(piezoHttp), favorites, legacyFavorites)
+    }
     val onde by lazy { OndeRepository(appContext, HubEauEcoulementApi(ondeHttp)) }
     val bulletin by lazy { fr.hydroscope.app.bulletin.BulletinRepository(hubEau, stations, floods, onde) }
     val temperature by lazy { TemperatureRepository(appContext, HubEauTemperatureApi(temperatureHttp)) }
@@ -72,7 +76,7 @@ class AppContainer(context: Context) {
     }
     private val vigieauHttp = JsonHttp(httpClient, maxConcurrentRequests = 2)
     val vigieau by lazy { VigiEauApi(vigieauHttp) }
-    val envFavorites by lazy { EnvFavorites(appContext) }
+    val envFavorites by lazy { EnvFavorites(favorites, legacyFavorites) }
     /** Dossiers de favoris (nouveauté en test, version perso). */
     val folders by lazy { fr.hydroscope.app.favorites.FavoriteFolders(appContext) }
     val look by lazy { fr.hydroscope.app.AppLook(appContext) }

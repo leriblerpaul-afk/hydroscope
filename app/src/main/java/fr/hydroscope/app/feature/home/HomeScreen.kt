@@ -292,8 +292,7 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
             moving = null
         }
     }
-    // Groupes repliables (version perso d'abord) : toucher le titre d'un cours d'eau ou d'un dossier.
-    val collapsible = fr.hydroscope.app.Labs.enabled
+    // Groupes repliables : toucher le titre d'un cours d'eau ou d'un dossier.
     val motion = fr.hydroscope.core.designsystem.LocalMotion.current
     var foldedRaw by rememberSaveable { mutableStateOf("") }
     val folded: Set<String> = if (foldedRaw.isEmpty()) emptySet() else foldedRaw.split(FOLD_SEP).toSet()
@@ -347,17 +346,10 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
             }
         }
         groups.forEach { (river, list) ->
-            val isFolded = collapsible && river in folded
+            val isFolded = river in folded
             item(key = "riviere:$river") {
-                if (collapsible) {
-                    GroupHeader(river, list.size, isFolded, animateItemIf(motion)) {
-                        setFolded(if (isFolded) folded - river else folded + river)
-                    }
-                } else {
-                    Text(
-                        river, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.padding(start = 24.dp, top = 8.dp),
-                    )
+                GroupHeader(river, list.size, isFolded, animateItemIf(motion)) {
+                    setFolded(if (isFolded) folded - river else folded + river)
                 }
             }
             if (!isFolded) items(list, key = { it.station.id.toString() }) { f ->

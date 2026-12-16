@@ -23,11 +23,15 @@ object FreeLimits {
         HistoryKind.HYDRO_DAILY -> Period.ofYears(1)
         HistoryKind.PIEZOMETRY -> Period.ofYears(1)
         HistoryKind.TEMPERATURE -> Period.ofYears(1)
-        HistoryKind.WATER_QUALITY -> Period.ofYears(3)
-        HistoryKind.BIOLOGY -> Period.ofYears(3)
-        HistoryKind.FISH -> Period.ofYears(3)
+        // Qualité de l'eau (physico-chimie, biologie, poissons) : 1 an gratuit (choix du 16/12/2026).
+        HistoryKind.WATER_QUALITY -> Period.ofYears(1)
+        HistoryKind.BIOLOGY -> Period.ofYears(1)
+        HistoryKind.FISH -> Period.ofYears(1)
         HistoryKind.ONDE -> Period.ofYears(2)
     }
+
+    /** Durée de la fenêtre gratuite en toutes lettres (« 1 an », « 2 ans »), pour les écrans. */
+    fun windowLabel(kind: HistoryKind): String? = window(kind)?.years?.let { y -> if (y <= 1) "1 an" else "$y ans" }
 }
 
 /** Prix de référence (affichage de secours uniquement : les prix affichés viennent de Google Play). */

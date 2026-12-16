@@ -74,23 +74,6 @@ avant publication sur Google Play.
   `TILEMATRIXSET=PM_6_18` (zooms 6 à 18), `image/png` transparent. Constaté dans les capacités WMTS
   en CI le 10/12/2026 (tuile d'essai : HTTP 200).
 
-## Météo-France : radar de précipitations (mis de côté le 10/12/2026, non utilisé par l'application)
-
-- API « Radar » du portail https://portail-api.meteofrance.fr (abonnement gratuit du propriétaire) :
-  `GET https://public-api.meteofrance.fr/public/DPRadar/v1/mosaiques/METROPOLE/observations/LAME_D_EAU/produit?maille=500`
-  (HDF5 ; `maille=1000` = BUFR). Dernière mosaïque seulement, nouvelle image toutes les 5 min,
-  conservation 20 h. Authentification : jeton OAuth2 obtenu avec l'« Application ID » (en-tête
-  `Authorization: Basic …` sur `https://portail-api.meteofrance.fr/token`, jeton valable 1 h).
-- La clé reste sur le serveur du propriétaire (`/etc/hydroscope-radar.env`, droits 600) ; jamais
-  dans l'APK ni sur GitHub (éventuellement en secret chiffré GitHub Actions pour un test ponctuel).
-- Le relais lit le fichier ODIM (gain, offset, nodata, undetect, projection `projdef`), convertit
-  le cumul 5 min en mm/h, reprojette en Web Mercator et publie `index.json` + `frames/AAAAMMJJHHMM.png`
-  (2 h). Pixel sans donnée = grisé « Pas de donnée radar », jamais « pas de pluie ».
-- L'application affiche la date réelle de chaque image (heure de Paris) et précise qu'il s'agit
-  d'observations, pas de prévisions. Licence Ouverte Etalab ; mention « Source : Météo-France ».
-- Structure HDF5 exacte : vérifiée sur un fichier réel dès l'ouverture de l'abonnement
-  (`inspect.txt` publié par le relais, job CI « relais-radar »). Non vérifiée au 10/12/2026.
-
 ## Non utilisées pour l'instant
 
 - Hub'Eau Hydrobiologie, Poissons : prévus.

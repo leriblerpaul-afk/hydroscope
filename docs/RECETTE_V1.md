@@ -61,6 +61,19 @@ incorrectes, seuils « Données insuffisantes »), `PercentilesTest`, `SeasonalI
 | Version release R8 + AAB | ✅ compilée en CI le 11/12/2026 (AAB 7,3 Mo, APK 3,2 Mo), **non signée** |
 | Téléphone réel, Samsung, Android 16, mémoire limitée | 🧑 |
 
+## 67 bis. Ajouts du 16/12/2026 (version Play Store finale)
+| Point | État |
+|---|---|
+| Qualité, biologie et poissons : 1 an gratuit | ✅ `PremiumTest` |
+| Premium annuel 4,99 € (prix affiché fourni par Google Play) | ✅ `PremiumScreenTest` (prix simulé) ; 🧑 à saisir dans la Play Console |
+| Nous contacter (messagerie, adresse pré-remplie) | ✅ `ContactTest`, `AppStartTest` |
+| Présentation au premier lancement | ✅ `OnboardingTest` |
+| Demande d'avis Google Play (règle de fréquence) | ✅ `OnboardingTest.reviewIsAskedRarely` ; 🧑 la fenêtre n'apparaît qu'avec une version installée depuis Google Play |
+| Stations amont / aval | ✅ `RiverNeighborsTest` (ordre, stations fermées, évolution 24 h) |
+| Résumé du matin | ✅ `MorningSummaryTest` (texte, absence de mesure, heure) ; 🧑 réception réelle sur téléphone |
+| Favoris : stockage unique, import des anciennes versions | ✅ `LegacyFavoritesTest`, `FavoritesMigrationTest` |
+| Température : chronique complète (Premium) | 🧑 à vérifier sur une station ancienne (téléchargement année par année) |
+
 ## 68. Publication
 | Point | État |
 |---|---|
@@ -68,7 +81,7 @@ incorrectes, seuils « Données insuffisantes »), `PercentilesTest`, `SeasonalI
 | AAB signé avec la clé d'importation | 🧑 clé à créer par toi (`docs/SIGNING.md`) |
 | Contrôle bundletool / pré-lancement Play | 🧑 rapport de pré-lancement automatique de la Play Console après envoi |
 | Fiche, déclarations, Data safety | 🧑 textes prêts (`docs/PLAY_LISTING.md`, `docs/PLAY_DECLARATIONS.md`) |
-| Mentions légales complètes | 🧑 champs « [À COMPLÉTER] » dans `app/src/main/assets/legal/` |
+| Mentions légales complètes | ✅ éditeur Paul LE RIBLER, particulier (16/12/2026) |
 | Test fermé 12 testeurs × 14 jours | 🧑 (`docs/PLAY_CONSOLE_PROCEDURE.md`) |
 
 **Conclusion :** le code compile, les tests automatiques passent et la release R8 + AAB se

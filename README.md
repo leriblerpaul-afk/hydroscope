@@ -10,20 +10,19 @@ publicité et sans serveur payant.
 > HydroScope n'est pas un service officiel d'alerte. Il ne remplace ni Vigicrues ni les consignes
 > des autorités.
 
-## État actuel (version 0.1.0, socle)
+## État actuel (version 1.0.0, en préparation pour Google Play)
 
-| Fonction | État |
+| Domaine | Contenu |
 |---|---|
-| Référentiel national des stations Hub'Eau (synchronisé et mis en cache) | Fait, testé sur jeux d'essai ; à confirmer sur l'API réelle (job CI `api-reelles`) |
-| Recherche (rivière, station, commune, département, code), insensible aux accents | Fait |
-| Fiche station : valeur actuelle, fraîcheur, tendance, graphique 6 h → 30 j, historique journalier | Fait, compilé en CI, non testé sur téléphone |
-| Situation saisonnière (percentile ±15 j, robustesse) | Fait, 15 tests unitaires |
-| Tendances (1 h, 6 h, 24 h, 7 j ; accélération, pic, décrue) | Fait, 9 tests unitaires |
-| Vigilance crues nationale (accueil) et prévisions Vigicrues (fiche) | Fait ; format réel à confirmer en CI |
-| Favoris, mode grand public / expert, thème clair / sombre | Fait |
-| Carte nationale | Non commencé (écran « en développement ») |
-| Radar de pluie | Bloqué : nécessite un accès Météo-France conforme sans clé dans l'APK |
-| Nappes, sécheresse, qualité, alertes, Premium | Non commencés (voir [ROADMAP](docs/ROADMAP.md)) |
+| Rivières | Référentiel national Hub'Eau, recherche, fiche station (direct, historique, statistiques, analyses), situation saisonnière, tendances |
+| Crues | Vigilance Vigicrues (accueil, carte, bulletin), prévisions officielles, crues historiques |
+| Nappes, sécheresse | Piézomètres (Hub'Eau), observations ONDE, restrictions VigiEau |
+| Température, qualité | Hub'Eau Température, Naïades (DCE, SEQ-Eau, baignade), hydrobiologie, poissons |
+| Carte nationale | Fonds IGN, couches thématiques, vigilance et cours d'eau |
+| Suivi | Favoris en dossiers, alertes personnelles, widget, bulletin « Météo des rivières du jour » |
+| Premium | Google Play Billing (voir [BILLING](docs/BILLING.md)) |
+
+Détail dans le [journal des versions](CHANGELOG.md) et la [feuille de route](docs/ROADMAP.md).
 
 ## Construire
 
@@ -41,7 +40,7 @@ HYDROSCOPE_JVM_ONLY=1 ./gradlew :core:hydrology:test :data:hubeau:test
 ```
 
 La CI GitHub Actions (`.github/workflows/android.yml`) est la référence : chaque push sur `main`
-lance les tests, produit l'APK debug en artefact et vérifie les API réelles.
+lance les tests et produit les APK de test ; les API réelles sont vérifiées à la demande.
 
 ## Documentation
 

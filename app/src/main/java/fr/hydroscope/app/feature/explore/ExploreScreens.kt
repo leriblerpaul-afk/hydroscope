@@ -21,7 +21,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.StarRate
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Source
@@ -39,9 +42,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.ViewModel
@@ -52,6 +59,7 @@ import fr.hydroscope.app.AppContainer
 import fr.hydroscope.app.BuildConfig
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.app.ui.ScreenScaffold
+import fr.hydroscope.app.util.Contact
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Zones
@@ -94,34 +102,8 @@ fun ComingSoonScreen(title: String, message: String, actionLabel: String? = null
 }
 
 // ---------------------------------------------------------------------------------------------
-// Explorer : modules et état réel de chacun.
+// Explorer : recherche, niveau de lecture, Premium, aide et contact, réglages.
 // ---------------------------------------------------------------------------------------------
-
-private enum class ModuleStatus(val label: String, val color: StateColor) {
-    AVAILABLE("Disponible", StateColor(Palette.Vert, Palette.Nuit)),
-    IN_PROGRESS("En développement", StateColor(Palette.Sable, Palette.Encre)),
-    PLANNED("Prévu", StateColor(Palette.Sable, Palette.Encre)),
-}
-
-private data class Module(val title: String, val description: String, val status: ModuleStatus)
-
-private val modules = listOf(
-    Module("Stations hydrométriques", "Recherche nationale, débits et hauteurs récents, tendances, historique journalier.", ModuleStatus.AVAILABLE),
-    Module("Situation saisonnière", "Comparaison du débit actuel aux mêmes périodes des années passées (indicateur HydroScope).", ModuleStatus.AVAILABLE),
-    Module("Vigilance et prévisions officielles", "Vigilance crues nationale et prévisions Vigicrues sur les stations concernées.", ModuleStatus.AVAILABLE),
-    Module("Statistiques hydrologiques", "Mode expert : module, QMNA5, VCN, crues de 2 à 50 ans, débits classés et mensuels, calculés sur les chroniques publiées.", ModuleStatus.AVAILABLE),
-    Module("Carte nationale des stations", "Toutes les stations géolocalisées sur fond IGN, regroupées selon le zoom.", ModuleStatus.AVAILABLE),
-    Module("Vigilance et cours d'eau sur la carte", "Tronçons Vigicrues colorés selon la vigilance officielle (touchez-en un pour son nom) et cours d'eau de l'IGN par-dessus le fond de carte.", ModuleStatus.AVAILABLE),
-    Module("Radar de pluie", "Mis de côté pour l'instant (décision du 10/12/2026). Le relais Météo-France reste prêt dans le code pour une reprise.", ModuleStatus.PLANNED),
-    Module("Nappes phréatiques", "Piézomètres de toute la France sur la carte et en recherche : niveau actuel, situation par rapport aux années passées, chronique, statistiques (Hub'Eau Piézométrie).", ModuleStatus.AVAILABLE),
-    Module("Restrictions d'eau (VigiEau)", "Arrêtés sécheresse en vigueur à l'emplacement de chaque station, nappe ou site ONDE : niveau, dates, usages restreints.", ModuleStatus.AVAILABLE),
-    Module("Température de l'eau", "Stations de mesure en continu sur la carte : dernière mesure publiée, courbe sur 30 jours ou un an, jours au-dessus de 20 et 25 °C (Hub'Eau Température).", ModuleStatus.AVAILABLE),
-    Module("Assecs (observations ONDE)", "Observations visuelles d'été de l'OFB sur la carte : écoulement visible, faible, non visible ou assec, avec l'historique de chaque site.", ModuleStatus.AVAILABLE),
-    Module("Qualité de l'eau", "Physico-chimie (Naïades), macroinvertébrés et poissons sur la carte ; fiches avec classes DCE, SEQ-Eau ou baignade, classes par année et graphiques colorés ; détail biologique en mode expert.", ModuleStatus.AVAILABLE),
-    Module("Alertes personnelles", "Seuils de débit ou de hauteur choisis sur n'importe quelle station, en crue ou en étiage, vérifiés sur le téléphone.", ModuleStatus.AVAILABLE),
-    Module("Widget d'écran d'accueil", "Vos stations favorites et températures suivies sur l'écran d'accueil du téléphone : valeur, tendance, heure de mesure.", ModuleStatus.AVAILABLE),
-    Module("Graphiques partageables", "Partage d'un graphique en image, avec la station, la période et la source.", ModuleStatus.AVAILABLE),
-)
 
 @Composable
 fun ExploreScreen(
@@ -132,7 +114,9 @@ fun ExploreScreen(
     onOpenAbout: () -> Unit,
     onSearch: () -> Unit,
     onOpenPremium: () -> Unit = {},
+    onOpenGuide: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     ScreenScaffold(title = "Explorer") { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -162,29 +146,35 @@ fun ExploreScreen(
             item { HorizontalDivider() }
             item { NavRow(Icons.Outlined.WorkspacePremium, "HydroScope Premium", "Historiques longs, statistiques avancées, export", onOpenPremium) }
             item { HorizontalDivider() }
-            item {
-                Text(
-                    "Modules",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = Spacing.lg, top = Spacing.lg, bottom = Spacing.sm),
-                )
-            }
-            items(modules) { m ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(m.title, style = MaterialTheme.typography.titleSmall)
-                        Text(m.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Spacer(Modifier.width(Spacing.sm))
-                    StatePill(m.status.label, m.status.color, null)
-                }
-            }
-            item { HorizontalDivider(Modifier.padding(top = Spacing.sm)) }
-            item { NavRow(Icons.Outlined.Settings, "Réglages", "Abonnement, affichage, thème, données locales", onOpenSettings) }
+            item { SectionTitle("Aide et contact") }
+            item { NavRow(Icons.Outlined.School, "Découvrir HydroScope", "La présentation en trois écrans", onOpenGuide) }
+            item { NavRow(Icons.Outlined.Email, "Nous contacter", "Une question, une idée, un problème ? ${Contact.EMAIL}") { Contact.openMail(context) } }
+            item { NavRow(Icons.Outlined.StarRate, "Noter HydroScope", "Votre avis sur Google Play aide l'application à se faire connaître") { fr.hydroscope.app.review.ReviewPrompt.openStorePage(context) } }
+            item { HorizontalDivider() }
+            item { SectionTitle("Application") }
+            item { NavRow(Icons.Outlined.Settings, "Réglages", "Abonnement, affichage, apparence, données locales", onOpenSettings) }
             item { NavRow(Icons.Outlined.Source, "Sources et licences", "Producteurs des données, conditions de réutilisation", onOpenSources) }
             item { NavRow(Icons.Outlined.Info, "À propos", "Version, confidentialité, avertissements", onOpenAbout) }
+            item {
+                Text(
+                    "Données publiques officielles : Hub'Eau (OFB, BRGM), Vigicrues, VigiEau, IGN. Version ${BuildConfig.VERSION_NAME}.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = Spacing.lg, top = Spacing.lg, bottom = Spacing.xs),
+    )
 }
 
 @Composable
@@ -280,7 +270,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
                     ChoiceRow("Sombre", null, prefs.theme == ThemePreference.DARK) { scope.launch { container.preferences.setTheme(ThemePreference.DARK) } }
                 }
             }
-            if (fr.hydroscope.app.Labs.enabled) AppearanceCard(container.look)
+            AppearanceCard(container.look)
+            MorningSummaryCard()
             HydroCard {
                 Text("Référentiel des stations", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Spacing.xs))
@@ -414,6 +405,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit = {}) {
             Text("HydroScope", style = MaterialTheme.typography.headlineMedium)
             Text("Observer, comprendre, anticiper.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+            ContactCard()
             HydroCard {
                 Text("Ce n'est pas un service officiel", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -459,6 +451,39 @@ private fun AppearanceCard(lookStore: fr.hydroscope.app.AppLook) {
     }
 }
 
+/** Résumé du matin : désactivé par défaut ; l'activer demande l'autorisation des notifications. */
+@Composable
+private fun MorningSummaryCard() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var enabled by remember { mutableStateOf(fr.hydroscope.app.alerts.MorningSummaryWorker.isEnabled(ctx)) }
+    var allowed by remember { mutableStateOf(fr.hydroscope.app.alerts.Notifier.allowed(ctx)) }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { allowed = fr.hydroscope.app.alerts.Notifier.allowed(ctx) }
+    HydroCard {
+        Text("Notifications", style = MaterialTheme.typography.titleMedium)
+        SwitchRow(
+            "Résumé du matin",
+            "Vers 7 h 30, une notification avec la dernière mesure de vos stations favorites et la vigilance crues en cours. " +
+                "Android peut la décaler de quelques minutes.",
+            checked = enabled,
+        ) { on ->
+            enabled = on
+            fr.hydroscope.app.alerts.MorningSummaryWorker.setEnabled(ctx, on)
+            if (on && !allowed && android.os.Build.VERSION.SDK_INT >= 33) {
+                permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (enabled && !allowed) {
+            Text(
+                "Les notifications sont désactivées pour HydroScope : le résumé ne peut pas s'afficher. Autorisez-les dans les réglages d'Android.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
 @Composable
 private fun SwitchRow(title: String, detail: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
@@ -472,5 +497,30 @@ private fun SwitchRow(title: String, detail: String, checked: Boolean, enabled: 
         }
         Spacer(Modifier.width(Spacing.md))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** Contact de l'éditeur : ouvre la messagerie du téléphone, message prêt à écrire. */
+@Composable
+fun ContactCard() {
+    val context = LocalContext.current
+    HydroCard {
+        Text("Nous contacter", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Une question, une idée, une erreur dans les données ou un problème dans l'application ? Écrivez-nous, chaque message est lu.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(Contact.EMAIL, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = Spacing.xs))
+        Text(
+            "La version de l'application et le modèle du téléphone sont ajoutés en bas du message : vous pouvez les retirer avant l'envoi.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Spacing.xs),
+        )
+        Row(Modifier.padding(top = Spacing.xs)) {
+            Button(onClick = { Contact.openMail(context) }) { Text("Écrire un e-mail") }
+            Spacer(Modifier.width(Spacing.sm))
+            TextButton(onClick = { Contact.copyAddress(context) }) { Text("Copier l'adresse") }
+        }
     }
 }

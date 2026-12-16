@@ -14,6 +14,8 @@ import kotlinx.serialization.Serializable
 @Serializable object AboutRoute
 @Serializable object BulletinRoute
 @Serializable object PremiumRoute
+/** Présentation de l'application (premier lancement, ou Explorer › Découvrir HydroScope). */
+@Serializable object OnboardingRoute
 /** Choix des favoris et alertes actifs en version gratuite. */
 @Serializable object ManageActiveRoute
 /** [doc] : « confidentialite » ou « conditions ». */

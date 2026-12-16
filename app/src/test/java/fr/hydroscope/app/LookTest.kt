@@ -26,20 +26,14 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Nouveautés d'apparence de la version perso (Labs) : groupes de favoris repliables, réglages
- * « Apparence » (couleurs du fond d'écran, animations), animations actives sans plantage.
+ * Apparence : groupes de favoris repliables, réglages « Apparence » (couleurs du fond d'écran,
+ * animations), panneau « Fond de carte et calques », animations actives sans plantage.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class LookTest {
-    /** Active les nouveautés « perso » avant le lancement de l'écran. */
-    @get:Rule(order = 0) val labs = object : org.junit.rules.ExternalResource() {
-        override fun before() { Labs.override = true }
-        override fun after() { Labs.override = null }
-    }
-
-    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val outDir = System.getenv("SCREENSHOTS")?.takeIf { it.isNotBlank() }
 
     @After fun noCrashRecorded() {
@@ -87,7 +81,7 @@ class LookTest {
 
         // Réglages : carte « Apparence ».
         rule.onAllNodesWithText("Explorer").onFirst().performClick()
-        waitFor("Modules")
+        waitFor("Aide et contact")
         // Liste paresseuse : amener « Réglages » à l'écran avant de le toucher.
         rule.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
             .performScrollToNode(androidx.compose.ui.test.hasText("Réglages"))

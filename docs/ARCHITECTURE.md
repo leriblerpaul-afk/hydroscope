@@ -21,13 +21,13 @@
 | `data/hubeau` | Kotlin pur | Client Hub'Eau Hydrométrie v2 (référentiel, `observations_tr`, `obs_elab`), DTO, conversions d'unités |
 | `data/vigicrues` | Kotlin pur | Client Vigicrues (vigilance GeoJSON, stations, prévisions, tronçons), analyse tolérante |
 | `core/designsystem` | Android | Thème Material 3, police Raleway, palette, composants, graphique `HydroLineChart` |
-| `core/database` | Android | Room : stations, observations, sites, favoris, état de synchronisation, vigilance |
+| `core/database` | Android | Room : stations, observations, sites, favoris (table unique pour stations, nappes « nappe: », température « temperature: », assecs « onde: » et qualité « qualite: »), état de synchronisation, vigilance |
 | `core/data` | Android | Dépôts (cache + actualisation), préférences DataStore, calcul des situations, tâche WorkManager |
 | `app` | Android | Application Compose : navigation, écrans, injection manuelle (`AppContainer`) |
 
 Le découpage par fonctionnalité (`feature/home`, `feature/search`, `feature/station`,
 `feature/explore`) se fait à l'intérieur de `app` tant que les écrans restent peu nombreux ; ils
-pourront devenir des modules séparés quand la carte, le radar et les nappes arriveront.
+pourront devenir des modules séparés si le nombre d'écrans le justifie.
 
 ## Flux d'une fiche station
 

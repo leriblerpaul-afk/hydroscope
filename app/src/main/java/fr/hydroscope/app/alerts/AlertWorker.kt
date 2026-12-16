@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit
 /** Notifications locales : c'est le téléphone qui vérifie, aucun serveur. */
 object Notifier {
     const val CHANNEL_ALERTS = "alertes"
+    const val CHANNEL_SUMMARY = "resume-matin"
     const val EXTRA_STATION = "fr.hydroscope.app.STATION_ID"
 
     fun createChannels(ctx: Context) {
@@ -44,6 +45,11 @@ object Notifier {
                 description = "Franchissement d'un seuil que vous avez choisi, et dépassement prévu par Vigicrues"
             },
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_SUMMARY, "Résumé du matin", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Chaque matin, si vous l'avez activé : vos stations suivies et la vigilance crues"
+            },
+        )
     }
 
     fun allowed(ctx: Context): Boolean =
@@ -51,7 +57,7 @@ object Notifier {
             (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
     @android.annotation.SuppressLint("MissingPermission") // vérifiée par allowed() juste avant
-    fun show(ctx: Context, key: String, title: String, text: String, stationId: String?) {
+    fun show(ctx: Context, key: String, title: String, text: String, stationId: String?, channel: String = CHANNEL_ALERTS) {
         if (!allowed(ctx)) return
         val id = key.hashCode()
         val intent = Intent(ctx, MainActivity::class.java).apply {
@@ -59,7 +65,7 @@ object Notifier {
             if (stationId != null) putExtra(EXTRA_STATION, stationId)
         }
         val pi = PendingIntent.getActivity(ctx, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = NotificationCompat.Builder(ctx, CHANNEL_ALERTS)
+        val n = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(title)
             .setContentText(text)
@@ -67,7 +73,7 @@ object Notifier {
             .setColor(0xFF009BBD.toInt())
             .setContentIntent(pi)
             .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(if (channel == CHANNEL_ALERTS) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .build()
         runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }

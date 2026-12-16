@@ -153,7 +153,7 @@ data class QualityUiState(
     val fish: List<FishResult> = emptyList(),
     val fishError: String? = null,
     val bioLoading: Boolean = true,
-    /** Version gratuite : première date affichée (3 ans), null en Premium. */
+    /** Version gratuite : première date affichée (fenêtre gratuite), null en Premium. */
     val freeFrom: LocalDate? = null,
 )
 
@@ -173,7 +173,7 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
         viewModelScope.launch { c.quality.station(code)?.let { st -> _state.update { it.copy(station = st) } } }
         viewModelScope.launch {
             val r = c.quality.results(code)
-            // Droits : fenêtre gratuite de 3 ans (dernière analyse toujours visible avec sa date).
+            // Droits : fenêtre gratuite (dernière analyse toujours visible avec sa date).
             val from = c.premium.entitlementNow().historyStart(HistoryKind.WATER_QUALITY, LocalDate.now())
             _state.update {
                 it.copy(
@@ -272,7 +272,7 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
 
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (3 ans) et dernier résultat disponible. Historique complet avec Premium.",
+            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.",
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -529,7 +529,7 @@ private fun BioLegend(i: BioIndex) {
 private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (3 ans) et dernier résultat disponible. Historique complet avec Premium.",
+            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.",
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -636,7 +636,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
 private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (3 ans) et dernier résultat disponible. Historique complet avec Premium.",
+            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.",
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }

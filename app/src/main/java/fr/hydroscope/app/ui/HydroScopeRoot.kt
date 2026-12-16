@@ -36,7 +36,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import fr.hydroscope.app.AppContainer
-import fr.hydroscope.app.Labs
 import fr.hydroscope.core.designsystem.LocalMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -85,11 +84,22 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
     }
     val scope = rememberCoroutineScope()
     val look by container.look.look.collectAsStateWithLifecycle()
-    // Nouveautés d'apparence d'abord dans la version perso (Labs).
-    val motion = Labs.enabled && look.animations && remember { container.look.systemAnimationsOn() }
+    // Animations : réglage de l'utilisateur, coupées si Android les a désactivées.
+    val motion = look.animations && remember { container.look.systemAnimationsOn() }
+    // Présentation au premier lancement (pas si l'appli s'ouvre sur une fiche depuis une alerte ou le widget).
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var onboarding by rememberSaveable { mutableStateOf(openStation == null && fr.hydroscope.app.feature.onboarding.Onboarding.shouldShow(context)) }
+    var searchAfterOnboarding by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalAppContainer provides container) {
-        HydroScopeTheme(darkTheme = dark, dynamicColor = Labs.enabled && look.dynamicColor, motion = motion) {
-            AppNavigation(
+        HydroScopeTheme(darkTheme = dark, dynamicColor = look.dynamicColor, motion = motion) {
+            if (onboarding) {
+                fr.hydroscope.app.feature.onboarding.OnboardingScreen { search ->
+                    fr.hydroscope.app.feature.onboarding.Onboarding.markDone(context)
+                    searchAfterOnboarding = search
+                    onboarding = false
+                }
+            } else AppNavigation(
+                openSearch = searchAfterOnboarding,
                 openStation = openStation,
                 onStationOpened = onStationOpened,
                 readingMode = prefs.readingMode,
@@ -104,8 +114,9 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
 }
 
 @Composable
-private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, readingMode: ReadingMode, onToggleReadingMode: () -> Unit) {
+private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onStationOpened: () -> Unit, readingMode: ReadingMode, onToggleReadingMode: () -> Unit) {
     val nav = rememberNavController()
+    LaunchedEffect(Unit) { if (openSearch) nav.navigate(SearchRoute()) }
     LaunchedEffect(openStation) {
         if (openStation != null) {
             nav.navigate(StationRoute(openStation)) { launchSingleTop = true }
@@ -144,10 +155,21 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
         val i = topLevels.indexOfFirst { t -> destination?.hierarchy?.any { it.hasRoute(t.route::class) } == true }
         if (i >= 0) currentTab = i
     }
+    // Avis Google Play : proposé (rarement) au retour à l'accueil après la consultation d'une fiche.
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    var previousWasStation by remember { mutableStateOf(false) }
+    LaunchedEffect(destination) {
+        val isStation = destination?.hasRoute(StationRoute::class) == true
+        if (destination?.hasRoute(HomeRoute::class) == true && previousWasStation && activity != null) {
+            fr.hydroscope.app.review.ReviewPrompt.maybeAsk(activity)
+        }
+        previousWasStation = isStation
+    }
+    val onboardingOpen = destination?.hasRoute(OnboardingRoute::class) == true
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar {
+            if (!onboardingOpen) NavigationBar {
                 topLevels.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = index == currentTab,
@@ -218,6 +240,7 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                     readingMode = readingMode,
                     onToggleReadingMode = onToggleReadingMode,
                     onBack = { nav.popBackStack() },
+                    onOpenStation = { nav.navigate(StationRoute(it)) },
                 )
             }
             composable<MapRoute> {
@@ -266,7 +289,14 @@ private fun AppNavigation(openStation: String?, onStationOpened: () -> Unit, rea
                     onOpenAbout = { nav.navigate(AboutRoute) },
                     onSearch = { nav.navigate(SearchRoute()) },
                     onOpenPremium = { nav.navigate(PremiumRoute) },
+                    onOpenGuide = { nav.navigate(OnboardingRoute) },
                 )
+            }
+            composable<OnboardingRoute> {
+                fr.hydroscope.app.feature.onboarding.OnboardingScreen { search ->
+                    nav.popBackStack()
+                    if (search) nav.navigate(SearchRoute())
+                }
             }
             composable<SettingsRoute> {
                 SettingsScreen(
