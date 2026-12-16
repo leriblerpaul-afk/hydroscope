@@ -55,7 +55,7 @@ Légende : 🧑 = à faire par toi dans la console · 🛠 = déjà préparé da
 13. 🧑 **Plan de base `monthly`** : renouvellement automatique, période de facturation 1 mois,
     prix **0,99 EUR** pour la France (TTC ; la console calcule les autres pays, à vérifier ou désactiver).
     Délai de grâce : 7 jours (valeur par défaut conseillée) ; suspension de compte : activée.
-14. 🧑 **Plan de base `yearly`** : renouvellement automatique, 1 an, **5,99 EUR** pour la France.
+14. 🧑 **Plan de base `yearly`** : renouvellement automatique, 1 an, **4,99 EUR** pour la France.
 15. 🧑 **Offre `trial-7-days`** sur le plan `yearly` : éligibilité « Acquisition de nouveaux clients –
     n'a jamais eu cet abonnement », phase « Essai gratuit », durée **7 jours**.
 16. 🧑 **Activer** l'abonnement, les deux plans de base et l'offre (sinon l'application affiche

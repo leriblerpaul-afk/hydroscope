@@ -104,7 +104,7 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "Version gratuite : historiques limités selon les données (1 à 3 ans), widget à 1 station, statistiques avancées et export CSV réservés à Premium.",
+                    "Version gratuite : historiques limités selon les données (1 ou 2 ans), widget à 1 station, statistiques avancées et export CSV réservés à Premium.",
                     style = MaterialTheme.typography.bodySmall,
                     color = muted,
                 )

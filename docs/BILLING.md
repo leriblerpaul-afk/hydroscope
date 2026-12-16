@@ -8,15 +8,15 @@ Document de référence (cahier des charges V1.0, § 32 à § 38). Mis à jour l
 |---|---|---|
 | Abonnement | `hydroscope_premium` | « HydroScope Premium » |
 | Plan de base mensuel | `monthly` | 0,99 € TTC (France), renouvellement automatique, période 1 mois |
-| Plan de base annuel | `yearly` | 5,99 € TTC (France), renouvellement automatique, période 1 an |
+| Plan de base annuel | `yearly` | 4,99 € TTC (France), renouvellement automatique, période 1 an (prix fixé par le propriétaire le 16/12/2026, au lieu de 5,99 €) |
 | Offre d'essai | `trial-7-days` | Sur le plan `yearly`, phase gratuite de 7 jours, éligibilité « nouveaux clients » |
 
 Ces identifiants sont écrits dans `core/model/.../premium/Premium.kt` (`PremiumOffer`). Ils ne doivent
 plus changer une fois le produit créé dans la Play Console.
 
 Les prix affichés dans l'application viennent **exclusivement** de Google Play (`ProductDetails`) :
-prix formaté, devise, période. L'économie de l'offre annuelle (« Près de 50 % ») et l'équivalent
-mensuel (« environ 0,50 €/mois ») sont **calculés** à partir de ces prix ; si Google Play ne répond
+prix formaté, devise, période. L'économie de l'offre annuelle (« Près de 58 % ») et l'équivalent
+mensuel (« environ 0,42 €/mois ») sont **calculés** à partir de ces prix ; si Google Play ne répond
 pas, aucun prix n'est affiché. L'essai n'apparaît que si Google Play renvoie l'offre `trial-7-days`
 pour ce compte (Google Play ne renvoie que les offres auxquelles l'utilisateur a droit).
 

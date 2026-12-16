@@ -28,6 +28,10 @@ interface StationDao {
     )
     suspend fun searchCandidates(token: String, limit: Int): List<StationEntity>
 
+    /** Stations d'un même cours d'eau (code Sandre), pour les voisines amont et aval. */
+    @Query("SELECT * FROM stations WHERE riverCode = :riverCode")
+    suspend fun onRiver(riverCode: String): List<StationEntity>
+
     @Query("SELECT * FROM stations WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east LIMIT :limit")
     suspend fun inBox(south: Double, north: Double, west: Double, east: Double, limit: Int): List<StationEntity>
 

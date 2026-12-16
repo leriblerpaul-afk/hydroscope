@@ -238,6 +238,32 @@ class TemperatureRepository(context: Context, private val api: HubEauTemperature
             api.chronique(code, LocalDate.now().minusDays(days), maxPages = 3).mapNotNull { toPoint(it) }.distinctBy { it.time }.sortedBy { it.time }
         }.onSuccess { series[code] = Instant.now() to it }
     }
+
+    private val fullSeries = ConcurrentHashMap<String, Pair<Instant, List<TempPoint>>>()
+
+    /**
+     * Chronique complète (Premium) : de la première mesure publiée à aujourd'hui, téléchargée année
+     * par année (Hub'Eau limite chaque requête à 20 000 lignes, soit plus de deux ans de mesures horaires).
+     * Échec si une année échoue : jamais de chronique trouée présentée comme complète.
+     */
+    suspend fun fullSeries(code: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Result<List<TempPoint>> {
+        fullSeries[code]?.takeIf { Duration.between(it.first, Instant.now()) < Duration.ofMinutes(30) }?.let { return Result.success(it.second) }
+        return runCatching {
+            val first = api.earliest(code)?.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ?: return@runCatching emptyList()
+            val today = LocalDate.now(Zones.PARIS)
+            val years = (first.year..today.year).toList()
+            val done = java.util.concurrent.atomic.AtomicInteger(0)
+            coroutineScope {
+                years.map { y ->
+                    async {
+                        api.chronique(code, LocalDate.of(y, 1, 1), LocalDate.of(y, 12, 31), maxPages = 4).mapNotNull { toPoint(it) }
+                            .also { onProgress(done.incrementAndGet(), years.size) }
+                    }
+                }.awaitAll()
+            }.flatten().distinctBy { it.time }.sortedBy { it.time }
+        }.onSuccess { fullSeries[code] = Instant.now() to it }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

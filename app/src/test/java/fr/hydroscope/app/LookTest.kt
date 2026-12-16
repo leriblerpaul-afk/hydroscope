@@ -81,7 +81,7 @@ class LookTest {
 
         // Réglages : carte « Apparence ».
         rule.onAllNodesWithText("Explorer").onFirst().performClick()
-        waitFor("Modules")
+        waitFor("Aide et contact")
         // Liste paresseuse : amener « Réglages » à l'écran avant de le toucher.
         rule.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
             .performScrollToNode(androidx.compose.ui.test.hasText("Réglages"))

@@ -17,7 +17,7 @@ class FakeBillingGateway : BillingGateway {
     override val catalog = MutableStateFlow<CatalogState>(
         CatalogState.Ready(
             listOf(
-                PlanOption("yearly", "trial-7-days", "jeton-test-annuel", "5,99 €", 5_990_000, "EUR", "P1Y", "P7D"),
+                PlanOption("yearly", "trial-7-days", "jeton-test-annuel", "4,99 €", 4_990_000, "EUR", "P1Y", "P7D"),
                 PlanOption("monthly", null, "jeton-test-mensuel", "0,99 €", 990_000, "EUR", "P1M", null),
             ),
         ),

@@ -103,6 +103,9 @@ class StationRepository(
     suspend fun getAll(ids: List<StationId>): List<Station> =
         db.stations().getAll(ids.map { it.toString() }).map { it.toModel() }
 
+    /** Stations du référentiel sur le même cours d'eau (code Sandre). */
+    suspend fun onRiver(riverCode: String): List<Station> = db.stations().onRiver(riverCode).map { it.toModel() }
+
     /**
      * Recherche par nom de rivière, station, commune, département, région ou code officiel,
      * insensible aux accents. Les homonymes restent distincts (code, commune, département).
@@ -149,6 +152,19 @@ class ObservationRepository(
         val key = "tr:$stationCode:${quantity.symbol}"
         val prev = db.syncState().get(key)
         db.syncState().upsert(SyncStateEntity(key, prev?.lastSuccessEpochSec, clock().epochSecond, e.message, prev?.itemCount))
+    }
+
+    /**
+     * Mesures récentes de plusieurs stations en une seule requête Hub'Eau, sans les enregistrer
+     * (aperçu des stations voisines : la chronique locale de chaque station n'est pas touchée).
+     */
+    suspend fun recentFor(stationCodes: List<String>, quantity: Quantity, since: Instant): Result<Map<String, List<Observation>>> = runCatching {
+        if (stationCodes.isEmpty()) return@runCatching emptyMap()
+        val now = clock()
+        api.observationsTr(stationCodes, quantity, since)
+            .mapNotNull { d -> HubEauMappers.observationTr(d, quantity, d.codeStation ?: "", now) }
+            .filter { it.stationCode.isNotBlank() }
+            .groupBy { it.stationCode }
     }
 
     suspend fun realtime(stationCode: String, quantity: Quantity, since: Instant): List<Observation> =

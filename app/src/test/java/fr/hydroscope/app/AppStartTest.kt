@@ -81,7 +81,7 @@ class AppStartTest {
         shot("01_accueil")
 
         clickText("Explorer")
-        waitAny("Modules")
+        waitAny("Aide et contact")
         shot("02_explorer")
 
         // Contact de l'éditeur, en bas d'Explorer.

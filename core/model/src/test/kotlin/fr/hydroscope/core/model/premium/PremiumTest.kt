@@ -20,7 +20,11 @@ class PremiumTest {
         assertEquals(1, e.widgetStations)
         assertFalse(e.allows(PremiumFeature.CSV_EXPORT))
         assertEquals(LocalDate.of(2025, 12, 11), e.historyStart(HistoryKind.HYDRO_DAILY, today))
-        assertEquals(LocalDate.of(2023, 12, 11), e.historyStart(HistoryKind.WATER_QUALITY, today))
+        assertEquals(LocalDate.of(2025, 12, 11), e.historyStart(HistoryKind.WATER_QUALITY, today))
+        assertEquals(LocalDate.of(2025, 12, 11), e.historyStart(HistoryKind.BIOLOGY, today))
+        assertEquals(LocalDate.of(2025, 12, 11), e.historyStart(HistoryKind.FISH, today))
+        assertEquals("1 an", FreeLimits.windowLabel(HistoryKind.WATER_QUALITY))
+        assertEquals("2 ans", FreeLimits.windowLabel(HistoryKind.ONDE))
         assertEquals(LocalDate.of(2024, 12, 11), e.historyStart(HistoryKind.ONDE, today))
         // Mesures instantanées : limite de la source, pas commerciale.
         assertNull(e.historyStart(HistoryKind.INSTANT, today))

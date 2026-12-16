@@ -18,7 +18,10 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) pendingStation.value = intent?.getStringExtra(Notifier.EXTRA_STATION)
+        if (savedInstanceState == null) {
+            pendingStation.value = intent?.getStringExtra(Notifier.EXTRA_STATION)
+            fr.hydroscope.app.review.ReviewPrompt.recordOpen(this)
+        }
         val report = CrashRecorder.pending(this)
         if (report != null) {
             showCrashReport(report) {

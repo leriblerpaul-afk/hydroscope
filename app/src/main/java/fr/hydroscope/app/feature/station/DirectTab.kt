@@ -56,7 +56,7 @@ import fr.hydroscope.core.model.Quantity
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValues) {
+internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValues, onOpenStation: (String) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val premiumAccess = fr.hydroscope.app.ui.LocalAppContainer.current.premium
@@ -152,6 +152,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
         if (isQ) SeasonalCard(state)
         FloodCard(state, expert = true)
         StationAlerts(state, ref)
+        NeighborsCard(state, onOpenStation)
         Text(
             "Hub'Eau ne conserve qu'environ 30 jours de temps réel : au-delà, consultez l'onglet Historique (valeurs élaborées).",
             style = MaterialTheme.typography.bodySmall,

@@ -62,7 +62,29 @@ data class StationUiState(
     val dailyError: String? = null,
     val floodError: String? = null,
     val now: Instant = Instant.now(),
+    /** Stations voisines sur le même cours d'eau (amont / aval). */
+    val neighbors: NeighborsState = NeighborsState(),
 )
+
+/** Une station voisine et sa dernière mesure publiée (null = aucune mesure : rien n'est supposé). */
+data class NeighborRow(
+    val station: Station,
+    val upstream: Boolean,
+    /** Distance à vol d'oiseau, en km. */
+    val distanceKm: Double?,
+    val latest: Observation? = null,
+    /** Évolution relative sur environ 24 h (null si non calculable). */
+    val change24h: Double? = null,
+)
+
+data class NeighborsState(
+    val upstream: List<NeighborRow> = emptyList(),
+    val downstream: List<NeighborRow> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null,
+) {
+    val isEmpty: Boolean get() = upstream.isEmpty() && downstream.isEmpty()
+}
 
 /** Grandeurs élaborées proposées dans l'onglet Historique (codes Hub'Eau). */
 enum class ElabKind(val q: ElabQuantity, val label: String, val monthly: Boolean) {
@@ -232,6 +254,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                         )
                     }
                 }
+                launch { loadNeighbors(station) }
                 launch {
                     val flood = c.floods.stationInfo(code)
                     val info = flood.getOrNull()
@@ -245,6 +268,46 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 }
             }
             _state.update { it.copy(loading = false, refreshing = false) }
+        }
+    }
+
+    // ------------------------------------------------------------------ Voisines amont / aval
+
+    private suspend fun loadNeighbors(station: Station) {
+        val river = station.riverCode?.takeIf { it.isNotBlank() } ?: return
+        val picked = fr.hydroscope.core.hydrology.RiverNeighbors.pick(station, c.stations.onRiver(river))
+        if (picked.isEmpty) {
+            _state.update { it.copy(neighbors = NeighborsState()) }
+            return
+        }
+        fun rows(list: List<Station>, up: Boolean, data: Map<String, List<Observation>> = emptyMap()) = list.map { s ->
+            val obs = data[s.id.code].orEmpty().sortedBy { it.time }
+            NeighborRow(
+                station = s,
+                upstream = up,
+                distanceKm = fr.hydroscope.core.hydrology.RiverNeighbors.crowFliesKm(station.location, s.location),
+                latest = obs.lastOrNull(),
+                change24h = fr.hydroscope.core.hydrology.RiverNeighbors.change24h(obs.map { it.time to it.value }),
+            )
+        }
+        _state.update { it.copy(neighbors = NeighborsState(rows(picked.upstream, true), rows(picked.downstream, false), loading = true)) }
+        val codes = (picked.upstream + picked.downstream).map { it.id.code }
+        val since = Instant.now().minus(Duration.ofHours(26))
+        // Débit d'abord ; hauteur pour les stations qui ne publient pas de débit.
+        val q = c.observations.recentFor(codes, Quantity.DISCHARGE, since)
+        val qData = q.getOrNull().orEmpty()
+        val missing = codes.filter { qData[it].isNullOrEmpty() }
+        val h = if (missing.isEmpty()) Result.success(emptyMap()) else c.observations.recentFor(missing, Quantity.HEIGHT, since)
+        val data = qData + h.getOrNull().orEmpty().filterKeys { it in missing }
+        _state.update {
+            it.copy(
+                neighbors = NeighborsState(
+                    upstream = rows(picked.upstream, true, data),
+                    downstream = rows(picked.downstream, false, data),
+                    loading = false,
+                    error = if (q.isFailure && h.isFailure) "Mesures des stations voisines indisponibles pour le moment." else null,
+                ),
+            )
         }
     }
 

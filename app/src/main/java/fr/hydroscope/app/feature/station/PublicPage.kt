@@ -65,13 +65,21 @@ internal val MONTH_INITIALS = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S"
 
 /** Fiche station simplifiée (mode grand public) : l'essentiel, en phrases, avec des graphiques lisibles. */
 @Composable
-internal fun PublicStationPage(vm: StationViewModel, state: StationUiState, stats: StatsState, ref: RefValues, flowState: FlowState?) {
+internal fun PublicStationPage(
+    vm: StationViewModel,
+    state: StationUiState,
+    stats: StatsState,
+    ref: RefValues,
+    flowState: FlowState?,
+    onOpenStation: (String) -> Unit = {},
+) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         NowCard(state, stats, flowState)
         EvolutionCard(state, ref)
         YearCard(state, stats)
         FloodCard(state, expert = false)
         StationAlerts(state, ref)
+        NeighborsCard(state, onOpenStation)
         RestrictionsCard(state.station?.location?.latitude, state.station?.location?.longitude)
         PlaceCard(state)
         Disclaimer()

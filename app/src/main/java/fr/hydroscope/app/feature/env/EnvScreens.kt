@@ -346,6 +346,13 @@ data class TempUiState(
     val unvalidated: Boolean = false,
     val loading: Boolean = true,
     val error: String? = null,
+    /** Version gratuite : première date affichée (null = toute la chronique, Premium). */
+    val freeFrom: LocalDate? = null,
+    /** Chronique complète chargée (Premium). */
+    val full: Boolean = false,
+    /** Téléchargement de la chronique complète en cours : « 3 / 12 années ». */
+    val fullProgress: String? = null,
+    val fullError: String? = null,
 )
 
 class TempViewModel(private val c: AppContainer, private val code: String) : ViewModel() {
@@ -365,22 +372,54 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
         viewModelScope.launch { c.temperature.station(code)?.let { st -> _state.update { it.copy(station = st) } } }
         viewModelScope.launch {
             val r = c.temperature.series(code)
-            val raw = r.getOrNull().orEmpty()
-            val pts = TemperatureStats.plausible(raw)
-            val days = TemperatureStats.daily(raw, Zones.PARIS)
+            // Version gratuite : rien avant la fenêtre gratuite (1 an) n'est affiché.
+            val freeFrom = c.premium.entitlementNow().historyStart(fr.hydroscope.core.model.premium.HistoryKind.TEMPERATURE, LocalDate.now(Zones.PARIS))
+            val cut = freeFrom?.atStartOfDay(Zones.PARIS)?.toInstant()
+            val raw = r.getOrNull().orEmpty().filter { cut == null || !it.time.isBefore(cut) }
+            show(raw, full = false)
             _state.update {
                 it.copy(
-                    points = pts, days = days, loading = false,
-                    excluded = raw.size - pts.size,
-                    unvalidated = raw.isNotEmpty() && raw.none { p -> p.validated },
+                    loading = false,
+                    freeFrom = freeFrom,
                     error = r.exceptionOrNull()?.let { e -> "Mesures indisponibles pour le moment (Hub'Eau Température : ${e.shortCause()})." },
                 )
             }
         }
     }
+
+    private fun show(raw: List<TempPoint>, full: Boolean) {
+        val pts = TemperatureStats.plausible(raw)
+        _state.update {
+            it.copy(
+                points = pts, days = TemperatureStats.daily(raw, Zones.PARIS), full = full,
+                excluded = raw.size - pts.size,
+                unvalidated = raw.isNotEmpty() && raw.none { p -> p.validated },
+            )
+        }
+    }
+
+    /** Chronique complète : Premium seulement (sinon proposition Premium). */
+    fun loadFull() = viewModelScope.launch {
+        if (_state.value.full || _state.value.fullProgress != null) return@launch
+        if (c.premium.entitlementNow().historyStart(fr.hydroscope.core.model.premium.HistoryKind.TEMPERATURE, LocalDate.now(Zones.PARIS)) != null) {
+            c.premium.prompt(fr.hydroscope.app.premium.LimitPrompt.HISTORY)
+            return@launch
+        }
+        _state.update { it.copy(fullProgress = "Téléchargement de toute la chronique…", fullError = null) }
+        val r = c.temperature.fullSeries(code) { done, total ->
+            _state.update { it.copy(fullProgress = "Téléchargement de toute la chronique : $done / $total années…") }
+        }
+        r.onSuccess { show(it, full = true) }
+        _state.update {
+            it.copy(
+                fullProgress = null,
+                fullError = r.exceptionOrNull()?.let { e -> "Chronique complète indisponible pour le moment (${e.shortCause()}). La dernière année reste affichée." },
+            )
+        }
+    }
 }
 
-private enum class TempRange(val label: String) { D30("30 j"), Y1("1 an") }
+private enum class TempRange(val label: String) { D30("30 j"), Y1("1 an"), ALL("Tout") }
 
 @Composable
 fun TemperatureScreen(code: String, onBack: () -> Unit) {
@@ -431,13 +470,47 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
 
         if (s.points.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TempRange.entries.forEach { r -> FilterChip(selected = r == range, onClick = { rangeName = r.name }, label = { Text(r.label) }) }
+                TempRange.entries.forEach { r ->
+                    FilterChip(
+                        selected = r == range,
+                        onClick = {
+                            if (r == TempRange.ALL) {
+                                vm.loadFull()
+                                if (s.freeFrom == null) rangeName = r.name
+                            } else {
+                                rangeName = r.name
+                            }
+                        },
+                        label = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(r.label)
+                                if (r == TempRange.ALL) fr.hydroscope.app.feature.premium.PremiumLabel()
+                            }
+                        },
+                    )
+                }
+            }
+            s.fullProgress?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+            s.fullError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp)) }
+            s.freeFrom?.let {
+                Text(
+                    "Version gratuite : la dernière année est affichée (depuis le ${FrenchDates.day(it)}). Toute la chronique avec Premium.",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
             }
             val end = s.points.last().time
             val xy = remember(range, s.points, s.days) {
                 when (range) {
                     TempRange.D30 -> s.points.filter { !it.time.isBefore(end.minus(Duration.ofDays(30))) }.map { XY(it.time.epochSecond.toDouble(), it.celsius) }
-                    TempRange.Y1 -> s.days.map { XY(it.day.atStartOfDay(ZoneOffset.UTC).toEpochSecond().toDouble(), it.mean) }
+                    TempRange.Y1 -> {
+                        val from = end.atZone(Zones.PARIS).toLocalDate().minusYears(1)
+                        s.days.filter { it.day >= from }.map { XY(it.day.atStartOfDay(ZoneOffset.UTC).toEpochSecond().toDouble(), it.mean) }
+                    }
+                    TempRange.ALL -> s.days.map { XY(it.day.atStartOfDay(ZoneOffset.UTC).toEpochSecond().toDouble(), it.mean) }
                 }
             }
             LineChart(
@@ -485,7 +558,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                     )
                 }
             }
-            val years = s.days.map { it.day.year }.distinct().sortedDescending().take(2)
+            val years = s.days.map { it.day.year }.distinct().sortedDescending().let { if (s.full) it else it.take(2) }
             years.forEach { y ->
                 TemperatureStats.yearSummary(s.days, y)?.let { sum ->
                     SectionCard("Année $y", subtitle = "${sum.days} jours mesurés" + if (y == LocalDate.now().year) " (année en cours)" else "") {

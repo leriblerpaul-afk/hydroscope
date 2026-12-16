@@ -22,7 +22,7 @@ expert-comptable ou CCI). Aucun statut n'est choisi à ta place.
 
 ## 4. TVA
 - Pour les ventes aux consommateurs de l'UE via Google Play, **Google collecte et reverse la TVA**
-  (les prix 0,99 € et 5,99 € sont TTC ; la part de TVA française de 20 % revient à l'État).
+  (les prix 0,99 € et 4,99 € sont TTC ; la part de TVA française de 20 % revient à l'État).
 - Ton revenu correspond à une prestation à Google Ireland : 🧑 vérifier ton régime de TVA
   (franchise en base, autoliquidation, numéro de TVA intracommunautaire) avec ton statut.
 
@@ -30,7 +30,7 @@ expert-comptable ou CCI). Aucun statut n'est choisi à ta place.
 - Union européenne, depuis le 30/06/2026 pour les nouvelles installations : **10 % de frais de service
   + 5 % de frais de facturation** sur les abonnements, soit 15 % (aide Google « Service fees »,
   consultée le 11/12/2026). À vérifier dans la console au moment de la publication.
-- Exemple indicatif en France : abonnement annuel 5,99 € TTC → 4,99 € HT → environ 4,24 € reversés
+- Exemple indicatif en France : abonnement annuel 4,99 € TTC → 4,16 € HT → environ 3,53 € reversés
   avant tes propres impôts et cotisations. Mensuel 0,99 € TTC → 0,825 € HT → environ 0,70 €.
 
 ## 6. Informations légales publiques
