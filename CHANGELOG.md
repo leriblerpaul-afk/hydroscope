@@ -1,5 +1,16 @@
 # Historique des versions
 
+## 1.0.1 (en préparation)
+
+Relecture juridique avant publication (16/12/2026).
+
+- Conditions d'utilisation : droit de rétractation précisé (article L221-28, 13° du Code de la
+  consommation, accord recueilli par Google Play), nouvelles sections « Données publiques et
+  licences » et « Droit applicable et litiges ».
+- « Sources et licences » : les 10 sources réellement utilisées sont listées (Hub'Eau hydrométrie,
+  nappes, température, écoulement, qualité, hydrobiologie, poissons ; Vigicrues ; VigiEau ; IGN),
+  avec leur licence vérifiée. Le texte « licence à confirmer » a disparu.
+
 ## 1.0.0 (en préparation, non publiée)
 
 Cahier des charges V1.0 du 11/12/2026 (Premium et publication Google Play).

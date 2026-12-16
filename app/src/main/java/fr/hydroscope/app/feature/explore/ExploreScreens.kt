@@ -354,7 +354,7 @@ fun SourcesScreen(onBack: () -> Unit) {
             )
             DataSources.all.forEach { s ->
                 HydroCard {
-                    Text(s.provider.label, style = MaterialTheme.typography.titleMedium)
+                    Text(s.name, style = MaterialTheme.typography.titleMedium)
                     Text(s.producer, style = MaterialTheme.typography.bodyMedium)
                     Text("Licence : ${s.license}", style = MaterialTheme.typography.bodySmall)
                     Text("Mention : ${s.attribution}", style = MaterialTheme.typography.bodySmall)

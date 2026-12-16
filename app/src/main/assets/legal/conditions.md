@@ -38,11 +38,21 @@ HydroScope est gratuit au téléchargement et utilisable sans abonnement ni publ
 
 ## Droits des consommateurs
 
-Les présentes conditions ne limitent pas les droits que vous tenez de la loi, notamment du Code de la consommation. Les demandes de remboursement des achats effectués via Google Play suivent les règles de Google Play. [À VÉRIFIER : information sur le droit de rétractation pour un contenu numérique fourni immédiatement.]
+Les présentes conditions ne limitent pas les droits que vous tenez de la loi, notamment du Code de la consommation. Les demandes de remboursement des achats effectués via Google Play suivent les règles de Google Play.
+
+Droit de rétractation : pour un contenu numérique fourni immédiatement après l'achat, le délai de rétractation de 14 jours ne s'applique pas lorsque vous avez expressément accepté que l'accès commence tout de suite et renoncé à ce droit (article L221-28, 13° du Code de la consommation). Cet accord est recueilli par Google Play au moment de l'achat. Pendant un essai gratuit, vous pouvez résilier sans frais avant sa fin.
+
+## Données publiques et licences
+
+Les données affichées sont réutilisées sous Licence Ouverte Etalab (Hub'Eau, Vigicrues, VigiEau, IGN) : leur source est citée dans l'application (Explorer › Sources et licences, et sous chaque graphique ou carte). Les producteurs restent seuls responsables de leurs données ; les calculs et indicateurs ajoutés par HydroScope sont signalés comme tels.
 
 ## Responsabilité
 
 L'éditeur s'efforce d'assurer le bon fonctionnement de l'application. Sa responsabilité ne saurait être engagée pour des décisions prises sur la seule base des informations affichées, notamment en matière de sécurité des personnes et des biens, sans préjudice des droits que la loi vous reconnaît.
+
+## Droit applicable et litiges
+
+Les présentes conditions sont soumises au droit français. En cas de difficulté, écrivez d'abord à l'adresse de contact ci-dessous pour rechercher une solution amiable. À défaut, le litige peut être porté devant les juridictions compétentes ; si vous êtes consommateur, vous pouvez saisir celles de votre domicile.
 
 ## Contact
 
