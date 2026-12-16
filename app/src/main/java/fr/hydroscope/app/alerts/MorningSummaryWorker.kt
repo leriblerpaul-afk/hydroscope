@@ -36,7 +36,7 @@ class MorningSummaryWorker(ctx: Context, params: WorkerParameters) : CoroutineWo
         val since = Instant.now().minus(Duration.ofHours(26))
         val q = c.observations.recentFor(codes, Quantity.DISCHARGE, since).getOrNull().orEmpty()
         val missing = codes.filter { q[it].isNullOrEmpty() }
-        val h = if (missing.isEmpty()) emptyMap() else c.observations.recentFor(missing, Quantity.HEIGHT, since).getOrNull().orEmpty()
+        val h: Map<String, List<Observation>> = if (missing.isEmpty()) emptyMap() else c.observations.recentFor(missing, Quantity.HEIGHT, since).getOrNull().orEmpty()
         val lines = stations.map { s ->
             val obs: List<Observation> = (q[s.id.code].takeUnless { it.isNullOrEmpty() } ?: h[s.id.code].orEmpty()).sortedBy { it.time }
             val last = obs.lastOrNull()

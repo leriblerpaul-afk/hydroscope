@@ -30,17 +30,18 @@ Suivez le niveau des nappes, comparez-le aux années passées, consultez les obs
 Température des cours d'eau, analyses physico-chimiques (nitrates, phosphore, oxygène…), indices biologiques officiels (macroinvertébrés, diatomées, macrophytes) et pêches électriques, avec leurs classes de qualité expliquées simplement.
 
 **Carte nationale, favoris et alertes**
-Retrouvez les stations sur la carte ou par la recherche, ajoutez vos favoris, posez un widget sur l'écran d'accueil et recevez une notification quand un seuil que vous avez choisi est franchi.
+Retrouvez les stations sur la carte ou par la recherche, ajoutez vos favoris, posez un widget sur l'écran d'accueil et recevez une notification quand un seuil que vous avez choisi est franchi. Sur chaque station, voyez d'un coup d'œil les stations voisines en amont et en aval. Si vous le souhaitez, un résumé du matin vous donne chaque jour l'état de vos rivières.
 
 **Pour tous, et pour les experts**
 Le mode grand public va à l'essentiel en phrases simples. Le mode expert affiche statuts et qualifications des données, percentiles et méthodes de calcul.
 
 **Gratuit, avec un abonnement facultatif**
-HydroScope est gratuit au téléchargement et utilisable sans abonnement : données actuelles, vigilance officielle, cartes, cinq favoris, deux alertes, historiques récents.
+HydroScope est gratuit au téléchargement et utilisable sans abonnement : données actuelles, vigilance officielle, cartes, cinq favoris, deux alertes, la dernière année d'historique (deux ans pour les assecs).
 HydroScope Premium (abonnement mensuel ou annuel, facultatif) débloque :
 • les historiques complets disponibles (jusqu'à plusieurs décennies selon les stations) ;
 • les statistiques avancées : débits d'étiage de référence (QMNA5, VCN3, VCN10), courbe des débits classés, moyennes mensuelles, crues de période de retour 5 à 50 ans, classements interannuels des nappes ;
 • les outils d'analyse (mode expert) : comparaison interannuelle des débits, seuils et épisodes (jours au-dessus ou en dessous d'un débit, déficit d'étiage, période et saison au choix), calendrier hydrologique, comparateur jusqu'à 10 stations (module, débit spécifique, décalage temporel) ;
+• l'historique complet de la température de l'eau, année par année ;
 • l'export des données au format CSV ;
 • des favoris et des alertes sans limite commerciale, un widget à plusieurs stations.
 L'abonnement se renouvelle automatiquement et se résilie à tout moment depuis Google Play.

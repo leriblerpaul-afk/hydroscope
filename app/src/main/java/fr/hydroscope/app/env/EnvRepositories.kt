@@ -267,7 +267,7 @@ class TemperatureRepository(context: Context, private val api: HubEauTemperature
 }
 
 // ---------------------------------------------------------------------------------------------
-// Favoris température et ONDE (fichier local, aucun compte)
+// Favoris température, assecs et qualité (sur l'appareil, aucun compte)
 // ---------------------------------------------------------------------------------------------
 
 enum class EnvKind(val prefix: String) { TEMPERATURE("temperature"), ONDE("onde"), QUALITE("qualite") }
@@ -283,35 +283,18 @@ data class EnvFavorite(val kind: EnvKind, val code: String) {
     }
 }
 
-class EnvFavorites(context: Context) {
-    private val file = File(context.applicationContext.filesDir, "env/favoris.json")
-    private val state = MutableStateFlow<List<String>?>(null)
-    private val lock = Mutex()
-
-    private suspend fun load(): List<String> {
-        state.value?.let { return it }
-        val list = withContext(Dispatchers.IO) {
-            runCatching { if (file.exists()) envJson.decodeFromString(ListSerializer(String.serializer()), file.readText()) else emptyList() }
-                .getOrDefault(emptyList())
-        }
-        state.compareAndSet(null, list)
-        return state.value ?: list
-    }
-
+/** Favoris température, assecs et qualité : stockage commun des favoris (voir LegacyFavoritesImport). */
+class EnvFavorites(
+    private val favorites: fr.hydroscope.core.data.FavoritesRepository,
+    private val legacy: fr.hydroscope.app.favorites.LegacyFavoritesImport,
+) {
     fun observe(): Flow<List<EnvFavorite>> = flow {
-        load()
-        emitAll(state.filterNotNull().map { l -> l.mapNotNull { EnvFavorite.parse(it) } })
+        legacy.ensure()
+        emitAll(favorites.observeKeys().map { l -> l.mapNotNull { EnvFavorite.parse(it) } })
     }
 
-    suspend fun set(fav: EnvFavorite, on: Boolean) = lock.withLock {
-        val cur = load()
-        val next = if (on) (cur - fav.key) + fav.key else cur - fav.key
-        state.value = next
-        withContext(Dispatchers.IO) {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(envJson.encodeToString(ListSerializer(String.serializer()), next))
-            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
-        }
+    suspend fun set(fav: EnvFavorite, on: Boolean) {
+        legacy.ensure()
+        if (on) favorites.addKey(fav.key) else favorites.removeKey(fav.key)
     }
 }

@@ -53,7 +53,7 @@ Référence : cahier des charges « Finalisation V1.0 » (docs/specs dans le dos
    gestion « favoris inactifs » au retour en Free.
 3. Alertes : pas de limite de 2 règles actives ; pas de choix des alertes actives au retour en Free.
 4. Historiques : aucune fenêtre gratuite (journalier 1 an, nappes 1 an, température 1 an, qualité et
-   biologie 3 ans, ONDE 2 ans). Le calcul doit rester sur la chronique complète, seul l'affichage est limité.
+   biologie 1 an depuis le 16/12/2026, ONDE 2 ans). Le calcul doit rester sur la chronique complète, seul l'affichage est limité.
 5. Statistiques avancées (QMNA5, VCN3/VCN10, débits classés, mensuels interannuels détaillés,
    Q5–Q50, comparaisons interannuelles) non distinguées des statistiques gratuites.
 6. Export CSV gratuit (doit devenir Premium) ; partage d'image reste gratuit.

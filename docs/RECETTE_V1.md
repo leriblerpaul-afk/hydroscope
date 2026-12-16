@@ -61,6 +61,19 @@ incorrectes, seuils « Données insuffisantes »), `PercentilesTest`, `SeasonalI
 | Version release R8 + AAB | ✅ compilée en CI le 11/12/2026 (AAB 7,3 Mo, APK 3,2 Mo), **non signée** |
 | Téléphone réel, Samsung, Android 16, mémoire limitée | 🧑 |
 
+## 67 bis. Ajouts du 16/12/2026 (version Play Store finale)
+| Point | État |
+|---|---|
+| Qualité, biologie et poissons : 1 an gratuit | ✅ `PremiumTest` |
+| Premium annuel 4,99 € (prix affiché fourni par Google Play) | ✅ `PremiumScreenTest` (prix simulé) ; 🧑 à saisir dans la Play Console |
+| Nous contacter (messagerie, adresse pré-remplie) | ✅ `ContactTest`, `AppStartTest` |
+| Présentation au premier lancement | ✅ `OnboardingTest` |
+| Demande d'avis Google Play (règle de fréquence) | ✅ `OnboardingTest.reviewIsAskedRarely` ; 🧑 la fenêtre n'apparaît qu'avec une version installée depuis Google Play |
+| Stations amont / aval | ✅ `RiverNeighborsTest` (ordre, stations fermées, évolution 24 h) |
+| Résumé du matin | ✅ `MorningSummaryTest` (texte, absence de mesure, heure) ; 🧑 réception réelle sur téléphone |
+| Favoris : stockage unique, import des anciennes versions | ✅ `LegacyFavoritesTest`, `FavoritesMigrationTest` |
+| Température : chronique complète (Premium) | 🧑 à vérifier sur une station ancienne (téléchargement année par année) |
+
 ## 68. Publication
 | Point | État |
 |---|---|

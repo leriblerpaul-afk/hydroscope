@@ -297,7 +297,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
         val q = c.observations.recentFor(codes, Quantity.DISCHARGE, since)
         val qData = q.getOrNull().orEmpty()
         val missing = codes.filter { qData[it].isNullOrEmpty() }
-        val h = if (missing.isEmpty()) Result.success(emptyMap()) else c.observations.recentFor(missing, Quantity.HEIGHT, since)
+        val h = if (missing.isEmpty()) Result.success(emptyMap<String, List<Observation>>()) else c.observations.recentFor(missing, Quantity.HEIGHT, since)
         val data = qData + h.getOrNull().orEmpty().filterKeys { it in missing }
         _state.update {
             it.copy(

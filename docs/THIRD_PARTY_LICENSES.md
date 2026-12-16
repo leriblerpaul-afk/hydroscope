@@ -8,6 +8,7 @@
 | Kotlin, kotlinx.coroutines, kotlinx.serialization | Apache 2.0 |
 | OkHttp, MockWebServer (tests) | Apache 2.0 |
 | JUnit 4 (tests) | Eclipse Public License 1.0 |
+| Google Play Billing Library, Google Play In-App Review (com.google.android.play:review) | Conditions d'utilisation des SDK Google Play / Android Software Development Kit License |
 
 ## Données
 

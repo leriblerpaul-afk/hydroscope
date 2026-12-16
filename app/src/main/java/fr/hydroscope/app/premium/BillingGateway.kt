@@ -13,7 +13,7 @@ data class PlanOption(
     /** Offre retenue (ex. « trial-7-days ») ou null pour le plan de base seul. */
     val offerId: String?,
     val offerToken: String,
-    /** Prix récurrent formaté par Google Play (ex. « 5,99 € »). */
+    /** Prix récurrent formaté par Google Play (ex. « 4,99 € »). */
     val recurringPrice: String,
     val recurringPriceMicros: Long,
     val currency: String,

@@ -16,6 +16,21 @@ Version Play Store finale (16/12/2026).
   politique de confidentialité et les conditions d'utilisation.
 - Radar de pluie abandonné définitivement : supprimé du projet (écran, relais serveur, tests CI,
   documents).
+- Formules (choix du 16/12/2026) : qualité de l'eau, biologie et poissons 1 an en version gratuite
+  (au lieu de 3 ans) ; Premium annuel 4,99 € (au lieu de 5,99 €), mensuel inchangé à 0,99 €.
+- Explorer : la liste « Modules » laisse place à « Aide et contact » (Découvrir HydroScope, Nous
+  contacter, Noter HydroScope) et « Application » (Réglages, Sources, À propos).
+- Présentation au premier lancement (3 écrans, choix du niveau de lecture), revue depuis Explorer.
+- Demande d'avis Google Play (fenêtre officielle, au plus une fois tous les 4 mois, après 5
+  ouvertures et 3 jours d'utilisation, jamais pendant une consultation).
+- Fiche station : « Sur le même cours d'eau », jusqu'à 3 stations en amont et 3 en aval (ordre du
+  code hydrographique Sandre), avec leur dernière mesure et l'évolution sur 24 h.
+- Température de l'eau : bouton « Tout » (Premium) pour toute la chronique, téléchargée année par
+  année ; résumés de chaque année. Version gratuite : la dernière année.
+- Résumé du matin (Réglages, désactivé par défaut) : vers 7 h 30, une notification avec la dernière
+  mesure des stations favorites et la vigilance crues en cours.
+- Favoris : un seul stockage pour les stations, nappes, températures, assecs et qualité. Les favoris
+  des anciennes versions sont importés automatiquement une fois (anciens fichiers conservés).
 
 - Onglet « Analyses » des stations (mode expert, Premium ; validé par le propriétaire le 12/12/2026
   sur la version perso) : comparaison interannuelle, seuils et épisodes avec période libre sur
@@ -32,7 +47,7 @@ Version Play Store finale (16/12/2026).
 - Écran « HydroScope Premium », statut d'abonnement dans Réglages, choix des favoris et alertes
   actifs après un retour à la version gratuite (rien n'est supprimé).
 - Version gratuite : 5 favoris toutes catégories, 2 alertes actives, widget 1 station, historiques
-  (débits et nappes 1 an, qualité, biologie et poissons 3 ans, ONDE 2 ans, dernière observation
+  (débits et nappes 1 an, qualité, biologie et poissons 3 ans puis 1 an le 16/12/2026, ONDE 2 ans, dernière observation
   toujours visible). Premium : historiques complets, statistiques avancées, export CSV.
 - Validité scientifique : « Données insuffisantes pour le calcul » sous 5 années complètes
   (module, QMNA2, moyennes mensuelles, débits classés, situation saisonnière) ou 10 années

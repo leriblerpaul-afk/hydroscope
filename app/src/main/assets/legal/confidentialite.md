@@ -42,9 +42,11 @@ L'éditeur ne reçoit aucune de ces requêtes.
 
 Les abonnements HydroScope Premium sont vendus et encaissés par Google Play. L'éditeur ne reçoit ni vos coordonnées bancaires ni votre adresse électronique. Google Play transmet à l'application l'état de l'abonnement (actif, en attente, suspendu) et un jeton d'achat, conservés sur le téléphone. L'éditeur reçoit de Google des rapports de ventes (montants, pays) dans sa console de développeur. Le traitement de vos données par Google est régi par les règles de confidentialité de Google.
 
+Si vous choisissez de noter l'application, la fenêtre d'avis est celle de Google Play : votre note et votre commentaire sont envoyés à Google Play, jamais à l'application.
+
 ## Notifications
 
-La permission de notification n'est demandée qu'à la création d'une alerte. Les alertes sont calculées sur le téléphone : aucun serveur ne connaît vos stations ni vos seuils.
+La permission de notification n'est demandée qu'à la création d'une alerte ou à l'activation du résumé du matin (désactivé par défaut). Alertes et résumé sont calculés sur le téléphone : aucun serveur ne connaît vos stations ni vos seuils.
 
 ## Localisation
 

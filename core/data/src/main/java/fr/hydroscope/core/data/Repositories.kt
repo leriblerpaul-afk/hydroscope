@@ -309,4 +309,20 @@ class FavoritesRepository(private val db: HydroScopeDatabase, private val clock:
     suspend fun remove(id: StationId) = db.favorites().delete(id.toString())
 
     suspend fun all(): List<StationId> = db.favorites().all().mapNotNull { StationId.parse(it.stationId) }
+
+    // Stockage unique de tous les favoris : stations (« hubeau-hydrometrie:… »), nappes (« nappe:… »),
+    // température, assecs et qualité (« temperature:… », « onde:… », « qualite:… »). Les clés qui ne
+    // sont pas des stations sont ignorées par les fonctions ci-dessus.
+
+    /** Toutes les clés de favoris, dans l'ordre d'ajout. */
+    fun observeKeys(): Flow<List<String>> = db.favorites().observeAll().map { list -> list.map { it.stationId } }
+
+    suspend fun keys(): List<String> = db.favorites().all().map { it.stationId }
+
+    /** Ajout (sans effet si la clé est déjà présente : l'ordre n'est pas modifié). */
+    suspend fun addKey(key: String) {
+        db.favorites().insert(FavoriteEntity(key, null, db.favorites().nextPosition(), null, clock().epochSecond))
+    }
+
+    suspend fun removeKey(key: String) = db.favorites().delete(key)
 }
