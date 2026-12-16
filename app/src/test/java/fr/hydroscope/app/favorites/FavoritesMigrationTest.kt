@@ -17,6 +17,9 @@ import java.io.File
 class FavoritesMigrationTest {
     @Test fun importsOldFilesOnceWithoutDuplicates() = runBlocking {
         val app = RuntimeEnvironment.getApplication() as HydroScopeApplication
+        // L'import lancé au démarrage de l'appli (fichiers encore absents) doit être terminé avant de
+        // préparer les anciens fichiers, sinon il marquerait l'import comme fait pendant le test.
+        app.container.legacyFavorites.ensure()
         val piezoFile = File(app.filesDir, "piezo/suivis.json").apply { parentFile?.mkdirs(); writeText("""["BSS1","BSS2"]""") }
         val envFile = File(app.filesDir, "env/favoris.json").apply { parentFile?.mkdirs(); writeText("""["temperature:T1"]""") }
         app.getSharedPreferences("favoris_unifies", 0).edit().clear().commit()
