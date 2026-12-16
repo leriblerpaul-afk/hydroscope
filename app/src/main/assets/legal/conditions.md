@@ -1,10 +1,10 @@
 # Conditions d'utilisation
 
-Projet à vérifier et à compléter avant publication. Version du 11 décembre 2026, applicable à HydroScope 1.0.
+Version du 16 décembre 2026, applicable à HydroScope 1.0.
 
 ## Éditeur
 
-[À COMPLÉTER PAR L'ÉDITEUR : nom ou raison sociale, statut]
+Paul LE RIBLER, particulier.
 
 Adresse de contact : hydroscopedebitsrivieres@gmail.com
 

@@ -81,7 +81,7 @@ incorrectes, seuils « Données insuffisantes »), `PercentilesTest`, `SeasonalI
 | AAB signé avec la clé d'importation | 🧑 clé à créer par toi (`docs/SIGNING.md`) |
 | Contrôle bundletool / pré-lancement Play | 🧑 rapport de pré-lancement automatique de la Play Console après envoi |
 | Fiche, déclarations, Data safety | 🧑 textes prêts (`docs/PLAY_LISTING.md`, `docs/PLAY_DECLARATIONS.md`) |
-| Mentions légales complètes | 🧑 champs « [À COMPLÉTER] » dans `app/src/main/assets/legal/` |
+| Mentions légales complètes | ✅ éditeur Paul LE RIBLER, particulier (16/12/2026) |
 | Test fermé 12 testeurs × 14 jours | 🧑 (`docs/PLAY_CONSOLE_PROCEDURE.md`) |
 
 **Conclusion :** le code compile, les tests automatiques passent et la release R8 + AAB se
