@@ -93,6 +93,8 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
     val bg = MaterialTheme.colorScheme.background
     val last = pager.currentPage == 2
 
+    // Couleur de texte par défaut adaptée au thème (sinon noir, illisible en mode sombre).
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
     Column(Modifier.fillMaxSize().background(bg)) {
         WaveHeader(background = bg) {
             Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 8.dp, top = 8.dp, bottom = 44.dp)) {
@@ -168,6 +170,7 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -192,7 +195,7 @@ private fun FeatureRow(f: Feature) {
             contentAlignment = Alignment.Center,
         ) { Icon(f.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
         Spacer(Modifier.width(Spacing.md))
-        Text(f.text, style = MaterialTheme.typography.bodyLarge)
+        Text(f.text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -207,7 +210,7 @@ private fun ModeChoice(label: String, description: String, selected: Boolean, on
         RadioButton(selected = selected, onClick = null)
         Spacer(Modifier.width(Spacing.md))
         Column {
-            Text(label, style = MaterialTheme.typography.titleMedium)
+            Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
