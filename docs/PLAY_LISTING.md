@@ -50,6 +50,11 @@ Les données proviennent de Hub'Eau (OFB, BRGM et partenaires), Vigicrues, VigiE
 
 HydroScope n'est pas un service officiel et ne remplace pas les dispositifs d'alerte des autorités. En cas de crue, suivez les consignes officielles.
 
+## Coordonnées (Play Console › Fiche principale › Coordonnées)
+
+- Adresse e-mail : **hydroscopedebitsrivieres@gmail.com** (la même que dans l'application,
+  Explorer › Nous contacter et À propos).
+
 ## Visuels
 
 | Élément | Spécification Google Play | État |
@@ -68,4 +73,4 @@ Captures proposées (écrans réellement présents) avec leur texte :
 7. Mode expert / statistiques — « Statistiques hydrologiques détaillées »
 8. Premium — « Gratuit, avec un abonnement facultatif »
 
-Le radar de pluie et les autres fonctions futures ne doivent **pas** apparaître.
+Les fonctions futures ne doivent **pas** apparaître.

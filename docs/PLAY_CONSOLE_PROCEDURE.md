@@ -20,7 +20,7 @@ Légende : 🧑 = à faire par toi dans la console · 🛠 = déjà préparé da
 3. 🧑⏳ **Vérification d'identité** : pièce d'identité, adresse, téléphone ; vérification de l'appareil
    Android via l'application Play Console. Quelques jours possibles.
 4. 🧑 **Coordonnées publiques du développeur** : nom, adresse électronique de contact (affichée sur
-   la fiche). Pour un compte qui vend des abonnements dans l'UE, une **adresse physique** est
+   la fiche) : hydroscopedebitsrivieres@gmail.com, la même que dans l'application. Pour un compte qui vend des abonnements dans l'UE, une **adresse physique** est
    affichée publiquement (statut de « commerçant » au sens du règlement européen DSA).
 
 ## B. Paiements et fiscalité

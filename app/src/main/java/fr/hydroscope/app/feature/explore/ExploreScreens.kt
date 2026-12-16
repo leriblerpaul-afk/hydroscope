@@ -21,6 +21,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -42,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.ViewModel
@@ -52,6 +54,7 @@ import fr.hydroscope.app.AppContainer
 import fr.hydroscope.app.BuildConfig
 import fr.hydroscope.app.ui.LocalAppContainer
 import fr.hydroscope.app.ui.ScreenScaffold
+import fr.hydroscope.app.util.Contact
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.common.Zones
@@ -112,7 +115,6 @@ private val modules = listOf(
     Module("Statistiques hydrologiques", "Mode expert : module, QMNA5, VCN, crues de 2 à 50 ans, débits classés et mensuels, calculés sur les chroniques publiées.", ModuleStatus.AVAILABLE),
     Module("Carte nationale des stations", "Toutes les stations géolocalisées sur fond IGN, regroupées selon le zoom.", ModuleStatus.AVAILABLE),
     Module("Vigilance et cours d'eau sur la carte", "Tronçons Vigicrues colorés selon la vigilance officielle (touchez-en un pour son nom) et cours d'eau de l'IGN par-dessus le fond de carte.", ModuleStatus.AVAILABLE),
-    Module("Radar de pluie", "Mis de côté pour l'instant (décision du 10/12/2026). Le relais Météo-France reste prêt dans le code pour une reprise.", ModuleStatus.PLANNED),
     Module("Nappes phréatiques", "Piézomètres de toute la France sur la carte et en recherche : niveau actuel, situation par rapport aux années passées, chronique, statistiques (Hub'Eau Piézométrie).", ModuleStatus.AVAILABLE),
     Module("Restrictions d'eau (VigiEau)", "Arrêtés sécheresse en vigueur à l'emplacement de chaque station, nappe ou site ONDE : niveau, dates, usages restreints.", ModuleStatus.AVAILABLE),
     Module("Température de l'eau", "Stations de mesure en continu sur la carte : dernière mesure publiée, courbe sur 30 jours ou un an, jours au-dessus de 20 et 25 °C (Hub'Eau Température).", ModuleStatus.AVAILABLE),
@@ -133,6 +135,7 @@ fun ExploreScreen(
     onSearch: () -> Unit,
     onOpenPremium: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     ScreenScaffold(title = "Explorer") { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -183,6 +186,7 @@ fun ExploreScreen(
             item { NavRow(Icons.Outlined.Settings, "Réglages", "Abonnement, affichage, thème, données locales", onOpenSettings) }
             item { NavRow(Icons.Outlined.Source, "Sources et licences", "Producteurs des données, conditions de réutilisation", onOpenSources) }
             item { NavRow(Icons.Outlined.Info, "À propos", "Version, confidentialité, avertissements", onOpenAbout) }
+            item { NavRow(Icons.Outlined.Email, "Nous contacter", "Une question, une idée, un problème ? ${Contact.EMAIL}") { Contact.openMail(context) } }
         }
     }
 }
@@ -280,7 +284,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
                     ChoiceRow("Sombre", null, prefs.theme == ThemePreference.DARK) { scope.launch { container.preferences.setTheme(ThemePreference.DARK) } }
                 }
             }
-            if (fr.hydroscope.app.Labs.enabled) AppearanceCard(container.look)
+            AppearanceCard(container.look)
             HydroCard {
                 Text("Référentiel des stations", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Spacing.xs))
@@ -414,6 +418,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit = {}) {
             Text("HydroScope", style = MaterialTheme.typography.headlineMedium)
             Text("Observer, comprendre, anticiper.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
+            ContactCard()
             HydroCard {
                 Text("Ce n'est pas un service officiel", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -472,5 +477,30 @@ private fun SwitchRow(title: String, detail: String, checked: Boolean, enabled: 
         }
         Spacer(Modifier.width(Spacing.md))
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** Contact de l'éditeur : ouvre la messagerie du téléphone, message prêt à écrire. */
+@Composable
+fun ContactCard() {
+    val context = LocalContext.current
+    HydroCard {
+        Text("Nous contacter", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Une question, une idée, une erreur dans les données ou un problème dans l'application ? Écrivez-nous, chaque message est lu.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(Contact.EMAIL, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = Spacing.xs))
+        Text(
+            "La version de l'application et le modèle du téléphone sont ajoutés en bas du message : vous pouvez les retirer avant l'envoi.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Spacing.xs),
+        )
+        Row(Modifier.padding(top = Spacing.xs)) {
+            Button(onClick = { Contact.openMail(context) }) { Text("Écrire un e-mail") }
+            Spacer(Modifier.width(Spacing.sm))
+            TextButton(onClick = { Contact.copyAddress(context) }) { Text("Copier l'adresse") }
+        }
     }
 }

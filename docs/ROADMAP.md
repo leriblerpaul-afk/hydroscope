@@ -32,9 +32,8 @@ Chaque source = un module `data/…` + un onglet.
 
 ## Phase 4 — Différenciation
 
-Radar national : mis de côté par le propriétaire (10/12/2026) et retiré de l'application. Le relais
-serveur reste dans tools/radar-relay (l'écran est dans l'historique Git, commit 286adfd) pour une
-reprise éventuelle. Ensuite : bassins versants, cumuls spatialisés, réseau amont-aval, graphiques multi-stations, synthèses.
+Radar de pluie : abandonné définitivement par le propriétaire (16/12/2026) et supprimé du projet.
+Ensuite : bassins versants, cumuls spatialisés, réseau amont-aval, graphiques multi-stations, synthèses.
 
 ## Phase 5 — Préparation commerciale
 

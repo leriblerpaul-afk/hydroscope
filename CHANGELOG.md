@@ -4,6 +4,19 @@
 
 Cahier des charges V1.0 du 11/12/2026 (Premium et publication Google Play).
 
+Version Play Store finale (16/12/2026).
+
+- Toutes les nouveautés de la version perso passent dans la version Play Store : groupes de
+  favoris repliables (accueil), réglages « Apparence » (couleurs du fond d'écran, animations),
+  panneau « Fond de carte et calques » sur la carte (choix du fond mémorisé). La version perso ne
+  diffère plus que par le Premium débloqué.
+- « Nous contacter » (Explorer et À propos) : ouvre la messagerie vers
+  hydroscopedebitsrivieres@gmail.com, avec la version de l'appli et le modèle du téléphone en bas
+  du message. L'écran de plantage envoie son rapport à la même adresse. Adresse ajoutée dans la
+  politique de confidentialité et les conditions d'utilisation.
+- Radar de pluie abandonné définitivement : supprimé du projet (écran, relais serveur, tests CI,
+  documents).
+
 - Onglet « Analyses » des stations (mode expert, Premium ; validé par le propriétaire le 12/12/2026
   sur la version perso) : comparaison interannuelle, seuils et épisodes avec période libre sur
   calendrier, calendrier hydrologique, comparateur multistation. En version gratuite : présentation
@@ -57,14 +70,6 @@ Suite du cahier des charges (10/12/2026, soir).
   (eaux superficielles), nappe (eaux souterraines) et ONDE : niveau, zone d'alerte, dates de
   l'arrêté, usages restreints, lien vers l'arrêté. Constaté le 10/12/2026 : liste vide hors
   période de sécheresse (« aucune restriction en vigueur signalée »).
-- (retiré ensuite) Radar de pluie : écran prêt (carte IGN, images Météo-France des 2 dernières heures, curseur,
-  lecture/pause, dernière image, opacité, légende en mm/h, grisé « pas de donnée », vos stations
-  favorites, date réelle de chaque image et mention « pas une prévision », alerte si le relais
-  ne se met plus à jour). Il s'active quand l'adresse du relais est renseignée
-  (`config/radar-relay-url.txt`) ; d'ici là l'onglet explique qu'il est en mise en service.
-- Relais radar `tools/radar-relay` (programme du serveur, hors application) : téléchargement de
-  la lame d'eau Météo-France, conversion en images, publication HTTPS ; script d'installation
-  Oracle « Always Free » en un copier-coller.
 
 Retours sur test15 (11/12/2026).
 

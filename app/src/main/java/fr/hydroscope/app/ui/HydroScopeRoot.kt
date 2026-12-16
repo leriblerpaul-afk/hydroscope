@@ -36,7 +36,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import fr.hydroscope.app.AppContainer
-import fr.hydroscope.app.Labs
 import fr.hydroscope.core.designsystem.LocalMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -85,10 +84,10 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
     }
     val scope = rememberCoroutineScope()
     val look by container.look.look.collectAsStateWithLifecycle()
-    // Nouveautés d'apparence d'abord dans la version perso (Labs).
-    val motion = Labs.enabled && look.animations && remember { container.look.systemAnimationsOn() }
+    // Animations : réglage de l'utilisateur, coupées si Android les a désactivées.
+    val motion = look.animations && remember { container.look.systemAnimationsOn() }
     CompositionLocalProvider(LocalAppContainer provides container) {
-        HydroScopeTheme(darkTheme = dark, dynamicColor = Labs.enabled && look.dynamicColor, motion = motion) {
+        HydroScopeTheme(darkTheme = dark, dynamicColor = look.dynamicColor, motion = motion) {
             AppNavigation(
                 openStation = openStation,
                 onStationOpened = onStationOpened,

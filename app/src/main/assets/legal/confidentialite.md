@@ -6,7 +6,7 @@ Projet à vérifier et à compléter avant publication. Version du 11 décembre 
 
 - Éditeur : [À COMPLÉTER PAR L'ÉDITEUR : nom ou raison sociale]
 - Statut : [À COMPLÉTER : particulier, entrepreneur individuel, société…]
-- Adresse de contact : [À COMPLÉTER : adresse électronique dédiée]
+- Adresse de contact : hydroscopedebitsrivieres@gmail.com
 
 ## En résumé
 
@@ -19,7 +19,7 @@ HydroScope ne demande aucun compte, n'affiche aucune publicité, n'utilise aucun
 - Réglages : mode de lecture, thème.
 - Copie locale des données publiques consultées (référentiel des stations, mesures), pour l'usage hors connexion.
 - État de votre abonnement tel que Google Play l'a confirmé lors de la dernière vérification, et formule choisie.
-- En cas de plantage, un rapport technique local (message d'erreur), affiché au démarrage suivant. Il n'est jamais envoyé automatiquement : vous seul pouvez choisir de le partager.
+- En cas de plantage, un rapport technique local (message d'erreur), affiché au démarrage suivant. Il n'est jamais envoyé automatiquement : vous seul pouvez choisir de l'envoyer par e-mail.
 
 Ces données ne sont pas transmises à l'éditeur. Elles sont supprimées en désinstallant l'application ou en effaçant ses données. Si la sauvegarde Android est activée sur votre téléphone, les réglages et la base locale peuvent être inclus dans votre sauvegarde Google personnelle.
 
@@ -33,6 +33,10 @@ Pour afficher les données, le téléphone interroge directement des services pu
 - Géoplateforme de l'IGN (data.geopf.fr) : fonds de carte. Ce service reçoit les numéros des tuiles affichées, donc la zone regardée sur la carte.
 
 L'éditeur ne reçoit aucune de ces requêtes.
+
+## Si vous nous écrivez
+
+« Nous contacter » et « Envoyer le rapport » ouvrent votre propre messagerie avec un message prêt à écrire : rien n'est envoyé tant que vous n'appuyez pas sur « Envoyer ». Le message contient la version de l'application, la version d'Android et le modèle du téléphone, que vous pouvez retirer. L'éditeur reçoit alors votre adresse électronique et le contenu du message, utilisés uniquement pour vous répondre, et les supprime sur simple demande.
 
 ## Achats et abonnement Google Play
 
@@ -56,7 +60,7 @@ Les données locales sont conservées jusqu'à leur suppression par vous (retrai
 
 ## Vos droits
 
-Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité. L'éditeur ne détenant pas de données vous concernant hors des rapports Google Play, la plupart de ces droits s'exercent directement sur votre téléphone. Pour toute question : [À COMPLÉTER : adresse de contact]. Vous pouvez aussi saisir la CNIL (www.cnil.fr).
+Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité. L'éditeur ne détenant pas de données vous concernant hors des rapports Google Play, la plupart de ces droits s'exercent directement sur votre téléphone. Pour toute question : hydroscopedebitsrivieres@gmail.com. Vous pouvez aussi saisir la CNIL (www.cnil.fr).
 
 ## Transferts et sécurité
 

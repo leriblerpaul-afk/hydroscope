@@ -43,7 +43,7 @@ Référence : cahier des charges « Finalisation V1.0 » (docs/specs dans le dos
 | Partage de graphique en image | Fonctionnel |
 | Export CSV | Existe pour débits/hauteurs (direct, historique) et nappes ; **gratuit** ; pas pour température, qualité, ONDE |
 | Mode grand public / expert | Fonctionnel, indépendant de tout abonnement |
-| Radar de pluie | Retiré (10/12/2026), relais conservé hors APK : **ne pas réintroduire** (cahier § 3) |
+| Radar de pluie | Abandonné définitivement (16/12/2026), supprimé du projet : **ne pas réintroduire** |
 | Free / Premium, Google Play Billing | **Absents** |
 
 ## 3. Écarts avec le cahier des charges (bloquants P0)
@@ -84,7 +84,6 @@ Référence : cahier des charges « Finalisation V1.0 » (docs/specs dans le dos
   pas de publicité. Les requêtes partent directement du téléphone vers les services publics.
 - Sauvegarde Android autorisée avec règles (préférences et favoris) : à garder, utile pour
   retrouver ses favoris après changement de téléphone.
-- Le relais radar (dossier `tools/`) n'est pas dans l'APK.
 
 ## 6. Ordre de travail retenu
 

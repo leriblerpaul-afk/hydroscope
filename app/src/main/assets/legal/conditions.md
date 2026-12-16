@@ -4,7 +4,9 @@ Projet à vérifier et à compléter avant publication. Version du 11 décembre 
 
 ## Éditeur
 
-[À COMPLÉTER PAR L'ÉDITEUR : nom ou raison sociale, statut, adresse de contact]
+[À COMPLÉTER PAR L'ÉDITEUR : nom ou raison sociale, statut]
+
+Adresse de contact : hydroscopedebitsrivieres@gmail.com
 
 ## Nature du service
 
@@ -44,4 +46,4 @@ L'éditeur s'efforce d'assurer le bon fonctionnement de l'application. Sa respon
 
 ## Contact
 
-[À COMPLÉTER : adresse de contact]
+Pour toute question, remarque ou signalement : hydroscopedebitsrivieres@gmail.com (Explorer › Nous contacter ouvre votre messagerie).

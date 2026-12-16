@@ -27,7 +27,7 @@
 
 Le découpage par fonctionnalité (`feature/home`, `feature/search`, `feature/station`,
 `feature/explore`) se fait à l'intérieur de `app` tant que les écrans restent peu nombreux ; ils
-pourront devenir des modules séparés quand la carte, le radar et les nappes arriveront.
+pourront devenir des modules séparés si le nombre d'écrans le justifie.
 
 ## Flux d'une fiche station
 
