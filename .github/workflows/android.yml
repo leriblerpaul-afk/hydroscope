@@ -98,6 +98,22 @@ jobs:
             --target "$GITHUB_SHA" --title "APK de test HydroScope $(tr -d '[:space:]' < VERSION)" \
             --notes "APK de test (debug, s'installe à côté de la future version Play Store). Construit depuis ${GITHUB_SHA::7}. Non destiné à la publication."
 
+      # APK d'une pull request en cours (branche du dépôt) : pré-version « test-branche », pour
+      # essayer les changements avant la fusion sans toucher à la pré-version « test » de main.
+      - name: APK de la branche (pré-version « test-branche »)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk HydroScope-test.apk
+          cp app/build/outputs/apk/perso/app-perso.apk HydroScope-perso.apk
+          gh release delete test-branche --cleanup-tag -y >/dev/null 2>&1 || true
+          gh release create test-branche HydroScope-test.apk HydroScope-perso.apk --prerelease --latest=false \
+            --target "$HEAD_SHA" --title "APK de la pull request #$PR_NUMBER" \
+            --notes "APK de test de la pull request #$PR_NUMBER (commit ${HEAD_SHA::7}), avant fusion. Non destiné à la publication."
+
       # Vérification de la version de publication (R8, réduction des ressources, AAB) sans clé de
       # signature : à la demande ou avec [release] dans le message de commit. Artefacts non signés,
       # NON publiables (la signature se fait avec la clé d'envoi de l'éditeur, voir docs/SIGNING.md).
