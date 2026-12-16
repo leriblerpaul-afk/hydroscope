@@ -3,7 +3,10 @@ package fr.hydroscope.app
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.printToString
 import fr.hydroscope.app.feature.onboarding.Onboarding
 import fr.hydroscope.app.review.ReviewPrompt
 import org.junit.Assert.assertFalse
@@ -41,8 +44,13 @@ class OnboardingTest {
         click("Suivant")
         waitFor("À votre niveau")
         assertTrue(has("Grand public") && has("Expert"))
+        waitFor("Commencer") // fin du défilement vers le dernier écran
         click("Commencer")
-        waitFor("Mes stations")
+        runCatching { waitFor("Mes stations") }.onFailure {
+            compose.onRoot().printToLog("presentation")
+            println(compose.onRoot().printToString())
+            throw it
+        }
         assertFalse("Présentation toujours affichée", has("Suivant"))
         assertFalse(Onboarding.shouldShow(compose.activity))
     }

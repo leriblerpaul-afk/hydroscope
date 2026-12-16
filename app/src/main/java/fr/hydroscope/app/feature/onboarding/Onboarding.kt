@@ -152,15 +152,19 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
                 )
             }
         }
-        Row(
+        // Boutons empilés sur toute la largeur : lisibles et touchables même sur un petit écran.
+        Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.xl, vertical = Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             if (last) {
-                OutlinedButton(onClick = { onFinish(false) }) { Text("Commencer") }
-                Button(onClick = { onFinish(true) }) { Text("Trouver ma rivière") }
+                Button(onClick = { onFinish(true) }, modifier = Modifier.fillMaxWidth()) { Text("Trouver ma rivière") }
+                OutlinedButton(onClick = { onFinish(false) }, modifier = Modifier.fillMaxWidth()) { Text("Commencer") }
             } else {
-                Button(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) { Text("Suivant") }
+                Button(
+                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Suivant") }
             }
         }
     }
