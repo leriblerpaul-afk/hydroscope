@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.nappes
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.hydroscope.app.AppContainer
@@ -26,7 +27,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
 
-enum class ChronRange(val label: String) { TR("30 j"), Y1("1 an"), Y5("5 ans"), ALL("Tout") }
+enum class ChronRange(val label: String) { TR(tr("30 j", "30 d")), Y1(tr("1 an", "1 year")), Y5(tr("5 ans", "5 years")), ALL(tr("Tout", "All")) }
 
 data class MonthIps(val month: YearMonth, val z: Double?) {
     val cls: NappeClass? get() = z?.let { NappeClass.fromZ(it) }
@@ -56,7 +57,7 @@ data class PiezoUiState(
 class PiezoViewModel(private val c: AppContainer, private val id: String) : ViewModel() {
     private val repo = c.piezo
     // « Chargement » dès l'ouverture : jamais « aucune mesure » avant la fin de la première récupération.
-    private val _state = MutableStateFlow(PiezoUiState(loading = "Chargement des mesures…"))
+    private val _state = MutableStateFlow(PiezoUiState(loading = tr("Chargement des mesures…", "Loading measurements…")))
     val state: StateFlow<PiezoUiState> = _state
     private var userPickedYears = false
 
@@ -71,19 +72,19 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
             publish()
             _state.update {
                 it.copy(
-                    loading = if (!repo.hasChronicle(id)) "Téléchargement de tout l'historique du piézomètre (une seule fois)…" else "Actualisation des mesures…",
+                    loading = if (!repo.hasChronicle(id)) tr("Téléchargement de tout l'historique du piézomètre (une seule fois)…", "Downloading the whole piezometer history (only once)…") else tr("Actualisation des mesures…", "Refreshing measurements…"),
                 )
             }
             val days = repo.refreshDays(id)
-            val tr = repo.realtime(id)
+            val realtimeResult = repo.realtime(id)
             // Calculs d'abord, fin du chargement ensuite : pas d'état intermédiaire « aucune mesure ».
             publish()
             _state.update {
                 it.copy(
                     loading = null,
                     error = when {
-                        days.isFailure && !repo.hasChronicle(id) -> "Historique indisponible pour le moment (Hub'Eau ne répond pas). Réessayez plus tard."
-                        days.isFailure || tr.isFailure -> "Actualisation impossible : données enregistrées affichées."
+                        days.isFailure && !repo.hasChronicle(id) -> tr("Historique indisponible pour le moment (Hub'Eau ne répond pas). Réessayez plus tard.", "History unavailable for now (Hub'Eau is not responding). Try again later.")
+                        days.isFailure || realtimeResult.isFailure -> tr("Actualisation impossible : données enregistrées affichées.", "Refresh impossible: saved data shown.")
                         else -> null
                     },
                 )

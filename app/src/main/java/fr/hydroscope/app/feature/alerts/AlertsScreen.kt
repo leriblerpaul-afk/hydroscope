@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.alerts
 
+import fr.hydroscope.core.model.i18n.tr
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -89,14 +90,14 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
                 Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 4.dp, top = 4.dp, bottom = 44.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = "Rechercher une station", tint = Color.White) }
+                        IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = tr("Rechercher une station", "Search for a station"), tint = Color.White) }
                     }
-                    Text("Alertes", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+                    Text(tr("Alertes", "Alerts"), style = MaterialTheme.typography.headlineLarge, color = Color.White)
                     Text(
                         when (val n = activeIds?.size ?: rules.count { it.enabled }) {
-                            0 -> "Aucune alerte active"
-                            1 -> "1 alerte active"
-                            else -> "$n alertes actives"
+                            0 -> tr("Aucune alerte active", "No active alert")
+                            1 -> tr("1 alerte active", "1 active alert")
+                            else -> tr("{0} alertes actives", "{0} active alerts", n)
                         },
                         style = MaterialTheme.typography.titleSmall,
                         color = Color.White,
@@ -106,9 +107,9 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
         }
         if (rules.isNotEmpty() && !notifAllowed) {
             item(key = "perm") {
-                SectionCard("Notifications désactivées") {
+                SectionCard(tr("Notifications désactivées", "Notifications turned off")) {
                     Text(
-                        "HydroScope ne peut pas vous prévenir tant que les notifications ne sont pas autorisées.",
+                        tr("HydroScope ne peut pas vous prévenir tant que les notifications ne sont pas autorisées.", "HydroScope cannot warn you until notifications are allowed."),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(
@@ -124,20 +125,20 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
                             }
                         },
                         modifier = Modifier.padding(top = 8.dp),
-                    ) { Text("Autoriser les notifications") }
+                    ) { Text(tr("Autoriser les notifications", "Allow notifications")) }
                 }
             }
         }
         val suspended = activeIds?.let { ids -> rules.count { it.enabled && it.id !in ids } } ?: 0
         if (suspended > 0) {
             item(key = "gratuit") {
-                SectionCard("Alertes suspendues (version gratuite)") {
+                SectionCard(tr("Alertes suspendues (version gratuite)", "Alerts paused (free version)")) {
                     Text(
-                        "$suspended alerte(s) conservée(s) mais non contrôlée(s) : la version gratuite contrôle deux alertes. " +
-                            "Choisissez lesquelles, ou retrouvez-les toutes avec HydroScope Premium.",
+                        tr("{0} alerte(s) conservée(s) mais non contrôlée(s) : la version gratuite contrôle deux alertes. ", "{0} alert(s) kept but not checked: the free version checks two alerts. ", suspended) +
+                            tr("Choisissez lesquelles, ou retrouvez-les toutes avec HydroScope Premium.", "Choose which ones, or get them all back with HydroScope Premium."),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    OutlinedButton(onClick = onManageActive, modifier = Modifier.padding(top = 8.dp)) { Text("Choisir mes alertes actives") }
+                    OutlinedButton(onClick = onManageActive, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Choisir mes alertes actives", "Choose my active alerts")) }
                 }
             }
         }
@@ -146,22 +147,22 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
         }
         item(key = "title") {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
-                Text("Mes alertes", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                Text(tr("Mes alertes", "My alerts"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                 WaveLine(MaterialTheme.colorScheme.secondary, Modifier.padding(top = 2.dp, bottom = 4.dp))
             }
         }
         if (rules.isEmpty()) {
             item(key = "empty") {
                 SectionCard(null) {
-                    Text("Aucune alerte pour l'instant.", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Aucune alerte pour l'instant.", "No alert yet."), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "Ouvrez la fiche d'une station, puis « Ajouter une alerte » : vous choisissez un seuil de débit ou de hauteur, " +
-                            "au-dessus (crue) ou au-dessous (étiage). HydroScope vérifie les mesures environ toutes les 15 minutes " +
-                            "et vous prévient au franchissement, puis au retour.",
+                        tr("Ouvrez la fiche d'une station, puis « Ajouter une alerte » : vous choisissez un seuil de débit ou de hauteur, ", "Open a station page, then “Add an alert”: you choose a flow or level threshold, ") +
+                            tr("au-dessus (crue) ou au-dessous (étiage). HydroScope vérifie les mesures environ toutes les 15 minutes ", "above (flood) or below (low flow). HydroScope checks the measurements about every 15 minutes ") +
+                            tr("et vous prévient au franchissement, puis au retour.", "and warns you when it is crossed, then when it returns."),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 4.dp),
                     )
-                    OutlinedButton(onClick = onSearch, modifier = Modifier.padding(top = 8.dp)) { Text("Chercher une station") }
+                    OutlinedButton(onClick = onSearch, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Chercher une station", "Find a station")) }
                 }
             }
         }
@@ -176,15 +177,15 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
             )
         }
         item(key = "about") {
-            SectionCard("Comment ça marche") {
+            SectionCard(tr("Comment ça marche", "How it works")) {
                 Text(
-                    "Le contrôle se fait sur votre téléphone, sans compte ni serveur, à partir des mesures temps réel brutes de Hub'Eau. " +
-                        "Android peut le retarder (économie d'énergie, absence de réseau). Pour un seuil de crue, si Vigicrues publie " +
-                        "une prévision pour la station, HydroScope signale aussi un dépassement prévu.",
+                    tr("Le contrôle se fait sur votre téléphone, sans compte ni serveur, à partir des mesures temps réel brutes de Hub'Eau. ", "The check runs on your phone, with no account or server, from Hub'Eau raw real-time measurements. ") +
+                        tr("Android peut le retarder (économie d'énergie, absence de réseau). Pour un seuil de crue, si Vigicrues publie ", "Android may delay it (battery saving, no network). For a flood threshold, if Vigicrues publishes ") +
+                        tr("une prévision pour la station, HydroScope signale aussi un dépassement prévu.", "a forecast for the station, HydroScope also reports a forecast exceedance."),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "HydroScope n'est pas un service officiel d'alerte. En cas de crue, suivez les consignes des autorités et consultez Vigicrues.",
+                    tr("HydroScope n'est pas un service officiel d'alerte. En cas de crue, suivez les consignes des autorités et consultez Vigicrues.", "HydroScope is not an official alert service. In case of flooding, follow the authorities' instructions and check Vigicrues."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
@@ -217,20 +218,20 @@ private fun AlertRow(r: AlertRule, now: Instant, suspendedByPlan: Boolean = fals
                 val lastAt = r.lastValueAtEpochSec
                 Text(
                     when {
-                        !r.enabled -> "En pause"
-                        suspendedByPlan -> "Suspendue (version gratuite) : conservée, non contrôlée"
+                        !r.enabled -> tr("En pause", "Paused")
+                        suspendedByPlan -> tr("Suspendue (version gratuite) : conservée, non contrôlée", "Suspended (free version): kept, not checked")
                         lastValue != null && lastAt != null ->
-                            (if (alarm) "Condition remplie · " else "") + "dernière mesure ${FrenchFormat.valueWithUnit(r.quantityEnum, lastValue)} " +
+                            (if (alarm) tr("Condition remplie · ", "Condition met · ") else "") + tr("dernière mesure {0} ", "latest measurement {0} ", (FrenchFormat.valueWithUnit(r.quantityEnum, lastValue))) +
                                 FrenchDates.relative(Instant.ofEpochSecond(lastAt), now, Zones.PARIS)
-                        r.lastCheckEpochSec != null -> "Pas de mesure récente lors du dernier contrôle"
-                        else -> "En attente du premier contrôle"
+                        r.lastCheckEpochSec != null -> tr("Pas de mesure récente lors du dernier contrôle", "No recent measurement at the last check")
+                        else -> tr("En attente du premier contrôle", "Waiting for the first check")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Switch(checked = r.enabled, onCheckedChange = onToggle)
-            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = "Supprimer l'alerte ${r.summary()}") }
+            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer l'alerte {0}", "Delete the alert {0}", (r.summary()))) }
         }
     }
 }

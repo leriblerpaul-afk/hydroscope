@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.model.DailyValue
 import java.time.LocalDate
 import java.time.Year
@@ -13,7 +14,7 @@ import kotlin.math.min
  * n'est inventée : chaque grandeur vaut null quand les données ne suffisent pas.
  */
 data class StatPeriod(val firstYear: Int, val lastYear: Int, val years: Int) {
-    val label: String get() = if (years == 0) "aucune année complète" else "$firstYear–$lastYear, $years an${if (years > 1) "s" else ""}"
+    val label: String get() = if (years == 0) tr("aucune année complète", "no complete year") else tr("{0}–{1}, {2} an{3}", "{0}–{1}, {2} year{3}", firstYear, lastYear, years, (if (years > 1) "s" else ""))
 }
 
 data class ReturnValue(
@@ -92,11 +93,11 @@ data class FlowSituation(
  * Couleurs propres, distinctes du jaune / orange / rouge de Vigicrues.
  */
 enum class FlowState(val label: String, val description: String) {
-    BELOW_QMNA5("sous QMNA5", "Débit inférieur au débit mensuel sec de fréquence quinquennale (QMNA5)."),
-    LOW("basses eaux", "Débit dépassé plus de 75 % du temps."),
-    NORMAL("normal", "Débit compris entre les valeurs dépassées 75 % et 10 % du temps."),
-    HIGH("hautes eaux", "Débit dépassé moins de 10 % du temps."),
-    FLOOD("> crue biennale", "Débit supérieur à la crue de période de retour 2 ans calculée."),
+    BELOW_QMNA5(tr("sous QMNA5", "below QMNA5"), tr("Débit inférieur au débit mensuel sec de fréquence quinquennale (QMNA5).", "Flow below the 5-year dry monthly flow (QMNA5).")),
+    LOW(tr("basses eaux", "low water"), tr("Débit dépassé plus de 75 % du temps.", "Flow exceeded more than 75% of the time.")),
+    NORMAL("normal", tr("Débit compris entre les valeurs dépassées 75 % et 10 % du temps.", "Flow between the values exceeded 75% and 10% of the time.")),
+    HIGH(tr("hautes eaux", "high water"), tr("Débit dépassé moins de 10 % du temps.", "Flow exceeded less than 10% of the time.")),
+    FLOOD(tr("> crue biennale", "> 2-year flood"), tr("Débit supérieur à la crue de période de retour 2 ans calculée.", "Flow above the calculated 2-year return period flood.")),
 }
 
 /** Valeurs de référence retenues pour les repères et les lignes des graphiques. */
@@ -126,7 +127,7 @@ object HydroStats {
      */
     const val MIN_YEARS = 5
     const val MIN_YEARS_RARE = 10
-    const val INSUFFICIENT = "Données insuffisantes pour le calcul"
+    val INSUFFICIENT: String get() = fr.hydroscope.core.model.i18n.tr("Données insuffisantes pour le calcul", "Not enough data for the calculation")
     val RETURN_PERIODS = listOf(2, 5, 10, 20, 50)
     val DURATION_PERCENTS = listOf(10, 25, 50, 75, 90, 95)
 

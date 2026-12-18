@@ -1,5 +1,6 @@
 package fr.hydroscope.app.widget
 
+import fr.hydroscope.core.model.i18n.tr
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -76,8 +77,8 @@ object StationsWidget {
     const val PERIODIC = "widget-stations"
     private const val NOW = "widget-stations-now"
     private const val MAX_ROWS = 8
-    private val hm = DateTimeFormatter.ofPattern("HH'h'mm", Locale.FRANCE)
-    private val dayHm = DateTimeFormatter.ofPattern("dd/MM HH'h'mm", Locale.FRANCE)
+    private val hm = DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "HH:mm" else "HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
+    private val dayHm = DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
     private fun component(ctx: Context) = ComponentName(ctx, StationsWidgetProvider::class.java)
 
@@ -174,7 +175,7 @@ object StationsWidget {
                     value = if (m != null && latest != null) {
                         (m.trend?.main?.direction?.arrow?.let { "$it " } ?: "") + FrenchFormat.value(m.quantity, latest.value) + " " + m.quantity.unit.symbol
                     } else "—",
-                    detail = latest?.let { "mesure ${time(it.time, zone, now)}" } ?: "aucune mesure récente",
+                    detail = latest?.let { tr("mesure {0}", "reading {0}", (time(it.time, zone, now))) } ?: tr("aucune mesure récente", "no recent measurement"),
                     stationId = s.id.toString(),
                 )
             }
@@ -183,10 +184,10 @@ object StationsWidget {
             val st = c.temperature.station(f.code)
             val p = c.temperature.latest(f.code).getOrNull()
             rows += WidgetRow(
-                title = st?.coursEau ?: "Température de l'eau",
+                title = st?.coursEau ?: tr("Température de l'eau", "Water temperature"),
                 subtitle = st?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code,
                 value = p?.let { "${FrenchFormat.number(it.celsius, 1)} °C" } ?: "—",
-                detail = p?.let { "publiée ${time(it.time, Zones.PARIS, now)}" } ?: "aucune mesure",
+                detail = p?.let { tr("publiée {0}", "published {0}", (time(it.time, Zones.PARIS, now))) } ?: tr("aucune mesure", "no measurement"),
                 stationId = null,
                 key = f.key,
             )
@@ -203,17 +204,17 @@ object StationsWidget {
             val minH = manager.getAppWidgetOptions(id)?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 110
             val capacity = ((minH - 36) / 46).coerceIn(1, MAX_ROWS)
             val views = RemoteViews(ctx.packageName, R.layout.widget_stations)
-            views.setTextViewText(R.id.widget_updated, updated?.let { "à jour ${time(it, Zones.PARIS, Instant.now())}" } ?: "")
+            views.setTextViewText(R.id.widget_updated, updated?.let { tr("à jour {0}", "updated {0}", (time(it, Zones.PARIS, Instant.now()))) } ?: "")
             views.setOnClickPendingIntent(R.id.widget_root, openApp(ctx, null, 0))
             views.removeAllViews(R.id.widget_rows)
             when {
                 rows == null -> {
                     views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                    views.setTextViewText(R.id.widget_empty, "Chargement…")
+                    views.setTextViewText(R.id.widget_empty, tr("Chargement…", "Loading…"))
                 }
                 rows.isEmpty() -> {
                     views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                    views.setTextViewText(R.id.widget_empty, "Ajoutez des stations favorites (étoile) dans HydroScope pour les voir ici.")
+                    views.setTextViewText(R.id.widget_empty, tr("Ajoutez des stations favorites (étoile) dans HydroScope pour les voir ici.", "Add favourite stations (star) in HydroScope to see them here."))
                 }
                 else -> {
                     views.setViewVisibility(R.id.widget_empty, View.GONE)
@@ -228,7 +229,7 @@ object StationsWidget {
                     }
                     if (rows.size > capacity) {
                         views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                        views.setTextViewText(R.id.widget_empty, "+ ${rows.size - capacity} autre(s) : agrandissez le widget")
+                        views.setTextViewText(R.id.widget_empty, tr("+ {0} autre(s) : agrandissez le widget", "+ {0} more: enlarge the widget", (rows.size - capacity)))
                     }
                 }
             }

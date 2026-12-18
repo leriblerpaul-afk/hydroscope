@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.model.Quantity
 import fr.hydroscope.core.model.TimePoint
@@ -10,11 +11,11 @@ import kotlin.math.abs
 import kotlin.math.max
 
 enum class TrendDirection(val label: String, val arrow: String) {
-    RISING_FAST("Hausse rapide", "⇈"),
-    RISING("En hausse", "↗"),
-    STABLE("Stable", "→"),
-    FALLING("En baisse", "↘"),
-    FALLING_FAST("Baisse rapide", "⇊"),
+    RISING_FAST(tr("Hausse rapide", "Rising fast"), "⇈"),
+    RISING(tr("En hausse", "Rising"), "↗"),
+    STABLE(tr("Stable", "Stable"), "→"),
+    FALLING(tr("En baisse", "Falling"), "↘"),
+    FALLING_FAST(tr("Baisse rapide", "Falling fast"), "⇊"),
 }
 
 enum class TrendDynamics { ACCELERATING, SLOWING, NONE }
@@ -218,41 +219,41 @@ object TrendEngine {
      */
     fun publicSentences(a: TrendAnalysis, now: Instant, zone: ZoneId): List<String> {
         val subject = when (a.quantity) {
-            Quantity.DISCHARGE -> "Le débit"
-            Quantity.HEIGHT -> "La hauteur d'eau"
+            Quantity.DISCHARGE -> tr("Le débit", "The flow")
+            Quantity.HEIGHT -> tr("La hauteur d'eau", "The water level")
         }
-        val main = a.main ?: return listOf("Pas assez de mesures récentes pour décrire l'évolution.")
+        val main = a.main ?: return listOf(tr("Pas assez de mesures récentes pour décrire l'évolution.", "Not enough recent measurements to describe the trend."))
         val out = mutableListOf<String>()
         when (main.direction) {
             TrendDirection.STABLE -> {
                 val since = a.stableSince
                 out += if (since != null && Duration.between(since, a.latest.time) >= Duration.ofHours(3)) {
-                    "$subject est stable depuis ${FrenchDates.duration(Duration.between(since, a.latest.time))}."
+                    tr("{0} est stable depuis {1}.", "{0} has been stable for {1}.", subject, (FrenchDates.duration(Duration.between(since, a.latest.time))))
                 } else {
-                    "$subject est stable."
+                    tr("{0} est stable.", "{0} is stable.", subject)
                 }
             }
             TrendDirection.RISING_FAST, TrendDirection.RISING -> {
                 val fast = main.direction == TrendDirection.RISING_FAST
                 val start = a.riseStartedAt
                 val sinceText = start?.let { " " + sincePhrase(it, now, zone) } ?: ""
-                out += if (fast) "Hausse rapide observée$sinceText." else "$subject augmente$sinceText."
+                out += if (fast) tr("Hausse rapide observée{0}.", "Rapid rise observed{0}.", sinceText) else tr("{0} augmente{1}.", "{0} has been rising{1}.", subject, sinceText)
                 when (a.dynamics) {
-                    TrendDynamics.ACCELERATING -> out += "La hausse s'accélère."
-                    TrendDynamics.SLOWING -> out += "La hausse semble ralentir."
+                    TrendDynamics.ACCELERATING -> out += tr("La hausse s'accélère.", "The rise is speeding up.")
+                    TrendDynamics.SLOWING -> out += tr("La hausse semble ralentir.", "The rise seems to be slowing.")
                     TrendDynamics.NONE -> Unit
                 }
             }
             TrendDirection.FALLING, TrendDirection.FALLING_FAST -> {
                 val peak = a.recentPeak
                 out += if (peak != null) {
-                    "Décrue observée depuis ${FrenchDates.duration(Duration.between(peak.time, a.latest.time))}, après un pic ${sincePhrase(peak.time, now, zone, prefix = false)}."
+                    tr("Décrue observée depuis {0}, après un pic {1}.", "Falling for {0}, after a peak {1}.", (FrenchDates.duration(Duration.between(peak.time, a.latest.time))), (sincePhrase(peak.time, now, zone, prefix = false)))
                 } else if (main.direction == TrendDirection.FALLING_FAST) {
-                    "Baisse rapide observée."
+                    tr("Baisse rapide observée.", "Rapid fall observed.")
                 } else {
-                    "$subject diminue."
+                    tr("{0} diminue.", "{0} is falling.", subject)
                 }
-                if (a.dynamics == TrendDynamics.SLOWING) out += "La baisse ralentit."
+                if (a.dynamics == TrendDynamics.SLOWING) out += tr("La baisse ralentit.", "The fall is slowing.")
             }
         }
         return out
@@ -263,6 +264,7 @@ object TrendEngine {
         val z = t.atZone(zone)
         val today = now.atZone(zone).toLocalDate()
         val hours = Duration.between(t, now).toHours()
+        if (!fr.hydroscope.core.model.i18n.Lang.isFrench) return sincePhraseEn(z, today, hours, prefix)
         val p = if (prefix) "depuis " else ""
         val moment = when (z.hour) {
             in 5..11 -> "matin"
@@ -276,6 +278,31 @@ object TrendEngine {
             z.toLocalDate() == today -> if (prefix) "depuis cet $moment".fixArticle() else "cet $moment".fixArticle()
             z.toLocalDate() == today.minusDays(1) -> if (prefix) "depuis hier $moment".fixHier() else "hier $moment".fixHier()
             else -> "${p}le ${z.format(FrenchDates.dayShortFmt)}"
+        }
+    }
+
+    /** Autres langues : « since this morning », « since last night », « for 5 h », « since 08/12 » (texte anglais = clé). */
+    private fun sincePhraseEn(z: java.time.ZonedDateTime, today: java.time.LocalDate, hours: Long, prefix: Boolean): String {
+        val h = max(hours, 1)
+        val day = z.toLocalDate()
+        val date = z.format(FrenchDates.dayShortFmt)
+        val slot = when (z.hour) { in 5..11 -> 0; in 12..17 -> 1; in 18..22 -> 2; else -> 3 }
+        fun t(en: String) = tr(en, en)
+        return when {
+            hours < 6 -> if (prefix) tr("for {0} h", "for {0} h", h) else tr("{0} h ago", "{0} h ago", h)
+            day == today -> when (slot) {
+                0 -> if (prefix) t("since this morning") else t("this morning")
+                1 -> if (prefix) t("since this afternoon") else t("this afternoon")
+                2 -> if (prefix) t("since this evening") else t("this evening")
+                else -> if (prefix) t("since last night") else t("last night")
+            }
+            day == today.minusDays(1) -> when (slot) {
+                0 -> if (prefix) t("since yesterday morning") else t("yesterday morning")
+                1 -> if (prefix) t("since yesterday afternoon") else t("yesterday afternoon")
+                2 -> if (prefix) t("since yesterday evening") else t("yesterday evening")
+                else -> if (prefix) t("since the night before last") else t("the night before last")
+            }
+            else -> if (prefix) tr("since {0}", "since {0}", date) else tr("on {0}", "on {0}", date)
         }
     }
 

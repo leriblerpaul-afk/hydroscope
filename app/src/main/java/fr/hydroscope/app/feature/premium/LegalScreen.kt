@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,9 +23,15 @@ fun LegalScreen(doc: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val name = if (doc == "conditions") "conditions" else "confidentialite"
     val lines = remember(name) {
-        runCatching { context.assets.open("legal/$name.md").bufferedReader().readLines() }.getOrDefault(listOf("Document indisponible."))
+        // Langue choisie, puis anglais, puis français (texte de référence).
+        val code = fr.hydroscope.core.model.i18n.Lang.current.code
+        val file = if (code == "fr") "legal/$name.md" else "legal/${name}_$code.md"
+        runCatching { context.assets.open(file).bufferedReader().readLines() }
+            .recoverCatching { context.assets.open("legal/${name}_en.md").bufferedReader().readLines() }
+            .recoverCatching { context.assets.open("legal/$name.md").bufferedReader().readLines() }
+            .getOrDefault(listOf(tr("Document indisponible.", "Document unavailable.")))
     }
-    val title = if (name == "conditions") "Conditions d'utilisation" else "Confidentialité"
+    val title = if (name == "conditions") tr("Conditions d'utilisation", "Terms of use") else tr("Confidentialité", "Privacy")
     ScreenScaffold(title = title, onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.lg),

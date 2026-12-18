@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.home
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -146,7 +147,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
                     vigilance = list,
                     vigilanceAcquiredAt = c.floods.vigilanceAcquiredAt(),
                     vigilanceLoading = false,
-                    vigilanceError = if (r.isFailure) "La vigilance n'a pas pu être actualisée auprès de Vigicrues." else null,
+                    vigilanceError = if (r.isFailure) tr("La vigilance n'a pas pu être actualisée auprès de Vigicrues.", "The warning could not be refreshed from Vigicrues.") else null,
                     now = Instant.now(),
                 )
             }
@@ -169,7 +170,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         _state.update {
             it.copy(
                 refreshingFavorites = false,
-                favoritesError = if (results.any { ok -> !ok }) "Certaines stations n'ont pas pu être actualisées : dernières données enregistrées affichées." else null,
+                favoritesError = if (results.any { ok -> !ok }) tr("Certaines stations n'ont pas pu être actualisées : dernières données enregistrées affichées.", "Some stations could not be refreshed: latest saved data shown.") else null,
             )
         }
     }
@@ -213,7 +214,7 @@ fun HomeScreen(
     var tab by rememberSaveable { mutableStateOf(0) }
     val footer: @Composable () -> Unit = {
         Text(
-            "HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie, température, ONDE, qualité des cours d'eau) et Vigicrues.",
+            tr("HydroScope n'est pas un service officiel d'alerte. Données Hub'Eau (hydrométrie, piézométrie, température, ONDE, qualité des cours d'eau) et Vigicrues.", "HydroScope is not an official alert service. Data from Hub'Eau (hydrometry, piezometry, temperature, ONDE, river water quality) and Vigicrues."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = Spacing.sm),
@@ -222,7 +223,7 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize().background(bg)) {
         HomeHeader(bg, state, onSearch, vm::refresh, onOpenBulletin)
         SwipeTabs(
-            titles = listOf("Débits", "Nappes", "Températures", "Assecs", "Qualité"),
+            titles = listOf(tr("Débits", "Flows"), tr("Nappes", "Groundwater"), tr("Températures", "Temperatures"), tr("Assecs", "Dry beds"), tr("Qualité", "Quality")),
             selected = tab,
             onSelected = { tab = it },
             background = bg,
@@ -233,7 +234,7 @@ fun HomeScreen(
                     item {
                         MyNappes(
                             onOpenPiezo,
-                            emptyText = "Aucune nappe suivie. Sur la carte (couche « Nappes ») ou dans la recherche, ouvrez un piézomètre puis touchez l'étoile.",
+                            emptyText = tr("Aucune nappe suivie. Sur la carte (couche « Nappes ») ou dans la recherche, ouvrez un piézomètre puis touchez l'étoile.", "No aquifer followed. On the map (“Groundwater” layer) or in search, open a piezometer then tap the star."),
                         )
                     }
                     item { footer() }
@@ -241,8 +242,8 @@ fun HomeScreen(
                 2 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
                     item {
                         MyEnv(
-                            onOpenTemperature, onOpenOnde, kind = fr.hydroscope.app.env.EnvKind.TEMPERATURE, title = "Mes températures",
-                            emptyText = "Aucune station de température suivie. Sur la carte (couche « Température »), ouvrez une station puis touchez l'étoile.",
+                            onOpenTemperature, onOpenOnde, kind = fr.hydroscope.app.env.EnvKind.TEMPERATURE, title = tr("Mes températures", "My temperatures"),
+                            emptyText = tr("Aucune station de température suivie. Sur la carte (couche « Température »), ouvrez une station puis touchez l'étoile.", "No temperature station followed. On the map (“Temperature” layer), open a station then tap the star."),
                         )
                     }
                     item { footer() }
@@ -251,8 +252,8 @@ fun HomeScreen(
                     item {
                         MyEnv(
                             onOpenTemperature, onOpenOnde, onOpenQuality = onOpenQuality, kind = fr.hydroscope.app.env.EnvKind.QUALITE,
-                            title = "Qualité de l'eau",
-                            emptyText = "Aucune station de qualité suivie. Sur la carte (couche « Qualité »), ouvrez une station puis touchez l'étoile.",
+                            title = tr("Qualité de l'eau", "Water quality"),
+                            emptyText = tr("Aucune station de qualité suivie. Sur la carte (couche « Qualité »), ouvrez une station puis touchez l'étoile.", "No quality station followed. On the map (“Quality” layer), open a station then tap the star."),
                         )
                     }
                     item { footer() }
@@ -260,8 +261,8 @@ fun HomeScreen(
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
                     item {
                         MyEnv(
-                            onOpenTemperature, onOpenOnde, kind = fr.hydroscope.app.env.EnvKind.ONDE, title = "Mes sites ONDE",
-                            emptyText = "Aucun site ONDE suivi. Sur la carte (couche « Assecs »), ouvrez un site puis touchez l'étoile.",
+                            onOpenTemperature, onOpenOnde, kind = fr.hydroscope.app.env.EnvKind.ONDE, title = tr("Mes sites ONDE", "My ONDE sites"),
+                            emptyText = tr("Aucun site ONDE suivi. Sur la carte (couche « Assecs »), ouvrez un site puis touchez l'étoile.", "No ONDE site followed. On the map (“Dry beds” layer), open a site then tap the star."),
                         )
                     }
                     item { footer() }
@@ -308,10 +309,10 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
             Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Mes stations", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(tr("Mes stations", "My stations"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                         WaveLine(MaterialTheme.colorScheme.secondary, Modifier.padding(top = 2.dp))
                     }
-                    TextButton(onClick = onSearch) { Text("Ajouter") }
+                    TextButton(onClick = onSearch) { Text(tr("Ajouter", "Add")) }
                 }
                 if (state.refreshingFavorites) LinearProgressIndicator(Modifier.fillMaxWidth().padding(end = 12.dp, top = 4.dp))
                 state.favoritesError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
@@ -320,9 +321,9 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
         if (state.favoritesLoaded && state.favorites.isEmpty()) {
             item {
                 EmptyState(
-                    title = "Aucune station suivie",
-                    message = "Recherchez une rivière, une commune ou un code de station, ou trouvez-la sur la carte, puis touchez l'étoile pour la retrouver ici.",
-                    action = { Button(onClick = onSearch) { Text("Rechercher une station") } },
+                    title = tr("Aucune station suivie", "No station followed"),
+                    message = tr("Recherchez une rivière, une commune ou un code de station, ou trouvez-la sur la carte, puis touchez l'étoile pour la retrouver ici.", "Search for a river, a town or a station code, or find it on the map, then tap the star to find it here."),
+                    action = { Button(onClick = onSearch) { Text(tr("Rechercher une station", "Search for a station")) } },
                 )
             }
         }
@@ -338,7 +339,7 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
         if (groups.isNotEmpty() && !byFolder) {
             item(key = "ordre") {
                 Text(
-                    "Rangées par cours d'eau, de l'amont vers l'aval (ordre du code hydrographique des stations).",
+                    tr("Rangées par cours d'eau, de l'amont vers l'aval (ordre du code hydrographique des stations).", "Grouped by river, from upstream to downstream (order of the stations' hydrographic code)."),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -356,7 +357,7 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
                 Box(animateItemIf(motion)) { FavoriteCard(f, state.now) { onOpenStation(f.station.id.toString()) } }
                 if (byFolder) {
                     TextButton(onClick = { moving = f.station.id.toString() to f.station.label }, modifier = Modifier.padding(start = 20.dp)) {
-                        Text("Ranger dans un dossier…", style = MaterialTheme.typography.labelMedium)
+                        Text(tr("Ranger dans un dossier…", "Move to a folder…"), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -370,16 +371,16 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
 internal fun groupFavoritesByFolder(favs: List<FavoriteSummary>, folders: fr.hydroscope.app.favorites.Folders): List<Pair<String, List<FavoriteSummary>>> {
     val by = favs.groupBy { folders.folderOf(it.station.id.toString()) }
     return folders.names.mapNotNull { n -> by[n]?.let { n to it.sortedBy { f -> f.station.id.code } } } +
-        listOfNotNull(by[null]?.let { "Sans dossier" to it.sortedBy { f -> f.station.id.code } })
+        listOfNotNull(by[null]?.let { tr("Sans dossier", "No folder") to it.sortedBy { f -> f.station.id.code } })
 }
 
 /** Favoris groupés par cours d'eau (ordre alphabétique), chaque groupe trié par code de station. */
 internal fun groupFavoritesByRiver(favs: List<FavoriteSummary>): List<Pair<String, List<FavoriteSummary>>> =
-    favs.groupBy { f -> f.station.riverLabel?.takeIf { it.isNotBlank() }?.let { FrenchFormat.placeName(it) } ?: "Cours d'eau non renseigné" }
+    favs.groupBy { f -> f.station.riverLabel?.takeIf { it.isNotBlank() }?.let { FrenchFormat.placeName(it) } ?: tr("Cours d'eau non renseigné", "River not provided") }
         .map { (river, list) -> river to list.sortedBy { it.station.id.code } }
-        .sortedWith(compareBy<Pair<String, List<FavoriteSummary>>> { it.first == "Cours d'eau non renseigné" }.thenBy { it.first.lowercase() })
+        .sortedWith(compareBy<Pair<String, List<FavoriteSummary>>> { it.first == tr("Cours d'eau non renseigné", "River not provided") }.thenBy { it.first.lowercase() })
 
-private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
+private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM", fr.hydroscope.core.model.i18n.Lang.locale)
 
 @Composable
 private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefresh: () -> Unit, onOpenBulletin: () -> Unit) {
@@ -387,17 +388,17 @@ private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefr
     WaveHeader(background = bg) {
         Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 4.dp, top = 4.dp, bottom = 48.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = "Rechercher une station", tint = Color.White) }
-                IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser", tint = Color.White) }
+                IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = tr("Rechercher une station", "Search for a station"), tint = Color.White) }
+                IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, contentDescription = tr("Actualiser", "Refresh"), tint = Color.White) }
             }
             Text("HydroScope", style = MaterialTheme.typography.headlineLarge, color = Color.White)
-            Text("Observer, comprendre, anticiper.", style = MaterialTheme.typography.titleSmall, color = Color.White)
+            Text(tr("Observer, comprendre, anticiper.", "Observe, understand, anticipate."), style = MaterialTheme.typography.titleSmall, color = Color.White)
             Text(today, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
             androidx.compose.material3.Button(
                 onClick = onOpenBulletin,
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = fr.hydroscope.core.designsystem.Palette.Marine),
                 modifier = Modifier.padding(top = 10.dp),
-            ) { Text("Météo des rivières du jour") }
+            ) { Text(tr("Météo des rivières du jour", "Today's river weather")) }
         }
     }
 }
@@ -406,22 +407,22 @@ private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefr
 private fun VigilanceCard(state: HomeState) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     HydroCard {
-        Text("Vigilance crues officielle", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Vigilance crues officielle", "Official flood warning"), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(Spacing.sm))
         val list = state.vigilance
         val acquired = state.vigilanceAcquiredAt
         when {
             state.vigilanceLoading && acquired == null -> {
-                Text("Récupération de la carte de vigilance Vigicrues…", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Récupération de la carte de vigilance Vigicrues…", "Retrieving the Vigicrues warning map…"), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.sm))
             }
             acquired == null -> Text(
-                state.vigilanceError ?: "Vigilance indisponible pour le moment.",
+                state.vigilanceError ?: tr("Vigilance indisponible pour le moment.", "Warning unavailable for now."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
             list.isEmpty() -> Text(
-                "Aucun tronçon surveillé n'est en vigilance jaune, orange ou rouge.",
+                tr("Aucun tronçon surveillé n'est en vigilance jaune, orange ou rouge.", "No monitored section is under a yellow, orange or red warning."),
                 style = MaterialTheme.typography.bodyMedium,
             )
             else -> {
@@ -446,7 +447,7 @@ private fun VigilanceCard(state: HomeState) {
                 }
                 if (list.size > 6) {
                     TextButton(onClick = { expanded = !expanded }) {
-                        Text(if (expanded) "Réduire" else "Voir les ${list.size} tronçons")
+                        Text(if (expanded) tr("Réduire", "Collapse") else tr("Voir les {0} tronçons", "See the {0} sections", list.size))
                     }
                 }
             }
@@ -454,7 +455,7 @@ private fun VigilanceCard(state: HomeState) {
         if (acquired != null) {
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                "Source : Vigicrues · récupérée ${FrenchDates.relative(acquired, state.now, Zones.PARIS)}",
+                tr("Source : Vigicrues · récupérée {0}", "Source: Vigicrues · retrieved {0}", (FrenchDates.relative(acquired, state.now, Zones.PARIS))),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -491,7 +492,7 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                     fr.hydroscope.app.feature.premium.InactiveFavoriteBadge("s:${s.id}")
                     val old = m?.freshness == Freshness.OLD || m?.freshness == Freshness.VERY_OLD
                     Text(
-                        if (latest == null) "Aucune mesure récente" else "Mesure ${FrenchDates.relative(latest.time, now, zone)}",
+                        if (latest == null) tr("Aucune mesure récente", "No recent measurement") else tr("Mesure {0}", "Reading {0}", (FrenchDates.relative(latest.time, now, zone))),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (old) EtatColors.Basses.readable() else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -504,7 +505,7 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                             m.trend?.main?.let {
                                 Icon(
                                     trendIcon(it.direction),
-                                    contentDescription = "Tendance ${it.direction.label}",
+                                    contentDescription = tr("Tendance {0}", "Trend {0}", it.direction.label),
                                     tint = TrendColors.of(it.direction, LocalDarkTheme.current),
                                     modifier = Modifier.padding(end = 6.dp),
                                 )
@@ -529,11 +530,11 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                     spark.map { XY(it.time.epochSecond.toDouble(), it.value) },
                     xMin = now.minus(Duration.ofHours(48)).epochSecond.toDouble(),
                     xMax = now.epochSecond.toDouble(),
-                    description = "Évolution sur 48 heures",
+                    description = tr("Évolution sur 48 heures", "Change over 48 hours"),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("−48 h", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                    Text("maintenant", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text(fr.hydroscope.core.model.i18n.tr("maintenant", "now"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
         }
@@ -551,7 +552,7 @@ private fun GroupHeader(title: String, count: Int, folded: Boolean, modifier: Mo
     val rotation by androidx.compose.animation.core.animateFloatAsState(if (folded) -90f else 0f, label = "chevron")
     Row(
         modifier.fillMaxWidth()
-            .clickable(onClickLabel = if (folded) "Déplier" else "Replier", onClick = onToggle)
+            .clickable(onClickLabel = if (folded) tr("Déplier", "Expand") else tr("Replier", "Collapse"), onClick = onToggle)
             .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

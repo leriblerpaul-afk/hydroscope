@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.onboarding
 
+import fr.hydroscope.core.model.i18n.tr
 import android.content.Context
 import android.os.Build
 import androidx.annotation.VisibleForTesting
@@ -100,9 +101,9 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
             Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 8.dp, top = 8.dp, bottom = 44.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("HydroScope", style = MaterialTheme.typography.headlineLarge, color = Color.White, modifier = Modifier.weight(1f))
-                    if (!last) TextButton(onClick = { onFinish(false) }) { Text("Passer", color = Color.White) }
+                    if (!last) TextButton(onClick = { onFinish(false) }) { Text(tr("Passer", "Skip"), color = Color.White) }
                 }
-                Text("La météo des rivières", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text(tr("La météo des rivières", "River weather"), style = MaterialTheme.typography.titleMedium, color = Color.White)
             }
         }
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
@@ -112,30 +113,30 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
             ) {
                 when (page) {
                     0 -> {
-                        PageTitle("L'eau en France, en direct")
-                        Body("Débits et hauteurs de milliers de rivières, vigilance crues, nappes, sécheresse, température et qualité de l'eau, sur une seule application.")
-                        FeatureRow(Feature(Icons.Outlined.Water, "Uniquement des données publiques officielles (Hub'Eau, Vigicrues, VigiEau, IGN), toujours datées."))
-                        Body("HydroScope n'est pas un service officiel d'alerte : en cas de crue, suivez les consignes des autorités.", muted = true)
+                        PageTitle(tr("L'eau en France, en direct", "Water in France, live"))
+                        Body(tr("Débits et hauteurs de milliers de rivières, vigilance crues, nappes, sécheresse, température et qualité de l'eau, sur une seule application.", "Flows and levels of thousands of rivers, flood warnings, groundwater, drought, water temperature and quality, in a single app."))
+                        FeatureRow(Feature(Icons.Outlined.Water, tr("Uniquement des données publiques officielles (Hub'Eau, Vigicrues, VigiEau, IGN), toujours datées.", "Only official public data (Hub'Eau, Vigicrues, VigiEau, IGN), always dated.")))
+                        Body(tr("HydroScope n'est pas un service officiel d'alerte : en cas de crue, suivez les consignes des autorités.", "HydroScope is not an official alert service: in case of flooding, follow the authorities' instructions."), muted = true)
                     }
                     1 -> {
-                        PageTitle("Suivez vos rivières")
-                        FeatureRow(Feature(Icons.Outlined.Search, "Cherchez une rivière, une commune ou une station, ou touchez-la sur la carte."))
-                        FeatureRow(Feature(Icons.Outlined.StarBorder, "Touchez l'étoile : la station apparaît sur l'accueil, avec sa tendance."))
-                        FeatureRow(Feature(Icons.Outlined.NotificationsActive, "Créez une alerte pour être prévenu quand un seuil de débit ou de hauteur est franchi."))
-                        FeatureRow(Feature(Icons.Outlined.Widgets, "Posez le widget pour voir vos stations sur l'écran d'accueil du téléphone."))
+                        PageTitle(tr("Suivez vos rivières", "Follow your rivers"))
+                        FeatureRow(Feature(Icons.Outlined.Search, tr("Cherchez une rivière, une commune ou une station, ou touchez-la sur la carte.", "Search for a river, a town or a station, or tap it on the map.")))
+                        FeatureRow(Feature(Icons.Outlined.StarBorder, tr("Touchez l'étoile : la station apparaît sur l'accueil, avec sa tendance.", "Tap the star: the station appears on the home screen, with its trend.")))
+                        FeatureRow(Feature(Icons.Outlined.NotificationsActive, tr("Créez une alerte pour être prévenu quand un seuil de débit ou de hauteur est franchi.", "Create an alert to be warned when a flow or level threshold is crossed.")))
+                        FeatureRow(Feature(Icons.Outlined.Widgets, tr("Posez le widget pour voir vos stations sur l'écran d'accueil du téléphone.", "Add the widget to see your stations on your phone's home screen.")))
                     }
                     else -> {
-                        PageTitle("À votre niveau")
-                        Body("Choisissez comment lire les données. Vous pourrez changer à tout moment dans Explorer.")
+                        PageTitle(tr("À votre niveau", "At your level"))
+                        Body(tr("Choisissez comment lire les données. Vous pourrez changer à tout moment dans Explorer.", "Choose how to read the data. You can change it at any time in Explore."))
                         Column(Modifier.selectableGroup()) {
                             ModeChoice(
-                                "Grand public",
-                                "Des phrases simples : la rivière est-elle haute ou basse pour la saison, monte-t-elle ?",
+                                tr("Grand public", "General public"),
+                                tr("Des phrases simples : la rivière est-elle haute ou basse pour la saison, monte-t-elle ?", "Simple sentences: is the river high or low for the season, is it rising?"),
                                 prefs.readingMode == ReadingMode.PUBLIC,
                             ) { scope.launch { container.preferences.setReadingMode(ReadingMode.PUBLIC) } }
                             ModeChoice(
-                                "Expert",
-                                "Statuts et qualifications des données, percentiles, statistiques hydrologiques et méthodes de calcul.",
+                                tr("Expert", "Expert"),
+                                tr("Statuts et qualifications des données, percentiles, statistiques hydrologiques et méthodes de calcul.", "Data statuses and qualifications, percentiles, hydrological statistics and calculation methods."),
                                 prefs.readingMode == ReadingMode.EXPERT,
                             ) { scope.launch { container.preferences.setReadingMode(ReadingMode.EXPERT) } }
                         }
@@ -144,7 +145,7 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(vertical = Spacing.sm).semantics { contentDescription = "Écran ${pager.currentPage + 1} sur 3" },
+            Modifier.fillMaxWidth().padding(vertical = Spacing.sm).semantics { contentDescription = tr("Écran {0} sur 3", "Screen {0} of 3", (pager.currentPage + 1)) },
             horizontalArrangement = Arrangement.Center,
         ) {
             repeat(3) { i ->
@@ -160,13 +161,13 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             if (last) {
-                Button(onClick = { onFinish(true) }, modifier = Modifier.fillMaxWidth()) { Text("Trouver ma rivière") }
-                OutlinedButton(onClick = { onFinish(false) }, modifier = Modifier.fillMaxWidth()) { Text("Commencer") }
+                Button(onClick = { onFinish(true) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Trouver ma rivière", "Find my river")) }
+                OutlinedButton(onClick = { onFinish(false) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Commencer", "Start")) }
             } else {
                 Button(
                     onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Suivant") }
+                ) { Text(tr("Suivant", "Next")) }
             }
         }
     }

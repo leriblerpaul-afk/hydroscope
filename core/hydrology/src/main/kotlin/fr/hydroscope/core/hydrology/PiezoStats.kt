@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.model.DailyValue
 import java.time.LocalDate
 import kotlin.math.abs
@@ -14,13 +15,13 @@ import kotlin.math.sqrt
  * (soit z = ±1,28, ±0,84, ±0,25 pour une loi normale).
  */
 enum class NappeClass(val label: String) {
-    TRES_BAS("très bas"),
-    BAS("bas"),
-    MOD_BAS("modérément bas"),
-    NORMAL("autour de la normale"),
-    MOD_HAUT("modérément haut"),
-    HAUT("haut"),
-    TRES_HAUT("très haut");
+    TRES_BAS(tr("très bas", "very low")),
+    BAS(tr("bas", "low")),
+    MOD_BAS(tr("modérément bas", "moderately low")),
+    NORMAL(tr("autour de la normale", "around normal")),
+    MOD_HAUT(tr("modérément haut", "moderately high")),
+    HAUT(tr("haut", "high")),
+    TRES_HAUT(tr("très haut", "very high"));
 
     companion object {
         fun fromZ(z: Double): NappeClass = when {

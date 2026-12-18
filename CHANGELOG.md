@@ -1,5 +1,34 @@
 # Historique des versions
 
+## 1.1.0 (en préparation)
+
+- Application disponible en 12 langues : français, anglais, allemand, espagnol, italien, portugais,
+  néerlandais, polonais, coréen, japonais, chinois simplifié et arabe (écriture de droite à gauche,
+  chiffres occidentaux). Écrans, notifications, widget, textes légaux (la version française fait foi)
+  et fenêtre « Nouveautés » sont traduits ; une phrase absente d'une traduction s'affiche en anglais.
+- Choix de la langue dans Explorer › Réglages : liste déroulante avec drapeaux, puis confirmation
+  avant le changement (l'appli redémarre).
+- Première installation : la langue du téléphone est reprise si elle est proposée, sinon anglais.
+- Mise à jour depuis 1.0 : l'appli reste en français et propose une seule fois, dans la langue du
+  téléphone, de passer à cette langue (ou à l'anglais si elle n'est pas proposée).
+- Android 13 et plus : la langue de l'appli se règle aussi dans les paramètres système
+  (« Langues des applis »).
+- Les traductions ne sont chargées que pour la langue choisie : pas de ralentissement ; l'appli
+  grossit d’environ 0,5 Mo.
+- Fenêtre « Nouveautés » affichée une fois après chaque mise à jour.
+- Comprend la relecture juridique 1.0.1 ci-dessous.
+
+## 1.0.1 (intégrée à 1.1.0)
+
+Relecture juridique avant publication (16/12/2026).
+
+- Conditions d'utilisation : droit de rétractation précisé (article L221-28, 13° du Code de la
+  consommation, accord recueilli par Google Play), nouvelles sections « Données publiques et
+  licences » et « Droit applicable et litiges ».
+- « Sources et licences » : les 10 sources réellement utilisées sont listées (Hub'Eau hydrométrie,
+  nappes, température, écoulement, qualité, hydrobiologie, poissons ; Vigicrues ; VigiEau ; IGN),
+  avec leur licence vérifiée. Le texte « licence à confirmer » a disparu.
+
 ## 1.0.0 (en préparation, non publiée)
 
 Cahier des charges V1.0 du 11/12/2026 (Premium et publication Google Play).

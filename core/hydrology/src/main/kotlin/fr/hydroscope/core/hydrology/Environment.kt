@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -9,11 +10,11 @@ import java.time.ZoneId
  * Constaté le 10/12/2026 : 1, 1a, 1f, 2, 3, 4 (et des observations sans code).
  */
 enum class OndeStatus(val label: String, val severity: Int) {
-    VISIBLE("Écoulement visible", 0),
-    FAIBLE("Écoulement visible faible", 1),
-    NON_VISIBLE("Écoulement non visible", 2),
-    ASSEC("Assec", 3),
-    IMPOSSIBLE("Observation impossible", -1),
+    VISIBLE(tr("Écoulement visible", "Visible flow"), 0),
+    FAIBLE(tr("Écoulement visible faible", "Weak visible flow"), 1),
+    NON_VISIBLE(tr("Écoulement non visible", "No visible flow"), 2),
+    ASSEC(tr("Assec", "Dry"), 3),
+    IMPOSSIBLE(tr("Observation impossible", "Observation impossible"), -1),
     ;
 
     companion object {

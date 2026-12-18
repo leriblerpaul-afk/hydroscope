@@ -28,3 +28,7 @@ aucune clé secrète dans l'APK ; aucune dépense engagée automatiquement). Pro
 
 ## Organisation
 Voir docs/ARCHITECTURE.md. Calculs en Kotlin pur testés (`core/hydrology`), UI dans `app/feature/*`.
+
+## Fenêtre « Nouveautés »
+- S'affiche après CHAQUE mise à jour (repère : `lastUpdateTime` d'Android), jamais à la 1re installation.
+- À chaque nouvelle version : ajouter ses notes (FR + EN) dans `WhatsNew.history`, sinon rien ne s'affiche.

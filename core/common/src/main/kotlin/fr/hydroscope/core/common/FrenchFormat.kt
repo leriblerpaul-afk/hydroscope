@@ -1,6 +1,7 @@
 package fr.hydroscope.core.common
 
 import fr.hydroscope.core.model.Quantity
+import fr.hydroscope.core.model.i18n.Lang
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -21,8 +22,36 @@ object FrenchFormat {
         minusSign = '−'
     }
 
+    /** En anglais : point décimal et virgule pour les milliers. */
+    private val symbolsEn = DecimalFormatSymbols(Locale.UK).apply {
+        groupingSeparator = ','
+        decimalSeparator = '.'
+        minusSign = '−'
+    }
+
+    /** Séparateurs selon la langue : ceux du pays pour les langues européennes, anglais sinon. */
+    private val symbolsByLanguage = java.util.concurrent.ConcurrentHashMap<fr.hydroscope.core.model.i18n.AppLanguage, DecimalFormatSymbols>()
+
+    private fun currentSymbols(): DecimalFormatSymbols {
+        val lang = Lang.current
+        return when (lang) {
+            fr.hydroscope.core.model.i18n.AppLanguage.FR -> symbols
+            fr.hydroscope.core.model.i18n.AppLanguage.DE, fr.hydroscope.core.model.i18n.AppLanguage.ES,
+            fr.hydroscope.core.model.i18n.AppLanguage.IT, fr.hydroscope.core.model.i18n.AppLanguage.PT,
+            fr.hydroscope.core.model.i18n.AppLanguage.NL, fr.hydroscope.core.model.i18n.AppLanguage.PL,
+            -> symbolsByLanguage.getOrPut(lang) {
+                DecimalFormatSymbols(Lang.locale).apply {
+                    minusSign = '−'
+                    // Espace insécable fine plutôt qu'une espace ordinaire comme séparateur des milliers.
+                    if (groupingSeparator.isWhitespace()) groupingSeparator = NARROW_NBSP
+                }
+            }
+            else -> symbolsEn
+        }
+    }
+
     private fun pattern(decimals: Int): DecimalFormat =
-        DecimalFormat(if (decimals == 0) "#,##0" else "#,##0." + "0".repeat(decimals), symbols)
+        DecimalFormat(if (decimals == 0) "#,##0" else "#,##0." + "0".repeat(decimals), currentSymbols())
 
     fun number(value: Double, decimals: Int): String = pattern(decimals).format(value)
 

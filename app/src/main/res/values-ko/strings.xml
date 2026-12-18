@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">관찰하고, 이해하고, 대비하세요.</string>
+    <string name="widget_stations_label">내 HydroScope 관측소</string>
+    <string name="widget_stations_description">즐겨찾는 관측소의 유량 또는 수위, 추세, 측정 시각과 팔로우 중인 수온.</string>
+</resources>

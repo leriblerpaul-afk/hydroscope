@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +53,7 @@ import java.util.Locale
 /** Valeur réservée : jamais une fausse valeur, seulement la mention de l'accès Premium. */
 private const val LOCKED = "🔒 Premium"
 
-private fun pct(x: Double) = "%.0f %%".format(Locale.FRANCE, x * 100)
+private fun pct(x: Double) = "%.0f %%".format(fr.hydroscope.core.model.i18n.Lang.locale, x * 100)
 private fun q(v: Double?) = v?.let { FrenchFormat.discharge(it) } ?: FrenchFormat.MISSING
 
 /** Valeur statistique non produite faute de chronique suffisante (§ 19). */
@@ -71,7 +72,7 @@ internal fun StatsTab(vm: StationViewModel, state: StationUiState, flowState: Fl
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                 Text(
-                    "La première fois, toute la chronique (parfois plus d'un siècle de données) est téléchargée : comptez de quelques secondes à une minute.",
+                    tr("La première fois, toute la chronique (parfois plus d'un siècle de données) est téléchargée : comptez de quelques secondes à une minute.", "The first time, the whole record (sometimes more than a century of data) is downloaded: allow from a few seconds to a minute."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -80,13 +81,13 @@ internal fun StatsTab(vm: StationViewModel, state: StationUiState, flowState: Fl
         s.error?.let {
             Column(Modifier.padding(16.dp)) {
                 Text(it, color = EtatColors.Critique.readable(), style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { vm.loadStats() }, modifier = Modifier.padding(top = 8.dp)) { Text("Réessayer") }
+                Button(onClick = { vm.loadStats() }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Réessayer", "Retry")) }
             }
         }
         if (s.noData && s.loading == null) {
-            SectionCard("Statistiques") {
+            SectionCard(tr("Statistiques", "Statistics")) {
                 Text(
-                    "Aucune chronique de débits ou de hauteurs n'est publiée par Hub'Eau pour cette station : pas de statistique calculable.",
+                    tr("Aucune chronique de débits ou de hauteurs n'est publiée par Hub'Eau pour cette station : pas de statistique calculable.", "Hub'Eau publishes no flow or level record for this station: no statistic can be calculated."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -98,15 +99,15 @@ internal fun StatsTab(vm: StationViewModel, state: StationUiState, flowState: Fl
         }
         s.stats?.let { st ->
             Text(
-                "Statistiques calculées par HydroScope à partir des données Hub'Eau le ${FrenchDates.dateTime(st.computedAt, state.zone)} ; " +
-                    "elles peuvent différer légèrement des valeurs officielles de l'Hydroportail. Valeurs de qualification « incorrecte » exclues.",
+                tr("Statistiques calculées par HydroScope à partir des données Hub'Eau le {0} ; ", "Statistics calculated by HydroScope from Hub'Eau data on {0}; ", (FrenchDates.dateTime(st.computedAt, state.zone))) +
+                    tr("elles peuvent différer légèrement des valeurs officielles de l'Hydroportail. Valeurs de qualification « incorrecte » exclues.", "they may differ slightly from the official Hydroportail values. Values qualified as “incorrect” are excluded."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
             )
             OutlinedButton(onClick = { vm.loadStats(force = true) }, enabled = s.loading == null, modifier = Modifier.padding(horizontal = 16.dp)) {
                 Icon(Icons.Outlined.Refresh, null)
-                Text("  Recalculer")
+                Text(tr("  Recalculer", "  Recalculate"))
             }
         }
         Spacer(Modifier.height(32.dp).navigationBarsPadding())
@@ -115,9 +116,9 @@ internal fun StatsTab(vm: StationViewModel, state: StationUiState, flowState: Fl
 
 @Composable
 private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?, state: FlowState?, ui: StationUiState, adv: Boolean) {
-    SectionCard("Situation actuelle") {
+    SectionCard(tr("Situation actuelle", "Current situation")) {
         if (current == null) {
-            Text("Pas de mesure de débit récente.", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Pas de mesure de débit récente.", "No recent flow measurement."), style = MaterialTheme.typography.bodyMedium)
         } else {
             Row {
                 Text(
@@ -130,7 +131,7 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
             }
             if (s.situation == null && s.loading == null) {
                 Text(
-                    "Situation saisonnière : ${HydroStats.INSUFFICIENT.lowercase()} (moins de ${HydroStats.MIN_YEARS} années complètes).",
+                    tr("Situation saisonnière : {0} (moins de {1} années complètes).", "Seasonal situation: {0} (fewer than {1} complete years).", (HydroStats.INSUFFICIENT.lowercase()), HydroStats.MIN_YEARS),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
@@ -138,24 +139,24 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
             }
             s.situation?.let { sit ->
                 Spacer(Modifier.height(6.dp))
-                Text("Ce débit est dépassé ${pct(sit.exceedanceGlobal)} du temps.", style = MaterialTheme.typography.bodyLarge)
+                Text(tr("Ce débit est dépassé {0} du temps.", "This flow is exceeded {0} of the time.", (pct(sit.exceedanceGlobal))), style = MaterialTheme.typography.bodyLarge)
                 sit.exceedanceSeason?.let {
                     val today = LocalDate.now(ui.zone)
                     Text(
-                        "À cette saison (±15 jours autour du ${today.dayOfMonth} ${FrenchDates.monthName(today.monthValue)}), il est dépassé ${pct(it)} du temps.",
+                        tr("À cette saison (±15 jours autour du {0} {1}), il est dépassé {2} du temps.", "At this season (±15 days around {0} {1}), it is exceeded {2} of the time.", today.dayOfMonth, (FrenchDates.monthName(today.monthValue)), (pct(it))),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
                 sit.ratioToModule?.let {
                     Text(
-                        "Soit ${"%.2f".format(Locale.FRANCE, it).trimEnd('0').trimEnd(',')} × le module.",
+                        tr("Soit {0} × le module.", "That is {0} × the mean annual flow.", ("%.2f".format(fr.hydroscope.core.model.i18n.Lang.locale, it).trimEnd('0').trimEnd(',', '.'))),
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }
             }
             state?.let {
                 Text(
-                    "${it.description} Repère statistique calculé par HydroScope, pas une vigilance officielle.",
+                    tr("{0} Repère statistique calculé par HydroScope, pas une vigilance officielle.", "{0} Statistical benchmark calculated by HydroScope, not an official warning.", it.description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
@@ -164,22 +165,22 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
         }
     }
 
-    SectionCard("Valeurs caractéristiques", subtitle = "Années complètes : ${d.period.label}") {
+    SectionCard(tr("Valeurs caractéristiques", "Characteristic values"), subtitle = tr("Années complètes : {0}", "Complete years: {0}", d.period.label)) {
         TableRow(listOf("", "m³/s"), header = true)
         HorizontalDivider()
-        TableRow(listOf("Module (moyen interannuel)", qs(d.module)))
+        TableRow(listOf(tr("Module (moyen interannuel)", "Mean annual flow (interannual)"), qs(d.module)))
         d.lowFlow?.let { lf ->
-            TableRow(listOf("QMNA2 (médian)", qs(lf.qmna2)))
+            TableRow(listOf(tr("QMNA2 (médian)", "QMNA2 (median)"), qs(lf.qmna2)))
             if (adv) {
-                TableRow(listOf("QMNA5 (quinquennal sec)", qs(lf.qmna5)))
-                listOf(2, 5).forEach { t -> TableRow(listOf("VCN3 – $t ans", qs(lf.vcn3.firstOrNull { it.period == t }?.value))) }
-                listOf(2, 5).forEach { t -> TableRow(listOf("VCN10 – $t ans", qs(lf.vcn10.firstOrNull { it.period == t }?.value))) }
+                TableRow(listOf(tr("QMNA5 (quinquennal sec)", "QMNA5 (5-year dry)"), qs(lf.qmna5)))
+                listOf(2, 5).forEach { t -> TableRow(listOf(tr("VCN3 – {0} ans", "VCN3 – {0} years", t), qs(lf.vcn3.firstOrNull { it.period == t }?.value))) }
+                listOf(2, 5).forEach { t -> TableRow(listOf(tr("VCN10 – {0} ans", "VCN10 – {0} years", t), qs(lf.vcn10.firstOrNull { it.period == t }?.value))) }
             } else {
                 TableRow(listOf("QMNA5, VCN3, VCN10", LOCKED))
             }
             Text(
-                "Étiage : QMNA ajusté par une loi log-normale (Galton) sur ${lf.period.label}. " +
-                    "Minimum ${HydroStats.MIN_YEARS} années pour les valeurs biennales, ${HydroStats.MIN_YEARS_RARE} pour les valeurs quinquennales.",
+                tr("Étiage : QMNA ajusté par une loi log-normale (Galton) sur {0}. ", "Low flow: QMNA fitted with a log-normal (Galton) distribution over {0}. ", lf.period.label) +
+                    tr("Minimum {0} années pour les valeurs biennales, {1} pour les valeurs quinquennales.", "Minimum {0} years for 2-year values, {1} for 5-year values.", HydroStats.MIN_YEARS, HydroStats.MIN_YEARS_RARE),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
@@ -187,15 +188,15 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
         }
         if (!adv && d.lowFlow != null) {
             fr.hydroscope.app.feature.premium.PremiumHint(
-                "Débits d'étiage de référence (QMNA5, VCN3, VCN10) avec HydroScope Premium.",
+                tr("Débits d'étiage de référence (QMNA5, VCN3, VCN10) avec HydroScope Premium.", "Reference low flows (QMNA5, VCN3, VCN10) with HydroScope Premium."),
                 fr.hydroscope.app.premium.LimitPrompt.ADVANCED_STATS,
                 Modifier.padding(top = 4.dp),
             )
         }
         if (d.period.years < 5) {
             Text(
-                "Moins de ${HydroStats.MIN_YEARS} années complètes : module, débits caractéristiques, moyennes mensuelles, " +
-                    "débits classés et situation saisonnière ne sont pas calculés (${HydroStats.INSUFFICIENT.lowercase()}).",
+                tr("Moins de {0} années complètes : module, débits caractéristiques, moyennes mensuelles, ", "Fewer than {0} complete years: mean annual flow, characteristic flows, monthly means, ", HydroStats.MIN_YEARS) +
+                    tr("débits classés et situation saisonnière ne sont pas calculés ({0}).", "flow duration curve and seasonal situation are not calculated ({0}).", (HydroStats.INSUFFICIENT.lowercase())),
                 style = MaterialTheme.typography.bodySmall,
                 color = EtatColors.Basses.readable(),
                 modifier = Modifier.padding(top = 6.dp),
@@ -206,21 +207,21 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
     FloodStatsCard(d.floodDaily, d.floodInstant, adv)
 
     if (d.monthlyMeans.any { it != null } && !adv) {
-        SectionCard("Débits mensuels moyens et débits classés") {
+        SectionCard(tr("Débits mensuels moyens et débits classés", "Mean monthly flows and flow duration curve")) {
             fr.hydroscope.app.feature.premium.PremiumHint(
-                "Moyennes mensuelles interannuelles détaillées et courbe des débits classés avec HydroScope Premium.",
+                tr("Moyennes mensuelles interannuelles détaillées et courbe des débits classés avec HydroScope Premium.", "Detailed interannual monthly means and flow duration curve with HydroScope Premium."),
                 fr.hydroscope.app.premium.LimitPrompt.ADVANCED_STATS,
             )
         }
     }
     if (d.monthlyMeans.any { it != null } && adv) {
-        SectionCard("Débits mensuels moyens", subtitle = "Moyennes interannuelles (m³/s) – mois en cours en couleur") {
+        SectionCard(tr("Débits mensuels moyens", "Mean monthly flows"), subtitle = tr("Moyennes interannuelles (m³/s) – mois en cours en couleur", "Interannual means (m³/s) – current month in colour")) {
             BarChart(
                 values = d.monthlyMeans,
                 labels = MONTH_INITIALS,
                 valueFormatter = { FrenchFormat.discharge(it) },
                 highlight = LocalDate.now(ui.zone).monthValue - 1,
-                description = "Débits mensuels moyens interannuels",
+                description = tr("Débits mensuels moyens interannuels", "Interannual mean monthly flows"),
             )
         }
     }
@@ -228,21 +229,21 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
     if (adv) {
         val dur = d.duration
         if (dur != null) {
-            DurationCard(dur, "Débits classés", "m³/s", FrenchFormat::discharge, current)
+            DurationCard(dur, tr("Débits classés", "Flow duration curve"), "m³/s", FrenchFormat::discharge, current)
         } else {
-            SectionCard("Débits classés") { Text(HydroStats.INSUFFICIENT + " (moins de ${HydroStats.MIN_YEARS} années complètes).", style = MaterialTheme.typography.bodyMedium) }
+            SectionCard(tr("Débits classés", "Flow duration curve")) { Text(HydroStats.INSUFFICIENT + tr(" (moins de {0} années complètes).", " (fewer than {0} complete years).", HydroStats.MIN_YEARS), style = MaterialTheme.typography.bodyMedium) }
         }
         if (d.monthlyMeans.all { it == null }) {
-            SectionCard("Débits mensuels moyens") { Text(HydroStats.INSUFFICIENT + " (moins de ${HydroStats.MIN_YEARS} années complètes).", style = MaterialTheme.typography.bodyMedium) }
+            SectionCard(tr("Débits mensuels moyens", "Mean monthly flows")) { Text(HydroStats.INSUFFICIENT + tr(" (moins de {0} années complètes).", " (fewer than {0} complete years).", HydroStats.MIN_YEARS), style = MaterialTheme.typography.bodyMedium) }
         }
     }
 
-    SectionCard("Chronique utilisée", subtitle = "Débits moyens journaliers (QmnJ)") {
+    SectionCard(tr("Chronique utilisée", "Record used"), subtitle = tr("Débits moyens journaliers (QmnJ)", "Daily mean flows (QmnJ)")) {
         KeyValue("Du", d.firstDate?.let { FrenchDates.day(it) } ?: FrenchFormat.MISSING)
         KeyValue("Au", d.lastDate?.let { FrenchDates.day(it) } ?: FrenchFormat.MISSING)
-        KeyValue("Valeurs journalières", "${d.valueCount}")
-        d.validatedShare?.let { KeyValue("Valeurs validées", "${FrenchFormat.number(it * 100, 0)} %") }
-        KeyValue("Années complètes (≤ 10 % de lacunes)", d.period.label)
+        KeyValue(tr("Valeurs journalières", "Daily values"), "${d.valueCount}")
+        d.validatedShare?.let { KeyValue(tr("Valeurs validées", "Validated values"), "${FrenchFormat.number(it * 100, 0)} %") }
+        KeyValue(tr("Années complètes (≤ 10 % de lacunes)", "Complete years (≤ 10% gaps)"), d.period.label)
     }
 }
 
@@ -250,17 +251,17 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
 private fun FloodStatsCard(daily: FloodStats?, inst: FloodStats?, adv: Boolean) {
     if (daily == null && inst == null) return
     val period = (inst ?: daily)?.period ?: return
-    SectionCard("Crues", subtitle = "Ajustement de Gumbel (L-moments), intervalle de confiance à 95 % · ${period.label}") {
+    SectionCard(tr("Crues", "Floods"), subtitle = tr("Ajustement de Gumbel (L-moments), intervalle de confiance à 95 % · {0}", "Gumbel fit (L-moments), 95% confidence interval · {0}", period.label)) {
         val hasInst = inst != null && inst.quantiles.isNotEmpty()
         val hasDaily = daily != null && daily.quantiles.isNotEmpty()
         if (!hasInst && !hasDaily) {
-            Text("Moins de 5 maxima annuels : ajustement impossible.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Moins de 5 maxima annuels : ajustement impossible.", "Fewer than 5 annual maxima: fit impossible."), style = MaterialTheme.typography.bodySmall)
         } else {
             TableRow(
                 buildList {
-                    add("Période de retour")
-                    if (hasInst) add("Instantané")
-                    if (hasDaily) add("Journalier")
+                    add(tr("Période de retour", "Return period"))
+                    if (hasInst) add(tr("Instantané", "Instantaneous"))
+                    if (hasDaily) add(tr("Journalier", "Daily"))
                 },
                 header = true,
             )
@@ -275,7 +276,7 @@ private fun FloodStatsCard(daily: FloodStats?, inst: FloodStats?, adv: Boolean) 
                 val locked = !adv && t > 2
                 TableRow(
                     buildList {
-                        add("$t ans" + if (extrapolated && !locked) " ⚠" else "")
+                        add(tr("{0} ans", "{0} years", t) + if (extrapolated && !locked) " ⚠" else "")
                         if (hasInst) add(if (locked) LOCKED else fmtReturn(i))
                         if (hasDaily) add(if (locked) LOCKED else fmtReturn(j))
                     },
@@ -283,21 +284,21 @@ private fun FloodStatsCard(daily: FloodStats?, inst: FloodStats?, adv: Boolean) 
             }
             if (!adv) {
                 fr.hydroscope.app.feature.premium.PremiumHint(
-                    "Crues de période de retour 5 à 50 ans avec HydroScope Premium.",
+                    tr("Crues de période de retour 5 à 50 ans avec HydroScope Premium.", "Floods with a 5 to 50-year return period with HydroScope Premium."),
                     fr.hydroscope.app.premium.LimitPrompt.ADVANCED_STATS,
                     Modifier.padding(top = 4.dp),
                 )
             }
             Text(
-                "Périodes de retour limitées à deux fois le nombre d'années de la chronique (${period.years} ans) : " +
-                    "au-delà, « ${HydroStats.INSUFFICIENT} ».",
+                tr("Périodes de retour limitées à deux fois le nombre d'années de la chronique ({0} ans) : ", "Return periods limited to twice the number of years in the record ({0} years): ", period.years) +
+                    tr("au-delà, « {0} ».", "beyond that, “{0}”.", HydroStats.INSUFFICIENT),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
             )
             if (anyExtrapolated) {
                 Text(
-                    "⚠ Extrapolation : période de retour supérieure à deux fois la longueur de la chronique.",
+                    tr("⚠ Extrapolation : période de retour supérieure à deux fois la longueur de la chronique.", "⚠ Extrapolation: return period longer than twice the length of the record."),
                     style = MaterialTheme.typography.bodySmall,
                     color = EtatColors.Basses.readable(),
                     modifier = Modifier.padding(top = 6.dp),
@@ -305,11 +306,11 @@ private fun FloodStatsCard(daily: FloodStats?, inst: FloodStats?, adv: Boolean) 
             }
         }
         Spacer(Modifier.height(6.dp))
-        inst?.annualMax?.maxByOrNull { it.value }?.let { KeyValue("Plus fort maximum annuel instantané", "${q(it.value)} m³/s (${it.key})") }
-        daily?.annualMax?.maxByOrNull { it.value }?.let { KeyValue("Plus fort débit journalier", "${q(it.value)} m³/s (${it.key})") }
+        inst?.annualMax?.maxByOrNull { it.value }?.let { KeyValue(tr("Plus fort maximum annuel instantané", "Highest instantaneous annual maximum"), "${q(it.value)} m³/s (${it.key})") }
+        daily?.annualMax?.maxByOrNull { it.value }?.let { KeyValue(tr("Plus fort débit journalier", "Highest daily flow"), "${q(it.value)} m³/s (${it.key})") }
         if (inst == null) {
             Text(
-                "Maxima instantanés (QIXnJ) non publiés pour ce site : seules les crues journalières sont ajustées.",
+                tr("Maxima instantanés (QIXnJ) non publiés pour ce site : seules les crues journalières sont ajustées.", "Instantaneous maxima (QIXnJ) not published for this site: only daily floods are fitted."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -327,49 +328,49 @@ private fun fmtReturn(r: ReturnValue?): String {
 
 @Composable
 private fun DurationCard(d: DurationStats, title: String, unit: String, fmt: (Double) -> String, current: Double?) {
-    SectionCard(title, subtitle = "Valeur dépassée x % du temps · ${d.count} valeurs journalières") {
-        TableRow(listOf("Dépassé", unit), header = true)
+    SectionCard(title, subtitle = tr("Valeur dépassée x % du temps · {0} valeurs journalières", "Value exceeded x% of the time · {0} daily values", d.count)) {
+        TableRow(listOf(tr("Dépassé", "Exceeded"), unit), header = true)
         HorizontalDivider()
-        d.table.forEach { (p, v) -> TableRow(listOf(if (p == 50) "50 % (médiane)" else "$p % du temps", fmt(v))) }
+        d.table.forEach { (p, v) -> TableRow(listOf(if (p == 50) tr("50 % (médiane)", "50% (median)") else tr("{0} % du temps", "{0}% of the time", p), fmt(v))) }
         Spacer(Modifier.height(8.dp))
         LineChart(
             points = d.curve.map { XY(it.first, it.second) },
-            xAxis = LinearAxis(label = { "${it.toInt()} %" }, tooltipLabel = { "dépassé ${it.toInt()} % du temps" }),
+            xAxis = LinearAxis(label = { "${it.toInt()} %" }, tooltipLabel = { tr("dépassé {0} % du temps", "exceeded {0}% of the time", (it.toInt())) }),
             yFormatter = fmt,
             unit = unit,
             logY = true,
             zoomable = false,
             height = 220.dp,
-            refLines = listOfNotNull(current?.let { RefLine("Actuel", it, EtatColors.Crue) }),
-            description = "Courbe des valeurs classées",
+            refLines = listOfNotNull(current?.let { RefLine(tr("Actuel", "Current"), it, EtatColors.Crue) }),
+            description = tr("Courbe des valeurs classées", "Flow duration curve"),
         )
     }
 }
 
 @Composable
 private fun HeightContent(h: HeightStats) {
-    SectionCard("Hauteurs", subtitle = "Station de hauteur – pas de débit publié") {
+    SectionCard(tr("Hauteurs", "Levels"), subtitle = tr("Station de hauteur – pas de débit publié", "Level station – no flow published")) {
         val maxValue = h.maxValue
         if (maxValue == null) {
-            Text("Aucune donnée de hauteur élaborée disponible pour cette station.", style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Aucune donnée de hauteur élaborée disponible pour cette station.", "No processed level data available for this station."), style = MaterialTheme.typography.bodyMedium)
             return@SectionCard
         }
-        KeyValue("Chronique", "${h.firstDate?.let { FrenchDates.day(it) }} → ${h.lastDate?.let { FrenchDates.day(it) }}")
-        KeyValue("Années complètes", h.period.label)
-        KeyValue("Plus haute valeur", "${FrenchFormat.height(maxValue)} m (${h.maxDate?.let { FrenchDates.day(it) }})")
-        h.meanAnnualMax?.let { KeyValue("Moyenne des maxima annuels", "${FrenchFormat.height(it)} m") }
+        KeyValue(tr("Chronique", "Record"), "${h.firstDate?.let { FrenchDates.day(it) }} → ${h.lastDate?.let { FrenchDates.day(it) }}")
+        KeyValue(tr("Années complètes", "Complete years"), h.period.label)
+        KeyValue(tr("Plus haute valeur", "Highest value"), "${FrenchFormat.height(maxValue)} m (${h.maxDate?.let { FrenchDates.day(it) }})")
+        h.meanAnnualMax?.let { KeyValue(tr("Moyenne des maxima annuels", "Mean of annual maxima"), "${FrenchFormat.height(it)} m") }
     }
     if (h.annualMax.isNotEmpty()) {
-        SectionCard("Maxima annuels (HIXnJ)") {
+        SectionCard(tr("Maxima annuels (HIXnJ)", "Annual maxima (HIXnJ)")) {
             LineChart(
                 points = h.annualMax.map { XY(it.key.toDouble(), it.value) },
                 xAxis = LinearAxis(label = { it.toInt().toString() }),
                 yFormatter = FrenchFormat::height,
                 unit = "m",
                 height = 200.dp,
-                description = "Maxima annuels de hauteur",
+                description = tr("Maxima annuels de hauteur", "Annual level maxima"),
             )
         }
     }
-    h.duration?.let { DurationCard(it, "Hauteurs classées (max journaliers)", "m", FrenchFormat::height, null) }
+    h.duration?.let { DurationCard(it, tr("Hauteurs classées (max journaliers)", "Level duration curve (daily max)"), "m", FrenchFormat::height, null) }
 }

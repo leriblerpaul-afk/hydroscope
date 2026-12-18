@@ -1,20 +1,21 @@
 package fr.hydroscope.core.common
 
+import fr.hydroscope.core.model.i18n.tr
 /** Définitions accessibles des termes techniques (affichées par simple pression). */
 object Glossary {
     val terms: Map<String, String> = mapOf(
-        "Débit" to "Volume d'eau qui passe en une seconde à l'endroit de la station, exprimé en mètres cubes par seconde (m³/s). 1 m³/s = 1 000 litres par seconde.",
-        "Hauteur" to "Niveau de l'eau lu sur l'échelle de la station, en mètres, par rapport au zéro propre à cette échelle. Ce n'est ni une profondeur ni une altitude.",
-        "Situation saisonnière" to "Indicateur HydroScope qui situe le débit actuel parmi les débits moyens journaliers observés les années précédentes à la même période (± 15 jours). Ce n'est pas une vigilance officielle.",
-        "Percentile" to "Position d'une valeur dans un ensemble de valeurs passées. Un débit au percentile 80 est supérieur à 80 % des débits observés à cette période les années précédentes.",
-        "Médiane saisonnière" to "Débit qui partage en deux moitiés égales les débits observés à cette période les années précédentes : la moitié était plus faible, l'autre moitié plus forte.",
-        "Moyenne glissante sur 24 h" to "Moyenne des mesures des dernières 24 heures. Elle permet de comparer la situation actuelle aux débits moyens journaliers historiques.",
-        "Vigilance crues" to "Niveau officiel publié par le réseau Vigicrues (vert, jaune, orange, rouge) pour chaque tronçon de cours d'eau surveillé. HydroScope le reproduit sans jamais le déduire d'un débit.",
-        "Prévision officielle" to "Évolution attendue de la hauteur ou du débit, produite par un service de prévision des crues et publiée sur Vigicrues, avec une fourchette d'incertitude.",
-        "Station" to "Point de mesure d'un cours d'eau, identifié par un code officiel unique.",
-        "Site hydrométrique" to "Portion de cours d'eau sur laquelle les débits sont considérés comme comparables. Les débits journaliers historiques sont publiés à l'échelle du site.",
-        "Donnée brute" to "Mesure transmise automatiquement, pas encore contrôlée par le producteur. Elle peut être corrigée ensuite.",
-        "Donnée validée" to "Mesure contrôlée et validée par le producteur des données.",
-        "Tendance" to "Évolution observée sur les dernières heures. Elle décrit le passé récent et ne constitue pas une prévision.",
+        tr("Débit", "Flow") to tr("Volume d'eau qui passe en une seconde à l'endroit de la station, exprimé en mètres cubes par seconde (m³/s). 1 m³/s = 1 000 litres par seconde.", "Volume of water passing the station in one second, in cubic metres per second (m³/s). 1 m³/s = 1,000 litres per second."),
+        tr("Hauteur", "Level") to tr("Niveau de l'eau lu sur l'échelle de la station, en mètres, par rapport au zéro propre à cette échelle. Ce n'est ni une profondeur ni une altitude.", "Water level read on the station's gauge, in metres, relative to that gauge's own zero. It is neither a depth nor an altitude."),
+        tr("Situation saisonnière", "Seasonal situation") to tr("Indicateur HydroScope qui situe le débit actuel parmi les débits moyens journaliers observés les années précédentes à la même période (± 15 jours). Ce n'est pas une vigilance officielle.", "HydroScope indicator that places the current flow among the daily mean flows observed in previous years at the same time of year (± 15 days). It is not an official warning."),
+        tr("Percentile", "Percentile") to tr("Position d'une valeur dans un ensemble de valeurs passées. Un débit au percentile 80 est supérieur à 80 % des débits observés à cette période les années précédentes.", "Position of a value within a set of past values. A flow at the 80th percentile is higher than 80% of the flows observed at this time of year in previous years."),
+        tr("Médiane saisonnière", "Seasonal median") to tr("Débit qui partage en deux moitiés égales les débits observés à cette période les années précédentes : la moitié était plus faible, l'autre moitié plus forte.", "Flow that splits the flows observed at this time of year in previous years into two equal halves: half were lower, half higher."),
+        tr("Moyenne glissante sur 24 h", "24-hour rolling mean") to tr("Moyenne des mesures des dernières 24 heures. Elle permet de comparer la situation actuelle aux débits moyens journaliers historiques.", "Mean of the measurements over the last 24 hours. It allows the current situation to be compared with historical daily mean flows."),
+        tr("Vigilance crues", "Flood warning") to tr("Niveau officiel publié par le réseau Vigicrues (vert, jaune, orange, rouge) pour chaque tronçon de cours d'eau surveillé. HydroScope le reproduit sans jamais le déduire d'un débit.", "Official level published by the Vigicrues network (green, yellow, orange, red) for each monitored river section. HydroScope reproduces it and never derives it from a flow."),
+        tr("Prévision officielle", "Official forecast") to tr("Évolution attendue de la hauteur ou du débit, produite par un service de prévision des crues et publiée sur Vigicrues, avec une fourchette d'incertitude.", "Expected change in level or flow, produced by a flood forecasting service and published on Vigicrues, with an uncertainty range."),
+        tr("Station", "Station") to tr("Point de mesure d'un cours d'eau, identifié par un code officiel unique.", "Measuring point on a river, identified by a unique official code."),
+        tr("Site hydrométrique", "Hydrometric site") to tr("Portion de cours d'eau sur laquelle les débits sont considérés comme comparables. Les débits journaliers historiques sont publiés à l'échelle du site.", "Stretch of river over which flows are considered comparable. Historical daily flows are published at site level."),
+        tr("Donnée brute", "Raw data") to tr("Mesure transmise automatiquement, pas encore contrôlée par le producteur. Elle peut être corrigée ensuite.", "Measurement sent automatically, not yet checked by the producer. It may be corrected later."),
+        tr("Donnée validée", "Validated data") to tr("Mesure contrôlée et validée par le producteur des données.", "Measurement checked and validated by the data producer."),
+        tr("Tendance", "Trend") to tr("Évolution observée sur les dernières heures. Elle décrit le passé récent et ne constitue pas une prévision.", "Change observed over the last few hours. It describes the recent past and is not a forecast."),
     )
 }

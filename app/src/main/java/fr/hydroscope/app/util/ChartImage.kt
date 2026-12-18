@@ -1,5 +1,6 @@
 package fr.hydroscope.app.util
 
+import fr.hydroscope.core.model.i18n.tr
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -55,7 +56,7 @@ class ChartCapture(private val layer: GraphicsLayer) {
             putExtra(Intent.EXTRA_SUBJECT, title)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(send, "Partager le graphique").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, tr("Partager le graphique", "Share the chart")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private suspend fun compose(

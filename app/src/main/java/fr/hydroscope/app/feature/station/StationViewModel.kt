@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.hydroscope.app.AppContainer
@@ -88,13 +89,13 @@ data class NeighborsState(
 
 /** Grandeurs élaborées proposées dans l'onglet Historique (codes Hub'Eau). */
 enum class ElabKind(val q: ElabQuantity, val label: String, val monthly: Boolean) {
-    QmnJ(ElabQuantity.QMNJ, "Débit moyen journalier", false),
-    QmM(ElabQuantity.QMM, "Débit moyen mensuel", true),
-    QIXnJ(ElabQuantity.QIXNJ, "Débit instantané max journalier", false),
-    QINnJ(ElabQuantity.QINNJ, "Débit instantané min journalier", false),
-    QIXM(ElabQuantity.QIXM, "Débit instantané max mensuel", true),
-    HIXnJ(ElabQuantity.HIXNJ, "Hauteur instantanée max journalière", false),
-    HIXM(ElabQuantity.HIXM, "Hauteur instantanée max mensuelle", true),
+    QmnJ(ElabQuantity.QMNJ, tr("Débit moyen journalier", "Daily mean flow"), false),
+    QmM(ElabQuantity.QMM, tr("Débit moyen mensuel", "Monthly mean flow"), true),
+    QIXnJ(ElabQuantity.QIXNJ, tr("Débit instantané max journalier", "Daily max instantaneous flow"), false),
+    QINnJ(ElabQuantity.QINNJ, tr("Débit instantané min journalier", "Daily min instantaneous flow"), false),
+    QIXM(ElabQuantity.QIXM, tr("Débit instantané max mensuel", "Monthly max instantaneous flow"), true),
+    HIXnJ(ElabQuantity.HIXNJ, tr("Hauteur instantanée max journalière", "Daily max instantaneous level"), false),
+    HIXM(ElabQuantity.HIXM, tr("Hauteur instantanée max mensuelle", "Monthly max instantaneous level"), true),
     ;
 
     val code: String get() = q.code
@@ -236,7 +237,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                     _state.update {
                         it.copy(
                             realtimeLoading = false,
-                            realtimeError = if (failed) "Les mesures récentes n'ont pas pu être actualisées. Dernières données enregistrées affichées." else null,
+                            realtimeError = if (failed) tr("Les mesures récentes n'ont pas pu être actualisées. Dernières données enregistrées affichées.", "Recent measurements could not be refreshed. Latest saved data shown.") else null,
                         )
                     }
                     computeSituation(_stats.value.stats)
@@ -250,7 +251,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                         it.copy(
                             site = s.await(),
                             dailyLoading = false,
-                            dailyError = if (rd?.isFailure == true) "L'historique journalier n'a pas pu être actualisé." else null,
+                            dailyError = if (rd?.isFailure == true) tr("L'historique journalier n'a pas pu être actualisé.", "The daily history could not be refreshed.") else null,
                         )
                     }
                 }
@@ -258,7 +259,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 launch {
                     val flood = c.floods.stationInfo(code)
                     val info = flood.getOrNull()
-                    _state.update { it.copy(flood = info, floodError = if (flood.isFailure) "Vigicrues momentanément injoignable." else null) }
+                    _state.update { it.copy(flood = info, floodError = if (flood.isFailure) tr("Vigicrues momentanément injoignable.", "Vigicrues temporarily unreachable.") else null) }
                     if (info != null && info.isForecastStation) {
                         val fh = async { c.floods.forecast(code, Quantity.HEIGHT).getOrNull() }
                         val fq = async { c.floods.forecast(code, Quantity.DISCHARGE).getOrNull() }
@@ -305,7 +306,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                     upstream = rows(picked.upstream, true, data),
                     downstream = rows(picked.downstream, false, data),
                     loading = false,
-                    error = if (q.isFailure && h.isFailure) "Mesures des stations voisines indisponibles pour le moment." else null,
+                    error = if (q.isFailure && h.isFailure) tr("Mesures des stations voisines indisponibles pour le moment.", "Measurements from nearby stations unavailable for now.") else null,
                 ),
             )
         }
@@ -369,7 +370,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 val first = c.observations.elabBounds(entity, k.q) == null
                 _history.update {
                     it.copy(
-                        loading = if (first) "Téléchargement de toute la chronique ${k.code} (une seule fois, de quelques secondes à une minute)…" else "Mise à jour…",
+                        loading = if (first) tr("Téléchargement de toute la chronique {0} (une seule fois, de quelques secondes à une minute)…", "Downloading the whole {0} record (only once, from a few seconds to a minute)…", k.code) else tr("Mise à jour…", "Updating…"),
                         error = null,
                     )
                 }
@@ -391,9 +392,9 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                     points = pts,
                     loading = null,
                     error = when {
-                        err != null && bounds == null -> "Impossible de télécharger la chronique (connexion ?)."
-                        err != null -> "Hors connexion : données enregistrées affichées."
-                        bounds == null -> "Aucune donnée ${k.code} publiée pour cette station."
+                        err != null && bounds == null -> tr("Impossible de télécharger la chronique (connexion ?).", "Unable to download the record (connection?).")
+                        err != null -> tr("Hors connexion : données enregistrées affichées.", "Offline: saved data shown.")
+                        bounds == null -> tr("Aucune donnée {0} publiée pour cette station.", "No {0} data published for this station.", k.code)
                         else -> null
                     },
                 )
@@ -408,11 +409,11 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
         val station = _state.value.station ?: return
         analysesJob = viewModelScope.launch {
             if (!c.premium.allows(fr.hydroscope.core.model.premium.PremiumFeature.ANALYSIS_TOOLS)) return@launch
-            _analyses.update { it.copy(loading = "Téléchargement de la chronique des débits journaliers…", error = null) }
+            _analyses.update { it.copy(loading = tr("Téléchargement de la chronique des débits journaliers…", "Downloading the daily flow record…"), error = null) }
             val today = LocalDate.now(_state.value.zone)
             val res = c.stats.compute(station, false, today)
             if (res.isFailure) {
-                _analyses.update { it.copy(loading = null, error = "Chronique impossible à télécharger : vérifiez la connexion puis réessayez.") }
+                _analyses.update { it.copy(loading = null, error = tr("Chronique impossible à télécharger : vérifiez la connexion puis réessayez.", "Record could not be downloaded: check the connection and try again.")) }
                 return@launch
             }
             val daily = c.observations.elab(c.stats.dischargeEntity(station), ElabQuantity.QMNJ)
@@ -441,9 +442,9 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
     private suspend fun loadCompared(st: Station): ComparedStation {
         val today = LocalDate.now(_state.value.zone)
         val stats = c.stats.compute(st, false, today)
-        if (stats.isFailure) return ComparedStation(st, loading = false, error = "Chronique impossible à télécharger.")
+        if (stats.isFailure) return ComparedStation(st, loading = false, error = tr("Chronique impossible à télécharger.", "Record could not be downloaded."))
         val daily = c.observations.elab(c.stats.dischargeEntity(st), ElabQuantity.QMNJ)
-        if (daily.isEmpty()) return ComparedStation(st, loading = false, error = "Pas de débits journaliers publiés.")
+        if (daily.isEmpty()) return ComparedStation(st, loading = false, error = tr("Pas de débits journaliers publiés.", "No daily flows published."))
         val module = (stats.getOrNull() as? StationStats.Discharge)?.stats?.module
         val area = st.siteCode?.let { runCatching { c.sites.get(it) }.getOrNull() }?.catchmentAreaKm2
         return ComparedStation(st, daily, module, area, loading = false)
@@ -505,7 +506,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
             val first = _stats.value.stats == null
             _stats.update {
                 it.copy(
-                    loading = if (first || force) "Téléchargement de la chronique complète et calcul des statistiques…" else "Vérification…",
+                    loading = if (first || force) tr("Téléchargement de la chronique complète et calcul des statistiques…", "Downloading the full record and calculating statistics…") else tr("Vérification…", "Checking…"),
                     error = null,
                 )
             }
@@ -515,7 +516,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 _stats.update { it.copy(stats = s, noData = s == null, loading = null) }
                 computeSituation(s)
             }.onFailure {
-                _stats.update { it.copy(loading = null, error = "Calcul impossible : vérifiez la connexion puis réessayez.") }
+                _stats.update { it.copy(loading = null, error = tr("Calcul impossible : vérifiez la connexion puis réessayez.", "Calculation impossible: check the connection and try again.")) }
             }
         }
     }

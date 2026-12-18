@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,56 +44,56 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     HydroCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Abonnement", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Abonnement", "Subscription"), style = MaterialTheme.typography.titleMedium)
             if (c.premium.ownerUnlock) {
                 Text(
-                    "Version personnelle du développeur : tout est débloqué, sans abonnement. Cette version n'est pas publiée sur Google Play.",
+                    tr("Version personnelle du développeur : tout est débloqué, sans abonnement. Cette version n'est pas publiée sur Google Play.", "Developer's personal version: everything is unlocked, no subscription. This version is not published on Google Play."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 return@Column
             }
             val st = e.state
             Text(
-                "Offre actuelle : " + if (e.premium) "HydroScope Premium" else "HydroScope Free",
+                tr("Offre actuelle : ", "Current plan: ") + if (e.premium) "HydroScope Premium" else "HydroScope Free",
                 style = MaterialTheme.typography.bodyLarge,
             )
             when (st) {
                 is SubscriptionState.Active -> {
                     Text(
-                        "Formule : " + when (st.plan) {
-                            PremiumOffer.PLAN_YEARLY -> "annuelle"
-                            PremiumOffer.PLAN_MONTHLY -> "mensuelle"
-                            else -> "indiquée dans Google Play (achat effectué sur un autre appareil ou avant une réinstallation)"
+                        tr("Formule : ", "Billing: ") + when (st.plan) {
+                            PremiumOffer.PLAN_YEARLY -> tr("annuelle", "yearly")
+                            PremiumOffer.PLAN_MONTHLY -> tr("mensuelle", "monthly")
+                            else -> tr("indiquée dans Google Play (achat effectué sur un autre appareil ou avant une réinstallation)", "shown in Google Play (purchase made on another device or before a reinstall)")
                         },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        if (st.autoRenewing) "Statut : actif, renouvellement automatique."
-                        else "Statut : renouvellement arrêté. Premium reste actif jusqu'à la fin de la période payée.",
+                        if (st.autoRenewing) tr("Statut : actif, renouvellement automatique.", "Status: active, renews automatically.")
+                        else tr("Statut : renouvellement arrêté. Premium reste actif jusqu'à la fin de la période payée.", "Status: renewal stopped. Premium stays active until the end of the paid period."),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "La date exacte de renouvellement ou de fin d'accès figure dans Google Play (HydroScope ne l'estime pas).",
+                        tr("La date exacte de renouvellement ou de fin d'accès figure dans Google Play (HydroScope ne l'estime pas).", "The exact renewal or end-of-access date is shown in Google Play (HydroScope does not estimate it)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = muted,
                     )
                 }
                 SubscriptionState.Pending -> Text(
-                    "Paiement en attente de confirmation par Google Play. Premium sera activé dès sa confirmation.",
+                    tr("Paiement en attente de confirmation par Google Play. Premium sera activé dès sa confirmation.", "Payment awaiting confirmation by Google Play. Premium will be activated once confirmed."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 SubscriptionState.Suspended -> Text(
-                    "Abonnement suspendu par Google Play (paiement refusé ou mise en pause). Régularisez-le dans Google Play pour retrouver Premium.",
+                    tr("Abonnement suspendu par Google Play (paiement refusé ou mise en pause). Régularisez-le dans Google Play pour retrouver Premium.", "Subscription suspended by Google Play (payment declined or paused). Fix it in Google Play to get Premium back."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
-                SubscriptionState.Unknown -> Text("Vérification de l'abonnement auprès de Google Play…", style = MaterialTheme.typography.bodyMedium)
+                SubscriptionState.Unknown -> Text(tr("Vérification de l'abonnement auprès de Google Play…", "Checking the subscription with Google Play…"), style = MaterialTheme.typography.bodyMedium)
                 is SubscriptionState.Error -> Text(
                     if (e.fromCache) {
-                        "Google Play est momentanément injoignable. Vos droits Premium sont conservés jusqu'à 7 jours après la dernière vérification" +
+                        tr("Google Play est momentanément injoignable. Vos droits Premium sont conservés jusqu'à 7 jours après la dernière vérification", "Google Play is temporarily unreachable. Your Premium rights are kept for up to 7 days after the last check") +
                             (e.lastVerifiedAt?.let { " (${FrenchDates.dateTime(it, Zones.PARIS)})" } ?: "") + "."
                     } else {
-                        "Statut de l'abonnement temporairement inconnu (${st.message}). Les fonctions gratuites restent disponibles."
+                        tr("Statut de l'abonnement temporairement inconnu ({0}). Les fonctions gratuites restent disponibles.", "Subscription status temporarily unknown ({0}). Free features remain available.", st.message)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -100,11 +101,11 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
             }
             if (!e.premium) {
                 Text(
-                    "Favoris : ${favCount ?: "…"} sur ${FreeLimits.FAVORITES} · Alertes actives : ${alertCount ?: "…"} sur ${FreeLimits.ALERTS}",
+                    tr("Favoris : {0} sur {1} · Alertes actives : {2} sur {3}", "Favourites: {0} of {1} · Active alerts: {2} of {3}", (favCount ?: "…"), FreeLimits.FAVORITES, (alertCount ?: "…"), FreeLimits.ALERTS),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "Version gratuite : historiques limités selon les données (1 ou 2 ans), widget à 1 station, statistiques avancées et export CSV réservés à Premium.",
+                    tr("Version gratuite : historiques limités selon les données (1 ou 2 ans), widget à 1 station, statistiques avancées et export CSV réservés à Premium.", "Free version: histories limited depending on the data (1 or 2 years), widget with 1 station, advanced statistics and CSV export reserved for Premium."),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted,
                 )
@@ -114,31 +115,31 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
                     Icon(Icons.Outlined.Lock, contentDescription = null, tint = muted)
                     Text(
                         buildString {
-                            append("Conservés mais inactifs : ")
+                            append(tr("Conservés mais inactifs : ", "Kept but inactive: "))
                             val parts = mutableListOf<String>()
-                            if (over.first > 0) parts += "${over.first} favori(s)"
-                            if (over.second > 0) parts += "${over.second} alerte(s)"
-                            append(parts.joinToString(" et "))
-                            append(". Ils seront réactivés automatiquement avec Premium.")
+                            if (over.first > 0) parts += tr("{0} favori(s)", "{0} favourite(s)", over.first)
+                            if (over.second > 0) parts += tr("{0} alerte(s)", "{0} alert(s)", over.second)
+                            append(parts.joinToString(tr(" et ", " and ")))
+                            append(tr(". Ils seront réactivés automatiquement avec Premium.", ". They will be reactivated automatically with Premium."))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                onManageActive?.let { TextButton(onClick = it) { Text("Choisir mes favoris et alertes actifs") } }
+                onManageActive?.let { TextButton(onClick = it) { Text(tr("Choisir mes favoris et alertes actifs", "Choose my active favourites and alerts")) } }
             }
             e.lastVerifiedAt?.let {
-                Text("Dernière vérification Google Play : ${FrenchDates.dateTime(it, Zones.PARIS)}", style = MaterialTheme.typography.bodySmall, color = muted)
+                Text(tr("Dernière vérification Google Play : {0}", "Last Google Play check: {0}", (FrenchDates.dateTime(it, Zones.PARIS))), style = MaterialTheme.typography.bodySmall, color = muted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 if (onOpenPremium != null && !e.premium) {
-                    OutlinedButton(onClick = onOpenPremium) { Text("Découvrir Premium") }
+                    OutlinedButton(onClick = onOpenPremium) { Text(tr("Découvrir Premium", "Discover Premium")) }
                 }
                 if (e.premium || st is SubscriptionState.Suspended || st is SubscriptionState.Pending) {
-                    OutlinedButton(onClick = { runCatching { uri.openUri(c.premium.manageUrl(context.packageName)) } }) { Text("Gérer sur Google Play") }
+                    OutlinedButton(onClick = { runCatching { uri.openUri(c.premium.manageUrl(context.packageName)) } }) { Text(tr("Gérer sur Google Play", "Manage on Google Play")) }
                 }
             }
-            TextButton(onClick = { c.premium.refresh(force = true) }) { Text("Restaurer mes achats") }
+            TextButton(onClick = { c.premium.refresh(force = true) }) { Text(tr("Restaurer mes achats", "Restore my purchases")) }
         }
     }
 }

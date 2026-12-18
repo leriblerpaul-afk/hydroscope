@@ -14,6 +14,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core:model"))
     api(libs.okhttp)
     api(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)

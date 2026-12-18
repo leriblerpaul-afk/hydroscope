@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.alerts
 
+import fr.hydroscope.core.model.i18n.tr
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -91,9 +92,9 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
     var notifAllowed by remember { mutableStateOf(Notifier.allowed(ctx)) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notifAllowed = Notifier.allowed(ctx) }
 
-    SectionCard("Alertes", subtitle = "Notification quand la mesure franchit votre seuil (contrôle environ toutes les 15 min)") {
+    SectionCard(tr("Alertes", "Alerts"), subtitle = tr("Notification quand la mesure franchit votre seuil (contrôle environ toutes les 15 min)", "Notification when the measurement crosses your threshold (checked about every 15 min)")) {
         if (rules.isEmpty() && !adding) {
-            Text("Aucune alerte pour cette station.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Aucune alerte pour cette station.", "No alert for this station."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         rules.forEach { r ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -108,9 +109,9 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                     Text(
                         listOfNotNull(
                             r.label.takeIf { it.isNotBlank() },
-                            if (r.active && r.enabled) "condition remplie actuellement" else null,
-                            if (r.enabled && activeIds?.let { r.id !in it } == true) "suspendue (version gratuite)" else null,
-                        ).joinToString(" · ").ifEmpty { if (r.directionEnum == AlertLogic.Direction.ABOVE) "crue" else "basses eaux" },
+                            if (r.active && r.enabled) tr("condition remplie actuellement", "condition currently met") else null,
+                            if (r.enabled && activeIds?.let { r.id !in it } == true) tr("suspendue (version gratuite)", "suspended (free version)") else null,
+                        ).joinToString(" · ").ifEmpty { if (r.directionEnum == AlertLogic.Direction.ABOVE) tr("crue", "flood") else tr("basses eaux", "low water") },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (r.active && r.enabled) EtatColors.Critique else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -120,12 +121,12 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                     onCheckedChange = { on -> scope.launch { if (!on || container.premium.guardAlertEnable()) container.alerts.setEnabled(r.id, on) } },
                 )
                 IconButton(onClick = { scope.launch { container.alerts.remove(r.id) } }) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Supprimer l'alerte ${r.summary()}")
+                    Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer l'alerte {0}", "Delete the alert {0}", (r.summary())))
                 }
             }
         }
         if (!adding) {
-            OutlinedButton(onClick = { scope.launch { if (container.premium.guardAlertEnable()) adding = true } }, modifier = Modifier.padding(top = 8.dp)) { Text("Ajouter une alerte") }
+            OutlinedButton(onClick = { scope.launch { if (container.premium.guardAlertEnable()) adding = true } }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Ajouter une alerte", "Add an alert")) }
         } else {
             if (available.size > 1) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -142,17 +143,17 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                 FilterChip(
                     selected = direction == AlertLogic.Direction.ABOVE,
                     onClick = { directionName = AlertLogic.Direction.ABOVE.name },
-                    label = { Text("Au-dessus (crue)") },
+                    label = { Text(tr("Au-dessus (crue)", "Above (flood)")) },
                 )
                 FilterChip(
                     selected = direction == AlertLogic.Direction.BELOW,
                     onClick = { directionName = AlertLogic.Direction.BELOW.name },
-                    label = { Text("Au-dessous (étiage)") },
+                    label = { Text(tr("Au-dessous (étiage)", "Below (low flow)")) },
                 )
             }
             val marks = suggestions(quantity)
             if (marks.isNotEmpty()) {
-                Text("Repères :", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                Text(tr("Repères :", "Benchmarks:"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     marks.sortedBy { it.y }.forEach { m ->
                         SuggestionChip(
@@ -169,7 +170,7 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                 value = value,
                 onValueChange = { value = it },
                 singleLine = true,
-                label = { Text("Seuil (${quantity.unit.symbol})") },
+                label = { Text(tr("Seuil ({0})", "Threshold ({0})", quantity.unit.symbol)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
@@ -177,7 +178,7 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                 value = label,
                 onValueChange = { label = it.take(40) },
                 singleLine = true,
-                label = { Text("Nom (facultatif), ex. « route inondée »") },
+                label = { Text(tr("Nom (facultatif), ex. « route inondée »", "Name (optional), e.g. “flooded road”")) },
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
             val v = parseThreshold(value)
@@ -205,20 +206,20 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                         value = ""
                         label = ""
                     },
-                ) { Text("Enregistrer") }
-                OutlinedButton(onClick = { adding = false }) { Text("Annuler") }
+                ) { Text(tr("Enregistrer", "Save")) }
+                OutlinedButton(onClick = { adding = false }) { Text(tr("Annuler", "Cancel")) }
             }
         }
         if (rules.any { it.enabled } && !notifAllowed) {
             Text(
-                "Les notifications d'HydroScope sont désactivées : autorisez-les dans les réglages Android pour recevoir les alertes.",
+                tr("Les notifications d'HydroScope sont désactivées : autorisez-les dans les réglages Android pour recevoir les alertes.", "HydroScope notifications are turned off: allow them in Android settings to receive alerts."),
                 style = MaterialTheme.typography.bodySmall,
                 color = EtatColors.Basses.readable(),
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
         Text(
-            "Alerte personnelle calculée sur le téléphone à partir des mesures Hub'Eau : ce n'est pas une vigilance officielle.",
+            tr("Alerte personnelle calculée sur le téléphone à partir des mesures Hub'Eau : ce n'est pas une vigilance officielle.", "Personal alert calculated on the phone from Hub'Eau measurements: it is not an official warning."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),

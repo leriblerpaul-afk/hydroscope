@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.nappes
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -91,7 +92,7 @@ fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     if (state.items.isEmpty() && emptyText == null) return
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
-        Text("Mes nappes", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Text(tr("Mes nappes", "My aquifers"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         WaveLine(MaterialTheme.colorScheme.secondary, Modifier.padding(top = 2.dp))
         if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
         if (state.items.isEmpty() && emptyText != null) {
@@ -115,8 +116,8 @@ fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
                         val l = n.latest
                         Text(
                             when {
-                                l == null -> "Aucune mesure enregistrée"
-                                l.depth != null -> "${FrenchFormat.height(l.depth)} m sous le sol · ${FrenchFormat.height(l.level)} m NGF"
+                                l == null -> tr("Aucune mesure enregistrée", "No measurement recorded")
+                                l.depth != null -> tr("{0} m sous le sol · {1} m NGF", "{0} m below ground · {1} m NGF", (FrenchFormat.height(l.depth)), (FrenchFormat.height(l.level)))
                                 else -> "${FrenchFormat.height(l.level)} m NGF"
                             },
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -125,8 +126,8 @@ fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
                         )
                         l?.let {
                             Text(
-                                if (it.realtime) "Mesure ${FrenchDates.relative(it.time, now, Zones.PARIS)}"
-                                else "Niveau journalier du ${FrenchDates.day(it.time.atZone(ZoneOffset.UTC).toLocalDate())}",
+                                if (it.realtime) tr("Mesure {0}", "Reading {0}", (FrenchDates.relative(it.time, now, Zones.PARIS)))
+                                else tr("Niveau journalier du {0}", "Daily level of {0}", (FrenchDates.day(it.time.atZone(ZoneOffset.UTC).toLocalDate()))),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -138,7 +139,7 @@ fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
                     Sparkline(
                         points = n.recent.map { fr.hydroscope.core.designsystem.charts.XY(it.first.toDouble(), it.second) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        description = "Niveau de la nappe sur 4 mois",
+                        description = tr("Niveau de la nappe sur 4 mois", "Groundwater level over 4 months"),
                     )
                 }
             }

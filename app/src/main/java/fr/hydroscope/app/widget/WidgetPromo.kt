@@ -1,5 +1,6 @@
 package fr.hydroscope.app.widget
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,7 @@ suspend fun widgetCandidates(c: AppContainer): List<WidgetCandidate> {
     }
     val temps = c.envFavorites.observe().first().filter { it.kind == EnvKind.TEMPERATURE && (active == null || "e:${it.key}" in active) }.map { f ->
         val st = c.temperature.station(f.code)
-        WidgetCandidate(f.key, st?.coursEau ?: "Température de l'eau", st?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code)
+        WidgetCandidate(f.key, st?.coursEau ?: tr("Température de l'eau", "Water temperature"), st?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code)
     }
     return hydro + temps
 }
@@ -86,33 +87,33 @@ fun WidgetPromo() {
     val custom = WidgetChoice.load(ctx).isNotEmpty()
     val widgetLimit = LocalAppContainer.current.premium.entitlement.collectAsStateWithLifecycle().value.widgetStations
 
-    SectionCard("Widget d'écran d'accueil", subtitle = "Vos stations suivies sans ouvrir l'appli") {
+    SectionCard(tr("Widget d'écran d'accueil", "Home screen widget"), subtitle = tr("Vos stations suivies sans ouvrir l'appli", "Your followed stations without opening the app")) {
         if (installed) {
             val cap = StationsWidget.capacity(ctx)
             Text(
-                (if (custom) "Stations choisies, dans votre ordre." else "Ordre automatique : par cours d'eau, de l'amont vers l'aval.") +
+                (if (custom) tr("Stations choisies, dans votre ordre.", "Chosen stations, in your order.") else tr("Ordre automatique : par cours d'eau, de l'amont vers l'aval.", "Automatic order: by river, from upstream to downstream.")) +
                     if (widgetLimit != null) {
-                        " Version gratuite : le widget affiche une station. Plusieurs stations avec HydroScope Premium."
+                        tr(" Version gratuite : le widget affiche une station. Plusieurs stations avec HydroScope Premium.", " Free version: the widget shows one station. Several stations with HydroScope Premium.")
                     } else {
-                        cap?.let { " Le widget affiche $it ligne${if (it > 1) "s" else ""} à sa taille actuelle ; agrandissez-le pour en voir plus." } ?: ""
+                        cap?.let { tr(" Le widget affiche {0} ligne{1} à sa taille actuelle ; agrandissez-le pour en voir plus.", " The widget shows {0} line{1} at its current size; enlarge it to see more.", it, (if (it > 1) "s" else "")) } ?: ""
                     },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(onClick = { choosing = true }, modifier = Modifier.padding(top = 6.dp)) { Text("Choisir les stations du widget") }
+            Button(onClick = { choosing = true }, modifier = Modifier.padding(top = 6.dp)) { Text(tr("Choisir les stations du widget", "Choose the widget stations")) }
         } else if (canPin && !refused) {
-            Button(onClick = { if (!StationsWidget.requestPin(ctx)) refused = true }) { Text("Ajouter le widget") }
+            Button(onClick = { if (!StationsWidget.requestPin(ctx)) refused = true }) { Text(tr("Ajouter le widget", "Add the widget")) }
             Text(
-                "Votre téléphone vous demande de confirmer, puis le widget se place sur l'écran d'accueil.",
+                tr("Votre téléphone vous demande de confirmer, puis le widget se place sur l'écran d'accueil.", "Your phone asks you to confirm, then the widget is placed on the home screen."),
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp),
             )
-            TextButton(onClick = { choosing = true }) { Text("Choisir les stations du widget") }
+            TextButton(onClick = { choosing = true }) { Text(tr("Choisir les stations du widget", "Choose the widget stations")) }
         } else {
             Text(
-                "Votre écran d'accueil ne permet pas l'ajout depuis l'appli. Appuyez longuement sur un espace vide de l'écran d'accueil, " +
-                    "touchez « Widgets », puis cherchez « HydroScope » et faites glisser « Mes stations ».",
+                tr("Votre écran d'accueil ne permet pas l'ajout depuis l'appli. Appuyez longuement sur un espace vide de l'écran d'accueil, ", "Your home screen does not allow adding from the app. Long-press an empty area of the home screen, ") +
+                    tr("touchez « Widgets », puis cherchez « HydroScope » et faites glisser « Mes stations ».", "tap “Widgets”, then look for “HydroScope” and drag “My stations”."),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            TextButton(onClick = { choosing = true }) { Text("Choisir les stations du widget") }
+            TextButton(onClick = { choosing = true }) { Text(tr("Choisir les stations du widget", "Choose the widget stations")) }
         }
     }
     if (choosing) WidgetChoiceDialog(onDone = { choosing = false; tick++ })
@@ -145,19 +146,19 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text("Stations du widget") },
+        title = { Text(tr("Stations du widget", "Widget stations")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 Text(
                     if (limit != null) {
-                        "Version gratuite : choisissez la station affichée par le widget. Plusieurs stations avec HydroScope Premium."
+                        tr("Version gratuite : choisissez la station affichée par le widget. Plusieurs stations avec HydroScope Premium.", "Free version: choose the station shown by the widget. Several stations with HydroScope Premium.")
                     } else {
-                        "Cochez les stations à afficher et rangez-les avec les flèches : les premières sont celles que le widget montre."
+                        tr("Cochez les stations à afficher et rangez-les avec les flèches : les premières sont celles que le widget montre.", "Tick the stations to show and order them with the arrows: the first ones are those the widget shows.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (loaded && order.isEmpty()) {
-                    Text("Aucune station favorite : touchez l'étoile sur une fiche station ou température.", modifier = Modifier.padding(top = 8.dp))
+                    Text(tr("Aucune station favorite : touchez l'étoile sur une fiche station ou température.", "No favourite station: tap the star on a station or temperature page."), modifier = Modifier.padding(top = 8.dp))
                 }
                 order.forEachIndexed { i, c ->
                     HorizontalDivider(Modifier.padding(vertical = 2.dp))
@@ -178,8 +179,8 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
                             Text(c.subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(c.title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Monter") }
-                        IconButton(onClick = { move(i, 1) }, enabled = i < order.size - 1) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Descendre") }
+                        IconButton(onClick = { move(i, -1) }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = tr("Monter", "Move up")) }
+                        IconButton(onClick = { move(i, 1) }, enabled = i < order.size - 1) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = tr("Descendre", "Move down")) }
                     }
                 }
             }
@@ -194,14 +195,14 @@ fun WidgetChoiceDialog(onDone: () -> Unit) {
                     StationsWidget.refreshNow(ctx)
                     onDone()
                 },
-            ) { Text("Enregistrer") }
+            ) { Text(tr("Enregistrer", "Save")) }
         },
         dismissButton = {
             OutlinedButton(onClick = {
                 WidgetChoice.save(ctx, emptyList())
                 StationsWidget.refreshNow(ctx)
                 onDone()
-            }) { Text("Ordre automatique") }
+            }) { Text(tr("Ordre automatique", "Automatic order")) }
         },
     )
 }

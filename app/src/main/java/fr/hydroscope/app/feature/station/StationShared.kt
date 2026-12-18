@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -42,9 +43,9 @@ import java.time.Duration
 
 enum class DirectRange(val label: String, val duration: Duration) {
     H24("24 h", Duration.ofHours(24)),
-    D3("3 j", Duration.ofDays(3)),
-    D7("7 j", Duration.ofDays(7)),
-    D30("30 j", Duration.ofDays(30)),
+    D3(tr("3 j", "3 d"), Duration.ofDays(3)),
+    D7(tr("7 j", "7 d"), Duration.ofDays(7)),
+    D30(tr("30 j", "30 d"), Duration.ofDays(30)),
 }
 
 internal fun unitOf(q: Quantity) = q.unit.symbol
@@ -100,11 +101,11 @@ internal fun RecentChart(
         height = height,
         gapThreshold = gap,
         highlightLast = highlightLast,
-        description = "Graphique ${if (quantity == Quantity.DISCHARGE) "des débits" else "des hauteurs"}",
+        description = tr("Graphique {0}", "{1} chart", (if (quantity == Quantity.DISCHARGE) "des débits" else "des hauteurs"), (if (quantity == Quantity.DISCHARGE) "Flow" else "Level")),
     )
 }
 
-private val tileTime = java.time.format.DateTimeFormatter.ofPattern("dd/MM HH'h'mm", java.util.Locale.FRANCE)
+private val tileTime = java.time.format.DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
 /** Trois chiffres clés de la période, en tuiles. */
 @Composable
@@ -115,9 +116,9 @@ internal fun PeriodTiles(points: List<TimePoint>, quantity: Quantity, state: Sta
     val min = points.minBy { it.value }
     val max = points.maxBy { it.value }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile("Minimum", "${fmt(min.value)} $unit", min.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
-        StatTile("Moyenne", "${fmt(points.map { it.value }.average())} $unit", "${points.size} mesures", Modifier.weight(1f))
-        StatTile("Maximum", "${fmt(max.value)} $unit", max.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
+        StatTile(tr("Minimum", "Minimum"), "${fmt(min.value)} $unit", min.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
+        StatTile(tr("Moyenne", "Mean"), "${fmt(points.map { it.value }.average())} $unit", tr("{0} mesures", "{0} measurements", points.size), Modifier.weight(1f))
+        StatTile(tr("Maximum", "Maximum"), "${fmt(max.value)} $unit", max.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
     }
 }
 
@@ -138,38 +139,38 @@ internal fun StatTile(label: String, value: String, detail: String?, modifier: M
 @Composable
 internal fun FloodCard(state: StationUiState, expert: Boolean) {
     val flood = state.flood
-    SectionCard("Crues et prévisions officielles", subtitle = "Source : Vigicrues") {
+    SectionCard(tr("Crues et prévisions officielles", "Floods and official forecasts"), subtitle = tr("Source : Vigicrues", "Source: Vigicrues")) {
         when {
             state.floodLoading && flood == null -> {
-                Text("Interrogation de Vigicrues…", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Interrogation de Vigicrues…", "Querying Vigicrues…"), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             }
             flood == null && state.floodError != null -> Text(state.floodError, style = MaterialTheme.typography.bodySmall)
             flood == null || !flood.isForecastStation -> Text(
-                "Cette station ne bénéficie actuellement d'aucune prévision officielle Vigicrues.",
+                tr("Cette station ne bénéficie actuellement d'aucune prévision officielle Vigicrues.", "This station currently has no official Vigicrues forecast."),
                 style = MaterialTheme.typography.bodyMedium,
             )
             else -> {
                 val forecast = listOfNotNull(state.forecastH, state.forecastQ).firstOrNull { it.points.isNotEmpty() }
                 when {
                     forecast == null && state.floodLoading ->
-                        Text("Station de prévision Vigicrues : récupération des prévisions…", style = MaterialTheme.typography.bodyMedium)
+                        Text(tr("Station de prévision Vigicrues : récupération des prévisions…", "Vigicrues forecast station: retrieving forecasts…"), style = MaterialTheme.typography.bodyMedium)
                     forecast == null -> Text(
-                        "Station de prévision Vigicrues : aucune prévision n'est publiée en ce moment (en dehors des épisodes de crue, c'est la situation habituelle).",
+                        tr("Station de prévision Vigicrues : aucune prévision n'est publiée en ce moment (en dehors des épisodes de crue, c'est la situation habituelle).", "Vigicrues forecast station: no forecast is published right now (outside flood events, this is the usual situation)."),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     else -> {
                         Text(
-                            "Prévision officielle publiée : elle apparaît en pointillés sur le graphique, avec sa fourchette d'incertitude.",
+                            tr("Prévision officielle publiée : elle apparaît en pointillés sur le graphique, avec sa fourchette d'incertitude.", "Official forecast published: it appears as a dotted line on the chart, with its uncertainty range."),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            "Produite par ${forecast.producer}" + (forecast.producedAt?.let { " le ${FrenchDates.dateTime(it, state.zone)}" } ?: "") +
-                                (forecast.horizon?.let { ", échéance ${FrenchDates.dateTime(it, state.zone)}" } ?: "") + ".",
+                            tr("Produite par {0}", "Produced by {0}", forecast.producer) + (forecast.producedAt?.let { tr(" le {0}", " on {0}", (FrenchDates.dateTime(it, state.zone))) } ?: "") +
+                                (forecast.horizon?.let { tr(", échéance {0}", ", horizon {0}", (FrenchDates.dateTime(it, state.zone))) } ?: "") + ".",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        forecast.comment?.let { Text("Commentaire du prévisionniste : $it", style = MaterialTheme.typography.bodySmall) }
+                        forecast.comment?.let { Text(tr("Commentaire du prévisionniste : {0}", "Forecaster's comment: {0}", it), style = MaterialTheme.typography.bodySmall) }
                     }
                 }
             }
@@ -177,8 +178,8 @@ internal fun FloodCard(state: StationUiState, expert: Boolean) {
         val floods = flood?.historicFloods.orEmpty()
         if (floods.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Text("Crues historiques de référence", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            TableRow(listOf("Crue", "Hauteur", "Débit"), header = true, weights = listOf(1.4f, 0.8f, 1f))
+            Text(tr("Crues historiques de référence", "Historical reference floods"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            TableRow(listOf(tr("Crue", "Flood"), tr("Hauteur", "Level"), tr("Débit", "Flow")), header = true, weights = listOf(1.4f, 0.8f, 1f))
             HorizontalDivider()
             floods.forEach { f ->
                 TableRow(
@@ -192,7 +193,7 @@ internal fun FloodCard(state: StationUiState, expert: Boolean) {
             }
             if (expert) {
                 Text(
-                    "Hauteurs exprimées à l'échelle de la station au moment de chaque crue : un changement d'échelle ou de zéro peut rendre la comparaison approximative.",
+                    tr("Hauteurs exprimées à l'échelle de la station au moment de chaque crue : un changement d'échelle ou de zéro peut rendre la comparaison approximative.", "Levels expressed on the station's gauge at the time of each flood: a change of gauge or zero may make the comparison approximate."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -200,7 +201,7 @@ internal fun FloodCard(state: StationUiState, expert: Boolean) {
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Vigilance officielle et bulletins : www.vigicrues.gouv.fr. HydroScope ne déduit jamais une vigilance d'un débit.",
+            tr("Vigilance officielle et bulletins : www.vigicrues.gouv.fr. HydroScope ne déduit jamais une vigilance d'un débit.", "Official warnings and bulletins: www.vigicrues.gouv.fr. HydroScope never derives a warning from a flow."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -212,13 +213,13 @@ internal fun StationUiState.historicFloodLines(q: Quantity): List<RefLine> =
     flood?.historicFloods.orEmpty().mapNotNull { f ->
         val v = if (q == Quantity.DISCHARGE) f.dischargeM3s else f.heightM
         val year = Regex("(1[89]|20)\\d{2}").findAll(f.label).lastOrNull()?.value
-        v?.let { RefLine(year?.let { y -> "Crue $y" } ?: f.label.take(18), it, EtatColors.Critique) }
+        v?.let { RefLine(year?.let { y -> tr("Crue {0}", "Flood {0}", y) } ?: f.label.take(18), it, EtatColors.Critique) }
     }.take(3)
 
 @Composable
 internal fun Disclaimer() {
     Text(
-        "HydroScope n'est pas un service officiel d'alerte. En cas de crue, suivez les consignes des autorités et consultez Vigicrues.",
+        tr("HydroScope n'est pas un service officiel d'alerte. En cas de crue, suivez les consignes des autorités et consultez Vigicrues.", "HydroScope is not an official alert service. In case of flooding, follow the authorities' instructions and check Vigicrues."),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Start,
@@ -229,8 +230,8 @@ internal fun Disclaimer() {
 @Composable
 internal fun SourcesNote(state: StationUiState) {
     Text(
-        "Sources : ${DataSources.HUBEAU_HYDROMETRIE.attribution}" + (if (state.flood != null) " · ${DataSources.VIGICRUES.attribution}" else "") +
-            ". Mesures « brutes » : transmises automatiquement, susceptibles d'être corrigées par le producteur.",
+        tr("Sources : {0}", "Sources: {0}", DataSources.HUBEAU_HYDROMETRIE.attribution) + (if (state.flood != null) " · ${DataSources.VIGICRUES.attribution}" else "") +
+            tr(". Mesures « brutes » : transmises automatiquement, susceptibles d'être corrigées par le producteur.", ". “Raw” measurements: sent automatically, may be corrected by the producer."),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -238,20 +239,20 @@ internal fun SourcesNote(state: StationUiState) {
 }
 
 internal fun statutLabel(code: Int?): String = when (code) {
-    0 -> "Provisoire"
-    4 -> "Brute"
-    8 -> "Corrigée"
-    12 -> "Pré-validée"
-    16 -> "Validée"
+    0 -> tr("Provisoire", "Provisional")
+    4 -> tr("Brute", "Raw")
+    8 -> tr("Corrigée", "Corrected")
+    12 -> tr("Pré-validée", "Pre-validated")
+    16 -> tr("Validée", "Validated")
     null -> FrenchFormat.MISSING
     else -> "code $code"
 }
 
 internal fun qualificationLabel(code: Int?): String = when (code) {
-    0, 16 -> "Non qualifiée"
-    8 -> "Incorrecte"
-    12 -> "Douteuse"
-    20 -> "Bonne"
+    0, 16 -> tr("Non qualifiée", "Not qualified")
+    8 -> tr("Incorrecte", "Incorrect")
+    12 -> tr("Douteuse", "Doubtful")
+    20 -> tr("Bonne", "Good")
     null -> FrenchFormat.MISSING
     else -> "code $code"
 }
@@ -262,20 +263,20 @@ internal fun shareStation(context: Context, state: StationUiState) {
     val text = buildString {
         append(s.label)
         q?.latest?.let { l ->
-            append(" : ${FrenchFormat.valueWithUnit(q.quantity, l.value)} (mesure du ${FrenchDates.dateTime(l.time, state.zone)})")
+            append(tr(" : {0} (mesure du {1})", ": {0} (measured {1})", (FrenchFormat.valueWithUnit(q.quantity, l.value)), (FrenchDates.dateTime(l.time, state.zone))))
             q.trend?.main?.let { append(", ${it.direction.label.lowercase()}") }
             append('.')
         }
         (state.discharge?.seasonal as? SeasonalAssessment.Available)?.let {
-            append(" Situation saisonnière : ${it.seasonalClass.label.lowercase()} (indicateur HydroScope, pas une vigilance officielle).")
+            append(tr(" Situation saisonnière : {0} (indicateur HydroScope, pas une vigilance officielle).", " Seasonal situation: {0} (HydroScope indicator, not an official warning).", (it.seasonalClass.label.lowercase())))
         }
-        append(" Source : Hub'Eau. Partagé avec HydroScope.")
+        append(tr(" Source : Hub'Eau. Partagé avec HydroScope.", " Source: Hub'Eau. Shared with HydroScope."))
     }
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    runCatching { context.startActivity(Intent.createChooser(intent, "Partager la situation")) }
+    runCatching { context.startActivity(Intent.createChooser(intent, tr("Partager la situation", "Share the situation"))) }
 }
 
 internal fun openInMaps(context: Context, state: StationUiState) {
@@ -317,5 +318,5 @@ internal fun chartTitle(state: StationUiState): String {
 /** Mention de source de l'image partagée (producteur, nature des données, date de consultation). */
 internal fun chartSource(state: StationUiState, nature: String): String {
     val code = state.station?.id?.code.orEmpty()
-    return "Source : Hub'Eau Hydrométrie (station $code), données $nature. Consulté le ${FrenchDates.dateTime(state.now, state.zone)}."
+    return tr("Source : Hub'Eau Hydrométrie (station {0}), données {1}. Consulté le {2}.", "Source: Hub'Eau Hydrometry (station {0}), {1} data. Accessed on {2}.", code, nature, (FrenchDates.dateTime(state.now, state.zone)))
 }

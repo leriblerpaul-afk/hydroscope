@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,6 @@ fun PremiumHint(text: String, prompt: LimitPrompt, modifier: Modifier = Modifier
         Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        TextButton(onClick = { c.premium.prompt(prompt) }) { Text("En savoir plus") }
+        TextButton(onClick = { c.premium.prompt(prompt) }) { Text(tr("En savoir plus", "Learn more")) }
     }
 }

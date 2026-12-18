@@ -1,5 +1,6 @@
 package fr.hydroscope.app.ui
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
@@ -68,10 +69,10 @@ val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppConta
 private data class TopLevel(val route: Any, val label: String, val icon: ImageVector)
 
 private val topLevels = listOf(
-    TopLevel(HomeRoute, "Accueil", Icons.Outlined.Home),
-    TopLevel(MapRoute, "Carte", Icons.Outlined.Map),
-    TopLevel(AlertsRoute, "Alertes", Icons.Outlined.NotificationsNone),
-    TopLevel(ExploreRoute, "Explorer", Icons.Outlined.Explore),
+    TopLevel(HomeRoute, tr("Accueil", "Home"), Icons.Outlined.Home),
+    TopLevel(MapRoute, tr("Carte", "Map"), Icons.Outlined.Map),
+    TopLevel(AlertsRoute, tr("Alertes", "Alerts"), Icons.Outlined.NotificationsNone),
+    TopLevel(ExploreRoute, tr("Explorer", "Explore"), Icons.Outlined.Explore),
 )
 
 @Composable
@@ -90,6 +91,12 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
     val context = androidx.compose.ui.platform.LocalContext.current
     var onboarding by rememberSaveable { mutableStateOf(openStation == null && fr.hydroscope.app.feature.onboarding.Onboarding.shouldShow(context)) }
     var searchAfterOnboarding by remember { mutableStateOf(false) }
+    // Nouveautés : après chaque mise à jour (pas à la première installation).
+    var whatsNew by rememberSaveable {
+        mutableStateOf(fr.hydroscope.app.feature.whatsnew.WhatsNew.shouldShow(context, freshInstall = onboarding))
+    }
+    // Mise à jour : proposer une fois la langue du téléphone (avant les Nouveautés, qui suivront dans la langue choisie).
+    var languageOffer by remember { mutableStateOf(container.look.languageOffer) }
     CompositionLocalProvider(LocalAppContainer provides container) {
         HydroScopeTheme(darkTheme = dark, dynamicColor = look.dynamicColor, motion = motion) {
             if (onboarding) {
@@ -109,6 +116,28 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
                     }
                 },
             )
+            languageOffer?.takeIf { !onboarding }?.let { offered ->
+                fr.hydroscope.app.feature.language.LanguageOfferDialog(
+                    lang = offered,
+                    onAccept = {
+                        container.look.dismissLanguageOffer()
+                        container.look.setLanguage(offered)
+                        fr.hydroscope.app.util.AppRestart.restart(context)
+                    },
+                    onDecline = {
+                        container.look.dismissLanguageOffer()
+                        languageOffer = null
+                    },
+                )
+            }
+            if (!onboarding && whatsNew && languageOffer == null) {
+                fr.hydroscope.app.feature.whatsnew.WhatsNew.notesForCurrent()?.let { notes ->
+                    fr.hydroscope.app.feature.whatsnew.WhatsNewDialog(notes) {
+                        fr.hydroscope.app.feature.whatsnew.WhatsNew.markSeen(context)
+                        whatsNew = false
+                    }
+                }
+            }
         }
     }
 }
@@ -133,16 +162,16 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
             title = { Text(p.title) },
             text = { Text(p.message) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(PremiumRoute) }) { Text("Découvrir Premium") }
+                androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(PremiumRoute) }) { Text(tr("Découvrir Premium", "Discover Premium")) }
             },
             dismissButton = {
                 androidx.compose.foundation.layout.Row {
                     if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES || p == fr.hydroscope.app.premium.LimitPrompt.ALERTS) {
                         androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(ManageActiveRoute) }) {
-                            Text(if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES) "Gérer mes favoris" else "Gérer mes alertes")
+                            Text(if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES) tr("Gérer mes favoris", "Manage my favourites") else tr("Gérer mes alertes", "Manage my alerts"))
                         }
                     }
-                    androidx.compose.material3.TextButton(onClick = { prompt = null }) { Text("Fermer") }
+                    androidx.compose.material3.TextButton(onClick = { prompt = null }) { Text(tr("Fermer", "Close")) }
                 }
             },
         )

@@ -43,7 +43,7 @@ fun ScreenScaffold(
                 },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour") }
+                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = fr.hydroscope.core.model.i18n.tr("Retour", "Back")) }
                     }
                 },
                 actions = actions,

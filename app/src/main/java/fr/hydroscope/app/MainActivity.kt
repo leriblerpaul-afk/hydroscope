@@ -5,6 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import fr.hydroscope.app.alerts.Notifier
@@ -46,11 +49,19 @@ class MainActivity : ComponentActivity() {
     private fun showApp() {
         val container = (application as HydroScopeApplication).container
         setContent {
-            HydroScopeRoot(
-                container = container,
-                openStation = pendingStation.value,
-                onStationOpened = { pendingStation.value = null },
-            )
+            // Changer de langue recompose toute l'interface (les textes sont choisis par tr()).
+            val lang by container.look.language.collectAsState()
+            // Arabe : interface de droite à gauche, quelle que soit la version d'Android.
+            val direction = if (lang.rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+            key(lang) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) {
+                HydroScopeRoot(
+                    container = container,
+                    openStation = pendingStation.value,
+                    onStationOpened = { pendingStation.value = null },
+                )
+                }
+            }
         }
     }
 }

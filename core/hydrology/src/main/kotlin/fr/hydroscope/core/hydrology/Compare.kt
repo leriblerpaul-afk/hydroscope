@@ -1,13 +1,14 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.model.DailyValue
 import java.time.LocalDate
 import kotlin.math.sqrt
 
 enum class CompareScale(val label: String, val unit: String) {
-    RAW("Débit", "m³/s"),
-    MODULE("Débit ÷ module", "× module"),
-    SPECIFIC("Débit spécifique", "l/s/km²"),
+    RAW(tr("Débit", "Flow"), "m³/s"),
+    MODULE(tr("Débit ÷ module", "Flow ÷ mean annual flow"), tr("× module", "× mean flow")),
+    SPECIFIC(tr("Débit spécifique", "Specific flow"), "l/s/km²"),
 }
 
 /** Décalage pour lequel la station comparée ressemble le plus à la référence (corrélation des débits journaliers). */

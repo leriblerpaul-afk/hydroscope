@@ -29,13 +29,13 @@ interface XAxis {
 class TimeAxis(private val zone: ZoneId, private val withTime: Boolean = true) : XAxis {
     override val minSpan: Double = if (withTime) 2 * 3600.0 else 10 * 86400.0
 
-    private val fr = Locale.FRANCE
-    private val dayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", fr)
-    private val dayShortFmt = DateTimeFormatter.ofPattern("dd/MM", fr)
-    private val dateTimeFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", fr)
-    private val hourFmt = DateTimeFormatter.ofPattern("HH'h'", fr)
-    private val monthFmt = DateTimeFormatter.ofPattern("MMM yy", fr)
-    private val yearFmt = DateTimeFormatter.ofPattern("yyyy", fr)
+    private val loc = fr.hydroscope.core.model.i18n.Lang.locale
+    private val dayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", loc)
+    private val dayShortFmt = DateTimeFormatter.ofPattern("dd/MM", loc)
+    private val dateTimeFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", loc)
+    private val hourFmt = DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "HH:00" else "HH'h'", loc)
+    private val monthFmt = DateTimeFormatter.ofPattern("MMM yy", loc)
+    private val yearFmt = DateTimeFormatter.ofPattern("yyyy", loc)
 
     override fun tooltip(x: Double): String {
         val z = Instant.ofEpochSecond(x.toLong()).atZone(zone)
@@ -136,7 +136,7 @@ fun logTicks(min: Double, max: Double): List<Double> {
     return out
 }
 
-private val axisSymbols = java.text.DecimalFormatSymbols(Locale.FRANCE).apply { groupingSeparator = ' ' }
+private val axisSymbols = java.text.DecimalFormatSymbols(fr.hydroscope.core.model.i18n.Lang.locale).apply { groupingSeparator = ' ' }
 
 /** Libellé d'axe avec juste assez de décimales pour le pas des graduations (0 ; 0,5 ; 1 000…). */
 fun axisLabel(v: Double, step: Double): String {

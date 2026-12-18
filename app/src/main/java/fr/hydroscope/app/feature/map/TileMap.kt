@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.map
 
+import fr.hydroscope.core.model.i18n.tr
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Canvas
@@ -81,9 +82,9 @@ object WebMercator {
 data class WmtsLayer(val id: String, val format: String, val style: String, val matrixSet: String, val minZoom: Int, val maxZoom: Int)
 
 enum class BaseLayer(val label: String, val layer: String, val format: String, val maxZoom: Int) {
-    GRIS("Plan gris", "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png", 18),
-    PLAN("Plan IGN", "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png", 18),
-    PHOTO("Photo", "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", 18),
+    GRIS(tr("Plan gris", "Grey map"), "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png", 18),
+    PLAN(tr("Plan IGN", "IGN map"), "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png", 18),
+    PHOTO(tr("Photo", "Photo"), "ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", 18),
     ;
 
     val wmts: WmtsLayer get() = WmtsLayer(layer, format, "normal", "PM", 0, maxZoom)
@@ -223,7 +224,7 @@ object IgnTiles {
                                 lastError = "HTTP ${r.code}"
                                 null
                             } else {
-                                r.body?.bytes()?.let { BitmapFactory.decodeByteArray(it, 0, it.size) ?: run { lastError = "décodage"; null } }
+                                r.body?.bytes()?.let { BitmapFactory.decodeByteArray(it, 0, it.size) ?: run { lastError = tr("décodage", "decoding"); null } }
                             }
                         }
                     }
@@ -321,7 +322,7 @@ fun TileMap(
         modifier
             .clipToBounds() // les tuiles débordent de l'écran : ne jamais dessiner par-dessus les onglets
             .background(Color(0xFFE9E7E2))
-            .semantics { contentDescription = "Carte des stations" },
+            .semantics { contentDescription = tr("Carte des stations", "Station map") },
     ) {
         Canvas(
             Modifier
@@ -360,7 +361,7 @@ fun TileMap(
         val tileError = tick.let { IgnTiles.recentError() }
         if (tileError != null) {
             Text(
-                "Fond de carte IGN injoignable ($tileError) · nouvel essai automatique",
+                tr("Fond de carte IGN injoignable ({0}) · nouvel essai automatique", "IGN base map unreachable ({0}) · retrying automatically", tileError),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
                 modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)

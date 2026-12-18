@@ -8,8 +8,11 @@ avant publication sur Google Play.
 - Base : `https://hubeau.eaufrance.fr/api/v2/hydrometrie/` (la v1 est arrêtée depuis le 05/05/2025).
 - Accès ouvert, sans clé. Limite d'appels non documentée ; aucun engagement de disponibilité
   publié (fiche data.gouv.fr). Tableau d'état : `https://hubeau.eaufrance.fr/status`.
-- Licence : la fiche data.gouv.fr renvoie à la Licence Ouverte 2.0 « sauf indication contraire ».
-  **À confirmer** auprès de Hub'Eau avant usage commercial.
+- Licence : confirmé le 16/12/2026 dans les conditions générales de Hub'Eau
+  (`/page/conditions-generales`) : réutilisation régie par la licence ouverte Etalab, « librement et
+  gratuitement utilisables et réutilisables, y compris dans un but commercial », en citant l'auteur.
+  Vaut pour toutes les API Hub'Eau utilisées (hydrométrie, nappes, température, écoulement, qualité,
+  hydrobiologie, poissons).
 - Points d'accès utilisés :
   - `referentiel/stations` : stations (code_station, code_site, libellés, cours d'eau, commune,
     département, région, coordonnées WGS84, en_service, dates d'ouverture et de fermeture…).

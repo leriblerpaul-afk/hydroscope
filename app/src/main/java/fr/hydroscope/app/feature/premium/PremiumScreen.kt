@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -94,13 +95,13 @@ fun PremiumScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(bg).verticalScroll(rememberScrollState())) {
         WaveHeader(background = bg) {
             Column(Modifier.statusBarsPadding().padding(start = 8.dp, end = 24.dp, top = 4.dp, bottom = 48.dp)) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Retour", "Back"), tint = Color.White) }
                 Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Logo()
                     Spacer(Modifier.width(Spacing.md))
                     Column {
                         Text("HydroScope Premium", style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                        Text("Comprenez l'eau. Au-delà de l'instant présent.", style = MaterialTheme.typography.titleSmall, color = Color.White)
+                        Text(tr("Comprenez l'eau. Au-delà de l'instant présent.", "Understand water. Beyond the present moment."), style = MaterialTheme.typography.titleSmall, color = Color.White)
                     }
                 }
             }
@@ -113,28 +114,28 @@ fun PremiumScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit) {
                 }
             }
             SubscriptionStatusCard()
-            Benefit(Icons.Outlined.History, "Remontez plus loin dans le temps", "Consultez plusieurs décennies de données historiques selon les chroniques disponibles.")
-            Benefit(Icons.Outlined.Insights, "Approfondissez vos analyses", "Accédez aux statistiques avancées et aux outils d'analyse : comparaison interannuelle, seuils et épisodes, calendrier hydrologique, comparateur multistation.")
-            Benefit(Icons.Outlined.TravelExplore, "Suivez tous vos territoires", "Enregistrez davantage de stations et configurez vos alertes personnalisées.")
-            Benefit(Icons.Outlined.CloudDownload, "Exploitez vos données", "Exportez les chroniques et résultats disponibles directement depuis HydroScope.")
-            Benefit(Icons.Outlined.FavoriteBorder, "Soutenez un projet indépendant", "Contribuez au développement d'une application spécialisée, accessible et sans publicité.")
+            Benefit(Icons.Outlined.History, tr("Remontez plus loin dans le temps", "Go further back in time"), tr("Consultez plusieurs décennies de données historiques selon les chroniques disponibles.", "Browse several decades of historical data, depending on the available records."))
+            Benefit(Icons.Outlined.Insights, tr("Approfondissez vos analyses", "Deepen your analyses"), tr("Accédez aux statistiques avancées et aux outils d'analyse : comparaison interannuelle, seuils et épisodes, calendrier hydrologique, comparateur multistation.", "Access advanced statistics and analysis tools: year-on-year comparison, thresholds and episodes, hydrological calendar, multi-station comparator."))
+            Benefit(Icons.Outlined.TravelExplore, tr("Suivez tous vos territoires", "Follow all your areas"), tr("Enregistrez davantage de stations et configurez vos alertes personnalisées.", "Save more stations and set up your personalised alerts."))
+            Benefit(Icons.Outlined.CloudDownload, tr("Exploitez vos données", "Make use of your data"), tr("Exportez les chroniques et résultats disponibles directement depuis HydroScope.", "Export the available records and results directly from HydroScope."))
+            Benefit(Icons.Outlined.FavoriteBorder, tr("Soutenez un projet indépendant", "Support an independent project"), tr("Contribuez au développement d'une application spécialisée, accessible et sans publicité.", "Contribute to the development of a specialised, accessible and ad-free app."))
 
             val currentPlan = (entitlement.state as? SubscriptionState.Active)?.plan
             val isActive = entitlement.state is SubscriptionState.Active
             when (val cat = catalog) {
                 CatalogState.Loading -> HydroCard {
-                    Text("Récupération des offres auprès de Google Play…", style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Récupération des offres auprès de Google Play…", "Retrieving offers from Google Play…"), style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.sm))
                 }
                 is CatalogState.Unavailable -> HydroCard {
-                    Text("Offres indisponibles", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Offres indisponibles", "Offers unavailable"), style = MaterialTheme.typography.titleMedium)
                     Text(cat.reason, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "Les prix s'affichent ici dès que Google Play les communique. Aucun achat n'est possible en dehors de Google Play.",
+                        tr("Les prix s'affichent ici dès que Google Play les communique. Aucun achat n'est possible en dehors de Google Play.", "Prices appear here as soon as Google Play provides them. No purchase is possible outside Google Play."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(onClick = { premium.refresh(force = true) }) { Text("Réessayer") }
+                    OutlinedButton(onClick = { premium.refresh(force = true) }) { Text(tr("Réessayer", "Retry")) }
                 }
                 is CatalogState.Ready -> {
                     val monthly = cat.options.firstOrNull { it.plan == PremiumOffer.PLAN_MONTHLY }
@@ -151,8 +152,8 @@ fun PremiumScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit) {
                     }
                     if (isActive) {
                         Text(
-                            "Changement de formule : Google Play affiche, avant toute validation, le prix de la nouvelle formule, " +
-                                "sa date de prise d'effet et le traitement de la période déjà payée. Un seul abonnement reste actif.",
+                            tr("Changement de formule : Google Play affiche, avant toute validation, le prix de la nouvelle formule, ", "Changing plan: before any confirmation, Google Play shows the price of the new plan, ") +
+                                tr("sa date de prise d'effet et le traitement de la période déjà payée. Un seul abonnement reste actif.", "its effective date and how the period already paid is handled. Only one subscription stays active."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -160,27 +161,27 @@ fun PremiumScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit) {
                 }
             }
             Text(
-                "Abonnement à renouvellement automatique, payé via votre compte Google Play. Résiliable à tout moment " +
-                    "depuis Google Play : l'accès Premium reste ouvert jusqu'à la fin de la période déjà payée. " +
-                    "HydroScope reste utilisable gratuitement, sans publicité.",
+                tr("Abonnement à renouvellement automatique, payé via votre compte Google Play. Résiliable à tout moment ", "Auto-renewing subscription, paid through your Google Play account. Cancel at any time ") +
+                    tr("depuis Google Play : l'accès Premium reste ouvert jusqu'à la fin de la période déjà payée. ", "from Google Play: Premium access stays open until the end of the period already paid. ") +
+                    tr("HydroScope reste utilisable gratuitement, sans publicité.", "HydroScope remains free to use, with no ads."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(if (entitlement.premium) "Retour" else "Continuer gratuitement") }
+            Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(if (entitlement.premium) tr("Retour", "Back") else tr("Continuer gratuitement", "Continue for free")) }
             OutlinedButton(
                 onClick = {
                     premium.refresh(force = true)
-                    message = "Recherche de vos achats sur le compte Google Play de ce téléphone…"
+                    message = tr("Recherche de vos achats sur le compte Google Play de ce téléphone…", "Looking for your purchases on this phone's Google Play account…")
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Restaurer mes achats") }
+            ) { Text(tr("Restaurer mes achats", "Restore my purchases")) }
             OutlinedButton(
                 onClick = { runCatching { uri.openUri(premium.manageUrl(context.packageName)) } },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Gérer mon abonnement sur Google Play") }
+            ) { Text(tr("Gérer mon abonnement sur Google Play", "Manage my subscription on Google Play")) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                TextButton(onClick = { onOpenLegal("conditions") }) { Text("Conditions d'utilisation") }
-                TextButton(onClick = { onOpenLegal("confidentialite") }) { Text("Confidentialité") }
+                TextButton(onClick = { onOpenLegal("conditions") }) { Text(tr("Conditions d'utilisation", "Terms of use")) }
+                TextButton(onClick = { onOpenLegal("confidentialite") }) { Text(tr("Confidentialité", "Privacy")) }
             }
             Spacer(Modifier.height(Spacing.lg))
         }
@@ -191,7 +192,7 @@ fun PremiumScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit) {
 private fun Logo() {
     Box(Modifier.size(56.dp).clip(CircleShape)) {
         Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.fillMaxSize())
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = "Logo HydroScope", modifier = Modifier.fillMaxSize())
+        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = tr("Logo HydroScope", "HydroScope logo"), modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -209,7 +210,7 @@ private fun Benefit(icon: ImageVector, title: String, text: String) {
 
 /** Montant formaté à partir des micro-unités renvoyées par Google Play. */
 internal fun formatMicros(micros: Long, currency: String): String =
-    NumberFormat.getCurrencyInstance(Locale.FRANCE).apply {
+    NumberFormat.getCurrencyInstance(fr.hydroscope.core.model.i18n.Lang.locale).apply {
         runCatching { this.currency = Currency.getInstance(currency) }
         maximumFractionDigits = 2
         minimumFractionDigits = 2
@@ -224,25 +225,25 @@ internal fun yearlySavingPercent(yearly: PlanOption, monthly: PlanOption?): Int?
 }
 
 internal fun periodLabel(iso: String): String = when (iso) {
-    "P1Y" -> "an"
-    "P1M" -> "mois"
-    "P1W" -> "semaine"
-    "P3M" -> "trimestre"
-    "P6M" -> "semestre"
+    "P1Y" -> tr("an", "year")
+    "P1M" -> tr("mois", "month")
+    "P1W" -> tr("semaine", "week")
+    "P3M" -> tr("trimestre", "quarter")
+    "P6M" -> tr("semestre", "half-year")
     else -> iso
 }
 
 internal fun trialLabel(iso: String): String = when {
-    iso.matches(Regex("P\\d+D")) -> "${iso.drop(1).dropLast(1)} jours"
-    iso.matches(Regex("P\\d+W")) -> "${iso.drop(1).dropLast(1).toInt() * 7} jours"
-    iso.matches(Regex("P\\d+M")) -> "${iso.drop(1).dropLast(1)} mois"
+    iso.matches(Regex("P\\d+D")) -> tr("{0} jours", "{0} days", (iso.drop(1).dropLast(1)))
+    iso.matches(Regex("P\\d+W")) -> tr("{0} jours", "{0} days", (iso.drop(1).dropLast(1).toInt() * 7))
+    iso.matches(Regex("P\\d+M")) -> tr("{0} mois", "{0} months", (iso.drop(1).dropLast(1)))
     else -> iso
 }
 
 @Composable
 private fun PlanCard(option: PlanOption, monthly: PlanOption?, current: Boolean, switching: Boolean, onBuy: () -> Unit) {
     val yearly = option.plan == PremiumOffer.PLAN_YEARLY
-    val title = if (yearly) "Offre annuelle" else if (option.plan == PremiumOffer.PLAN_MONTHLY) "Offre mensuelle" else "Offre ${option.plan}"
+    val title = if (yearly) tr("Offre annuelle", "Yearly plan") else if (option.plan == PremiumOffer.PLAN_MONTHLY) tr("Offre mensuelle", "Monthly plan") else tr("Offre {0}", "{0} plan", option.plan)
     val per = periodLabel(option.billingPeriod)
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -255,7 +256,7 @@ private fun PlanCard(option: PlanOption, monthly: PlanOption?, current: Boolean,
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (yearly) {
                     Text(
-                        "Recommandée",
+                        tr("Recommandée", "Recommended"),
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White,
                         modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Marine).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -266,36 +267,36 @@ private fun PlanCard(option: PlanOption, monthly: PlanOption?, current: Boolean,
             Text("${option.recurringPrice}/$per", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             if (yearly) {
                 yearlySavingPercent(option, monthly)?.let { pct ->
-                    Text("Près de $pct % d'économie par rapport aux mensualités.", style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Près de {0} % d'économie par rapport aux mensualités.", "Save nearly {0}% compared with monthly payments.", pct), style = MaterialTheme.typography.bodyMedium)
                 }
                 if (option.billingPeriod == "P1Y") {
                     Text(
-                        "Équivalent à environ ${formatMicros(option.recurringPriceMicros / 12, option.currency)}/mois.",
+                        tr("Équivalent à environ {0}/mois.", "Equivalent to about {0}/month.", (formatMicros(option.recurringPriceMicros / 12, option.currency))),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text("Facturation annuelle. Renouvellement automatique.", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Facturation annuelle. Renouvellement automatique.", "Billed yearly. Renews automatically."), style = MaterialTheme.typography.bodySmall)
             } else {
-                Text("Facturation mensuelle. Renouvellement automatique.", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Facturation mensuelle. Renouvellement automatique.", "Billed monthly. Renews automatically."), style = MaterialTheme.typography.bodySmall)
             }
             val trial = option.freeTrialPeriod?.takeIf { !current && !switching }
             if (trial != null) {
                 Text(
-                    "Essai gratuit de ${trialLabel(trial)} proposé par Google Play à votre compte, puis ${option.recurringPrice}/$per " +
-                        "renouvelé automatiquement. Résiliez dans Google Play avant la fin de l'essai pour ne rien payer.",
+                    tr("Essai gratuit de {0} proposé par Google Play à votre compte, puis {1}/{2} ", "Free trial of {0} offered by Google Play to your account, then {1}/{2} ", (trialLabel(trial)), option.recurringPrice, per) +
+                        tr("renouvelé automatiquement. Résiliez dans Google Play avant la fin de l'essai pour ne rien payer.", "renewed automatically. Cancel in Google Play before the trial ends to pay nothing."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.height(Spacing.xs))
             when {
-                current -> OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Votre formule actuelle") }
+                current -> OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text(tr("Votre formule actuelle", "Your current plan")) }
                 switching -> OutlinedButton(onClick = onBuy, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (yearly) "Passer à l'offre annuelle" else "Passer à l'offre mensuelle")
+                    Text(if (yearly) tr("Passer à l'offre annuelle", "Switch to the yearly plan") else tr("Passer à l'offre mensuelle", "Switch to the monthly plan"))
                 }
-                trial != null -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text("Essayer gratuitement ${trialLabel(trial)}") }
-                else -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text("S'abonner — ${option.recurringPrice}/$per") }
+                trial != null -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text(tr("Essayer gratuitement {0}", "Try free for {0}", (trialLabel(trial)))) }
+                else -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text(tr("S'abonner — {0}/{1}", "Subscribe — {0}/{1}", option.recurringPrice, per)) }
             }
         }
     }

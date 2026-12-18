@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">観察し、理解し、先を読む。</string>
+    <string name="widget_stations_label">マイ HydroScope 観測所</string>
+    <string name="widget_stations_description">お気に入り観測所の流量または水位、傾向、測定時刻、そしてフォロー中の水温。</string>
+</resources>

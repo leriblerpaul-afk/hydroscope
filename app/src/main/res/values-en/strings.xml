@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">Observe, understand, anticipate.</string>
+    <string name="widget_stations_label">My HydroScope stations</string>
+    <string name="widget_stations_description">Flow or level, trend and reading time of your favourite stations, plus the water temperature you follow.</string>
+</resources>

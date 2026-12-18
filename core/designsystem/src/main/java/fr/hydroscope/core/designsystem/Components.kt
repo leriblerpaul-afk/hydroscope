@@ -1,5 +1,6 @@
 package fr.hydroscope.core.designsystem
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,9 +86,9 @@ fun seasonalIcon(c: SeasonalClass): ImageVector = when (c) {
 @Composable
 fun SeasonalPill(c: SeasonalClass?, modifier: Modifier = Modifier) {
     if (c == null) {
-        StatePill("Saison : non calculée", SeasonalColors.Unknown, Icons.Outlined.Info, modifier, "Situation saisonnière non calculée")
+        StatePill(tr("Saison : non calculée", "Season: not computed"), SeasonalColors.Unknown, Icons.Outlined.Info, modifier, tr("Situation saisonnière non calculée", "Seasonal situation not computed"))
     } else {
-        StatePill(c.label, SeasonalColors.of(c), seasonalIcon(c), modifier, "Situation saisonnière : ${c.label}")
+        StatePill(c.label, SeasonalColors.of(c), seasonalIcon(c), modifier, tr("Situation saisonnière : {0}", "Seasonal situation: {0}", c.label))
     }
 }
 
@@ -102,7 +103,7 @@ fun trendIcon(d: TrendDirection): ImageVector = when (d) {
 @Composable
 fun TrendLabel(d: TrendDirection, modifier: Modifier = Modifier) {
     val color = TrendColors.of(d, LocalDarkTheme.current).readable()
-    Row(modifier.semantics(mergeDescendants = true) { contentDescription = "Tendance : ${d.label}" }, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.semantics(mergeDescendants = true) { contentDescription = tr("Tendance : {0}", "Trend: {0}", d.label) }, verticalAlignment = Alignment.CenterVertically) {
         Icon(trendIcon(d), contentDescription = null, tint = color)
         Spacer(Modifier.width(Spacing.xs))
         Text(d.label, color = color, style = MaterialTheme.typography.labelLarge)
@@ -112,11 +113,11 @@ fun TrendLabel(d: TrendDirection, modifier: Modifier = Modifier) {
 @Composable
 fun VigilancePill(level: VigilanceLevel, modifier: Modifier = Modifier) {
     StatePill(
-        "Vigilance ${level.label.lowercase()}",
+        tr("Vigilance {0}", "{1} warning", (level.label.lowercase()), level.label),
         VigilanceColors.of(level),
         if (level == VigilanceLevel.GREEN) Icons.Outlined.Info else Icons.Outlined.Warning,
         modifier,
-        "Vigilance crues officielle : ${level.label}. ${level.meaning}",
+        tr("Vigilance crues officielle : {0}. {1}", "Official flood warning: {0}. {1}", level.label, level.meaning),
     )
 }
 
@@ -149,7 +150,7 @@ fun CollapsibleSection(title: String, modifier: Modifier = Modifier, initiallyEx
                 .heightIn(min = Spacing.touchTarget)
                 .clickable(role = Role.Button) { expanded = !expanded }
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                .semantics { heading(); stateDescription = if (expanded) "déplié" else "replié" },
+                .semantics { heading(); stateDescription = if (expanded) tr("déplié", "expanded") else tr("replié", "collapsed") },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -171,7 +172,7 @@ fun TermWithDefinition(term: String, definition: String, modifier: Modifier = Mo
     Row(
         modifier
             .heightIn(min = Spacing.touchTarget)
-            .clickable(role = Role.Button, onClickLabel = "Afficher la définition") { open = true },
+            .clickable(role = Role.Button, onClickLabel = tr("Afficher la définition", "Show the definition")) { open = true },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(term, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -181,7 +182,7 @@ fun TermWithDefinition(term: String, definition: String, modifier: Modifier = Mo
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
-            confirmButton = { TextButton(onClick = { open = false }) { Text("Fermer") } },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Fermer", "Close")) } },
             title = { Text(term) },
             text = { Text(definition) },
         )
@@ -205,7 +206,7 @@ fun ErrorState(message: String, modifier: Modifier = Modifier, onRetry: (() -> U
         Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         if (onRetry != null) {
             Spacer(Modifier.padding(Spacing.xs))
-            Button(onClick = onRetry) { Text("Réessayer") }
+            Button(onClick = onRetry) { Text(tr("Réessayer", "Retry")) }
         }
     }
 }

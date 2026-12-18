@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.common.FrenchFormat
 import fr.hydroscope.core.model.Quantity
 import java.time.Instant
@@ -32,26 +33,26 @@ object MorningSummary {
     fun line(l: Line): String {
         val v = l.value
         val q = l.quantity
-        if (v == null || q == null) return "${l.name} : pas de mesure récente"
-        val change = l.change24h?.let { " (${FrenchFormat.signedPercent(it)} en 24 h)" }.orEmpty()
-        return "${l.name} : ${FrenchFormat.valueWithUnit(q, v)}$change"
+        if (v == null || q == null) return tr("{0} : pas de mesure récente", "{0}: no recent measurement", l.name)
+        val change = l.change24h?.let { tr(" ({0} en 24 h)", " ({0} in 24 h)", (FrenchFormat.signedPercent(it))) }.orEmpty()
+        return tr("{0} : {1}{2}", "{0}: {1}{2}", l.name, (FrenchFormat.valueWithUnit(q, v)), change)
     }
 
     /** [vigilanceCounts] : nombre de tronçons par niveau (2 jaune, 3 orange, 4 rouge) ; null si inconnue. */
     fun compose(lines: List<Line>, vigilanceCounts: Map<Int, Int>?): Text? {
         if (lines.isEmpty()) return null
         val shown = lines.take(MAX_LINES).map(::line)
-        val more = (lines.size - MAX_LINES).takeIf { it > 0 }?.let { listOf("et $it autre${if (it > 1) "s" else ""} station${if (it > 1) "s" else ""}") }.orEmpty()
+        val more = (lines.size - MAX_LINES).takeIf { it > 0 }?.let { listOf(tr("et {0} autre{1} station{1}", "and {0} other station{1}", it, (if (it > 1) "s" else ""))) }.orEmpty()
         val vig = when {
             vigilanceCounts == null -> null
-            vigilanceCounts.values.sum() == 0 -> "Aucune vigilance crues en cours (Vigicrues)."
-            else -> "Vigilance crues (Vigicrues) : " + listOf(4 to "rouge", 3 to "orange", 2 to "jaune")
-                .mapNotNull { (lvl, name) -> vigilanceCounts[lvl]?.takeIf { it > 0 }?.let { "$it tronçon${if (it > 1) "s" else ""} en $name" } }
+            vigilanceCounts.values.sum() == 0 -> tr("Aucune vigilance crues en cours (Vigicrues).", "No flood warning in progress (Vigicrues).")
+            else -> tr("Vigilance crues (Vigicrues) : ", "Flood warning (Vigicrues): ") + listOf(4 to tr("rouge", "red"), 3 to tr("orange", "orange"), 2 to tr("jaune", "yellow"))
+                .mapNotNull { (lvl, name) -> vigilanceCounts[lvl]?.takeIf { it > 0 }?.let { tr("{0} tronçon{1} en {2}", "{0} section{1} on {2}", it, (if (it > 1) "s" else ""), name) } }
                 .joinToString(", ") + "."
         }
         val red = (vigilanceCounts?.get(4) ?: 0) + (vigilanceCounts?.get(3) ?: 0) > 0
         return Text(
-            title = if (red) "Vos rivières ce matin · vigilance crues en cours" else "Vos rivières ce matin",
+            title = if (red) tr("Vos rivières ce matin · vigilance crues en cours", "Your rivers this morning · flood warning in progress") else tr("Vos rivières ce matin", "Your rivers this morning"),
             body = (shown + more + listOfNotNull(vig)).joinToString("\n"),
         )
     }

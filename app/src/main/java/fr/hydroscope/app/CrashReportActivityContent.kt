@@ -1,5 +1,6 @@
 package fr.hydroscope.app
 
+import fr.hydroscope.core.model.i18n.tr
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
@@ -21,12 +22,12 @@ internal fun Activity.showCrashReport(report: String, onContinue: () -> Unit) {
         setPadding(pad, pad * 3, pad, pad * 2)
     }
     root.addView(TextView(this).apply {
-        text = "HydroScope s'est fermé de façon inattendue"
+        text = tr("HydroScope s'est fermé de façon inattendue", "HydroScope closed unexpectedly")
         textSize = 20f
         setTypeface(typeface, Typeface.BOLD)
     })
     root.addView(TextView(this).apply {
-        text = "Le rapport technique ci-dessous est resté sur votre téléphone. Envoyez-le par e-mail (${fr.hydroscope.app.util.Contact.EMAIL}) pour aider à corriger le problème : rien n'est envoyé sans votre accord."
+        text = tr("Le rapport technique ci-dessous est resté sur votre téléphone. Envoyez-le par e-mail ({0}) pour aider à corriger le problème : rien n'est envoyé sans votre accord.", "The technical report below stayed on your phone. Send it by e-mail ({0}) to help fix the problem: nothing is sent without your consent.", fr.hydroscope.app.util.Contact.EMAIL)
         textSize = 15f
         setPadding(0, pad / 2, 0, pad / 2)
     })
@@ -41,10 +42,10 @@ internal fun Activity.showCrashReport(report: String, onContinue: () -> Unit) {
     root.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     buttons.addView(Button(this).apply {
-        text = "Envoyer le rapport"
+        text = tr("Envoyer le rapport", "Send the report")
         setOnClickListener {
             // Messagerie avec l'adresse de contact ; à défaut, partage classique du texte.
-            val subject = "Rapport de plantage HydroScope"
+            val subject = tr("Rapport de plantage HydroScope", "HydroScope crash report")
             val mail = Intent(Intent.ACTION_SENDTO, fr.hydroscope.app.util.Contact.mailtoUri(subject, report)).apply {
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(fr.hydroscope.app.util.Contact.EMAIL))
                 putExtra(Intent.EXTRA_SUBJECT, subject)
@@ -58,12 +59,12 @@ internal fun Activity.showCrashReport(report: String, onContinue: () -> Unit) {
                     putExtra(Intent.EXTRA_SUBJECT, subject)
                     putExtra(Intent.EXTRA_TEXT, report)
                 }
-                runCatching { startActivity(Intent.createChooser(send, "Envoyer le rapport")) }
+                runCatching { startActivity(Intent.createChooser(send, tr("Envoyer le rapport", "Send the report"))) }
             }
         }
     }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     buttons.addView(Button(this).apply {
-        text = "Continuer"
+        text = tr("Continuer", "Continue")
         setOnClickListener { onContinue() }
     }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     root.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
