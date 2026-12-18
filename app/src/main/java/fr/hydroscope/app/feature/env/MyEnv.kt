@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.env
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,9 +85,9 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 place = st?.let { s -> s.commune?.let { FrenchFormat.placeName(it) + (s.departement?.let { d -> " ($d)" } ?: "") } },
                 value = p?.let { "${FrenchFormat.number(it.celsius, 1)} °C" },
                 detail = when {
-                    p != null -> "Mesure publiée du ${FrenchDates.dateTime(p.time, Zones.PARIS)} (brute)"
-                    r.isFailure -> "Mesure indisponible pour le moment"
-                    else -> "Aucune mesure vraisemblable publiée"
+                    p != null -> tr("Mesure publiée du ${FrenchDates.dateTime(p.time, Zones.PARIS)} (brute)", "Measurement published on ${FrenchDates.dateTime(p.time, Zones.PARIS)} (raw)")
+                    r.isFailure -> tr("Mesure indisponible pour le moment", "Measurement unavailable for now")
+                    else -> tr("Aucune mesure vraisemblable publiée", "No plausible measurement published")
                 },
                 dot = TEMP_COLOR,
             )
@@ -108,13 +109,13 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 place = st?.let { s -> s.commune?.let { FrenchFormat.placeName(it) + (s.departement?.let { d -> " ($d)" } ?: "") } },
                 value = shown?.let { "${it.param.label} : ${formatQuality(it)}" + qualityUnit(it).let { u -> if (u.isBlank()) "" else " $u" } },
                 detail = when {
-                    last != null -> "Prélèvement du ${FrenchDates.day(last)}" + when (outside) {
+                    last != null -> tr("Prélèvement du ${FrenchDates.day(last)}", "Sample of ${FrenchDates.day(last)}") + when (outside) {
                         0 -> ""
-                        1 -> " · 1 paramètre moins que bon (DCE)"
-                        else -> " · $outside paramètres moins que bon (DCE)"
+                        1 -> tr(" · 1 paramètre moins que bon (DCE)", " · 1 parameter less than good (WFD)")
+                        else -> tr(" · $outside paramètres moins que bon (DCE)", " · $outside parameters less than good (WFD)")
                     }
-                    r.isFailure -> "Analyses indisponibles pour le moment"
-                    else -> "Aucune analyse publiée"
+                    r.isFailure -> tr("Analyses indisponibles pour le moment", "Analyses unavailable for now")
+                    else -> tr("Aucune analyse publiée", "No analysis published")
                 },
                 dot = QUALITY_COLOR,
             )
@@ -128,7 +129,7 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 river = null,
                 place = o?.let { ob -> ob.commune?.let { FrenchFormat.placeName(it) + (ob.departement?.let { d -> " ($d)" } ?: "") } },
                 value = o?.statusLabel,
-                detail = o?.let { "Observé le ${it.day?.let { d -> FrenchDates.day(d) } ?: it.date}" } ?: "Observation indisponible pour le moment",
+                detail = o?.let { tr("Observé le ${it.day?.let { d -> FrenchDates.day(d) } ?: it.date}", "Observed on ${it.day?.let { d -> FrenchDates.day(d) } ?: it.date}") } ?: tr("Observation indisponible pour le moment", "Observation unavailable for now"),
                 dot = OndeColors.of(o?.status),
             )
         }
@@ -142,7 +143,7 @@ fun MyEnv(
     onOpenOnde: (String) -> Unit,
     onOpenQuality: (String) -> Unit = {},
     kind: EnvKind? = null,
-    title: String = "Températures et assecs",
+    title: String = tr("Températures et assecs", "Temperatures and dry beds"),
     emptyText: String? = null,
 ) {
     val container = LocalAppContainer.current
@@ -159,7 +160,7 @@ fun MyEnv(
         }
     }
     // Rangement par cours d'eau quand il est connu (température), puis par nom.
-    val groups = items.groupBy { it.river ?: if (it.fav.kind == EnvKind.ONDE) "Observations ONDE" else "Autres stations" }
+    val groups = items.groupBy { it.river ?: if (it.fav.kind == EnvKind.ONDE) tr("Observations ONDE", "ONDE observations") else tr("Autres stations", "Other stations") }
         .toSortedMap(compareBy { it.lowercase() })
     groups.forEach { (river, list) ->
         Text(

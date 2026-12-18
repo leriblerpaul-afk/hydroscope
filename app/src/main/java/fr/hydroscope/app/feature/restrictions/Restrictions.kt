@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.restrictions
 
+import fr.hydroscope.core.model.i18n.tr
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -43,11 +44,11 @@ import java.time.LocalDate
 
 /** Libellés des niveaux publiés par VigiEau (texte officiel, sans interprétation). */
 private fun levelLabel(code: String?): String = when (code?.lowercase()) {
-    "vigilance" -> "Vigilance"
-    "alerte" -> "Alerte"
-    "alerte_renforcee" -> "Alerte renforcée"
-    "crise" -> "Crise"
-    null -> "Niveau non précisé"
+    "vigilance" -> tr("Vigilance", "Vigilance")
+    "alerte" -> tr("Alerte", "Alert")
+    "alerte_renforcee" -> tr("Alerte renforcée", "Heightened alert")
+    "crise" -> tr("Crise", "Crisis")
+    null -> tr("Niveau non précisé", "Level not specified")
     else -> code
 }
 
@@ -77,13 +78,13 @@ fun RestrictionsCard(lat: Double?, lon: Double?, zoneType: String = "SUP") {
         result = runCatching { c.vigieau.zonesAt(lon, lat, zoneType) }
         fetchedAt.value = Instant.now()
     }
-    val ressource = if (zoneType == "SOU") "eaux souterraines" else "eaux superficielles (rivières)"
-    SectionCard("Restrictions d'eau", subtitle = "Arrêtés sécheresse en vigueur · $ressource") {
+    val ressource = if (zoneType == "SOU") tr("eaux souterraines", "groundwater") else tr("eaux superficielles (rivières)", "surface water (rivers)")
+    SectionCard(tr("Restrictions d'eau", "Water restrictions"), subtitle = tr("Arrêtés sécheresse en vigueur · $ressource", "Drought orders in force · $ressource")) {
         val r = result
         when {
             r == null -> LinearProgressIndicator()
             r.isFailure -> Text(
-                "Restrictions indisponibles pour le moment (VigiEau : ${r.exceptionOrNull()!!.shortCause()}).",
+                tr("Restrictions indisponibles pour le moment (VigiEau : ${r.exceptionOrNull()!!.shortCause()}).", "Restrictions unavailable for now (VigiEau: ${r.exceptionOrNull()!!.shortCause()})."),
                 style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(),
             )
             else -> when (val v = r.getOrThrow()) {
@@ -93,13 +94,13 @@ fun RestrictionsCard(lat: Double?, lon: Double?, zoneType: String = "SUP") {
         }
         Row {
             TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://vigieau.gouv.fr".toUri())) } }) {
-                Text("Vérifier sur VigiEau")
+                Text(tr("Vérifier sur VigiEau", "Check on VigiEau"))
             }
         }
         Text(
-            "Source : VigiEau (ministère de la Transition écologique)" +
-                (fetchedAt.value?.let { ", consulté le ${FrenchDates.dateTime(it, Zones.PARIS)}" } ?: "") +
-                ". Les restrictions s'appliquent par zone d'alerte ; seul l'arrêté préfectoral fait foi.",
+            tr("Source : VigiEau (ministère de la Transition écologique)", "Source: VigiEau (French Ministry of Ecological Transition)") +
+                (fetchedAt.value?.let { tr(", consulté le ${FrenchDates.dateTime(it, Zones.PARIS)}", ", accessed on ${FrenchDates.dateTime(it, Zones.PARIS)}") } ?: "") +
+                tr(". Les restrictions s'appliquent par zone d'alerte ; seul l'arrêté préfectoral fait foi.", ". Restrictions apply by alert zone; only the prefectoral order is legally binding."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -108,7 +109,7 @@ fun RestrictionsCard(lat: Double?, lon: Double?, zoneType: String = "SUP") {
 @Composable
 private fun NoRestriction() {
     Text(
-        "Aucune restriction en vigueur signalée par VigiEau à cet endroit.",
+        tr("Aucune restriction en vigueur signalée par VigiEau à cet endroit.", "No restriction in force reported by VigiEau at this location."),
         style = MaterialTheme.typography.bodyMedium,
     )
 }
@@ -122,22 +123,22 @@ private fun ZoneBlock(z: VigiEauZone) {
         Spacer(Modifier.width(8.dp))
         Text(levelLabel(z.niveauGravite), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
     }
-    z.nom?.let { KeyValue("Zone d'alerte", it + (z.departement?.let { d -> " ($d)" } ?: "")) }
+    z.nom?.let { KeyValue(tr("Zone d'alerte", "Alert zone"), it + (z.departement?.let { d -> " ($d)" } ?: "")) }
     if (z.arreteDebut != null || z.arreteFin != null) {
-        KeyValue("Arrêté", listOfNotNull(day(z.arreteDebut)?.let { "du $it" }, day(z.arreteFin)?.let { "au $it" }).joinToString(" "))
+        KeyValue(tr("Arrêté", "Order"), listOfNotNull(day(z.arreteDebut)?.let { tr("du $it", "from $it") }, day(z.arreteFin)?.let { tr("au $it", "to $it") }).joinToString(" "))
     }
     if (z.usages.isNotEmpty()) {
         val shown = if (all) z.usages else z.usages.take(4)
-        Text("Usages restreints (${z.usages.size})", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Usages restreints (${z.usages.size})", "Restricted uses (${z.usages.size})"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         shown.forEach { u ->
             Column(Modifier.padding(vertical = 3.dp)) {
                 Text(u.nom, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                 u.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
-        if (z.usages.size > 4) TextButton(onClick = { all = !all }) { Text(if (all) "Voir moins" else "Voir les ${z.usages.size} usages") }
+        if (z.usages.size > 4) TextButton(onClick = { all = !all }) { Text(if (all) tr("Voir moins", "See less") else tr("Voir les ${z.usages.size} usages", "See the ${z.usages.size} uses")) }
     }
     z.arretePdf?.let { url ->
-        TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } }) { Text("Lire l'arrêté (PDF)") }
+        TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } }) { Text(tr("Lire l'arrêté (PDF)", "Read the order (PDF)")) }
     }
 }

@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.foundation.layout.Arrangement
@@ -41,22 +42,22 @@ internal suspend fun favoriteLabel(c: AppContainer, key: String): Pair<String, S
     val body = key.substringAfter(':')
     return runCatching {
         when (key.substringBefore(':')) {
-            "s" -> "Station" to (StationId.parse(body)?.let { c.stations.get(it)?.label } ?: body.substringAfter(':'))
-            "n" -> "Nappe" to (c.piezo.get(body)?.let { p -> p.commune?.let { FrenchFormat.placeName(it) } ?: p.libelle } ?: body)
+            "s" -> tr("Station", "Station") to (StationId.parse(body)?.let { c.stations.get(it)?.label } ?: body.substringAfter(':'))
+            "n" -> tr("Nappe", "Groundwater") to (c.piezo.get(body)?.let { p -> p.commune?.let { FrenchFormat.placeName(it) } ?: p.libelle } ?: body)
             else -> {
                 val f = EnvFavorite.parse(body)
                 if (f == null) {
-                    "Favori" to body
+                    tr("Favori", "Favourite") to body
                 } else {
                     when (f.kind) {
-                        EnvKind.TEMPERATURE -> "Température" to (c.temperature.station(f.code)?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code)
-                        EnvKind.QUALITE -> "Qualité" to (c.quality.station(f.code)?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code)
-                        EnvKind.ONDE -> "Écoulement" to f.code.trim()
+                        EnvKind.TEMPERATURE -> tr("Température", "Temperature") to (c.temperature.station(f.code)?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code)
+                        EnvKind.QUALITE -> tr("Qualité", "Quality") to (c.quality.station(f.code)?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code)
+                        EnvKind.ONDE -> tr("Écoulement", "Flow observation") to f.code.trim()
                     }
                 }
             }
         }
-    }.getOrElse { "Favori" to body }
+    }.getOrElse { tr("Favori", "Favourite") to body }
 }
 
 /**
@@ -77,22 +78,22 @@ fun ManageActiveScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
     val favLimit = e.favoritesLimit
     val alertLimit = e.alertsLimit
 
-    ScreenScaffold(title = "Favoris et alertes actifs", onBack = onBack) { padding ->
+    ScreenScaffold(title = tr("Favoris et alertes actifs", "Active favourites and alerts"), onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             if (favLimit == null) {
-                Text("Avec Premium, tous vos favoris et toutes vos alertes sont actifs.", style = MaterialTheme.typography.bodyLarge)
+                Text(tr("Avec Premium, tous vos favoris et toutes vos alertes sont actifs.", "With Premium, all your favourites and alerts are active."), style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(
-                    "Version gratuite : $favLimit favoris et $alertLimit alertes actifs. Les autres sont conservés, " +
-                        "restent consultables par la recherche et la carte, et seront réactivés automatiquement avec Premium.",
+                    tr("Version gratuite : $favLimit favoris et $alertLimit alertes actifs. Les autres sont conservés, ", "Free version: $favLimit favourites and $alertLimit alerts active. The others are kept, ") +
+                        tr("restent consultables par la recherche et la carte, et seront réactivés automatiquement avec Premium.", "remain viewable through search and the map, and will be reactivated automatically with Premium."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             HydroCard {
-                Text("Favoris (${keys.size})", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Favoris (${keys.size})", "Favourites (${keys.size})"), style = MaterialTheme.typography.titleMedium)
                 val current = active ?: keys.toSet()
                 keys.forEach { k ->
                     val on = k in current
@@ -110,18 +111,18 @@ fun ManageActiveScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                         val (cat, name) = labels[k] ?: ("…" to "")
                         Column(Modifier.padding(start = Spacing.sm).weight(1f)) {
                             Text(name, style = MaterialTheme.typography.bodyLarge)
-                            Text(cat + if (on) "" else " · inactif", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(cat + if (on) "" else tr(" · inactif", " · inactive"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         androidx.compose.material3.IconButton(onClick = { scope.launch { c.premium.removeFavorite(k) } }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Retirer $name des favoris")
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = tr("Retirer $name des favoris", "Remove $name from favourites"))
                         }
                     }
                 }
-                if (keys.isEmpty()) Text("Aucun favori.", style = MaterialTheme.typography.bodyMedium)
+                if (keys.isEmpty()) Text(tr("Aucun favori.", "No favourite."), style = MaterialTheme.typography.bodyMedium)
             }
             HydroCard {
                 val enabled = rules.filter { it.enabled }
-                Text("Alertes activées (${enabled.size})", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Alertes activées (${enabled.size})", "Enabled alerts (${enabled.size})"), style = MaterialTheme.typography.titleMedium)
                 enabled.forEach { r ->
                     val on = r.id in activeAlerts
                     val canCheck = alertLimit == null || on || activeAlerts.size < alertLimit
@@ -138,16 +139,16 @@ fun ManageActiveScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                         Column(Modifier.padding(start = Spacing.sm)) {
                             Text(r.label.ifBlank { r.stationName }, style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                r.stationName + if (on) "" else " · suspendue (version gratuite)",
+                                r.stationName + if (on) "" else tr(" · suspendue (version gratuite)", " · suspended (free version)"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                 }
-                if (enabled.isEmpty()) Text("Aucune alerte activée.", style = MaterialTheme.typography.bodyMedium)
+                if (enabled.isEmpty()) Text(tr("Aucune alerte activée.", "No enabled alert."), style = MaterialTheme.typography.bodyMedium)
             }
-            if (!e.premium) Button(onClick = onOpenPremium, modifier = Modifier.fillMaxWidth()) { Text("Découvrir Premium") }
+            if (!e.premium) Button(onClick = onOpenPremium, modifier = Modifier.fillMaxWidth()) { Text(tr("Découvrir Premium", "Discover Premium")) }
         }
     }
 }

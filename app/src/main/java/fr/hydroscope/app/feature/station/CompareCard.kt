@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.designsystem.revealOnAppear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -91,15 +92,15 @@ internal fun CompareCard(vm: StationViewModel) {
     var years by rememberSaveable { mutableStateOf<Int?>(1) }
     var log by rememberSaveable { mutableStateOf(true) }
 
-    SectionCard("Comparer avec d'autres stations", subtitle = "Débits moyens journaliers superposés (jusqu'à ${MAX_COMPARED + 1} stations)") {
+    SectionCard(tr("Comparer avec d'autres stations", "Compare with other stations"), subtitle = tr("Débits moyens journaliers superposés (jusqu'à ${MAX_COMPARED + 1} stations)", "Daily mean flows overlaid (up to ${MAX_COMPARED + 1} stations)")) {
         if (cs.candidates.isEmpty()) {
             Text(
-                "Ajoute d'autres stations à tes favoris : elles apparaîtront ici pour être comparées à celle-ci.",
+                tr("Ajoute d'autres stations à tes favoris : elles apparaîtront ici pour être comparées à celle-ci.", "Add other stations to your favourites: they will appear here to be compared with this one."),
                 style = MaterialTheme.typography.bodyMedium,
             )
             return@SectionCard
         }
-        Text("Stations favorites à ajouter", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Stations favorites à ajouter", "Favourite stations to add"), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             cs.candidates.forEach { st ->
                 val on = cs.selected.any { it.station.id == st.id }
@@ -108,13 +109,13 @@ internal fun CompareCard(vm: StationViewModel) {
         }
         if (cs.selected.isEmpty()) return@SectionCard
 
-        Text("Échelle", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Échelle", "Scale"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CompareScale.entries.forEach { sc -> FilterChip(selected = scale == sc, onClick = { scale = sc }, label = { Text("${sc.label} (${sc.unit})") }) }
         }
-        Text("Période", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Période", "Period"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(1 to "1 an", 5 to "5 ans", 20 to "20 ans", null to "Toute la chronique").forEach { (n, l) ->
+            listOf(1 to tr("1 an", "1 year"), 5 to tr("5 ans", "5 years"), 20 to tr("20 ans", "20 years"), null to tr("Toute la chronique", "Whole record")).forEach { (n, l) ->
                 FilterChip(selected = years == n, onClick = { years = n }, label = { Text(l) })
             }
         }
@@ -131,13 +132,13 @@ internal fun CompareCard(vm: StationViewModel) {
             } to out
         }
         val loadingCount = all.count { it.loading }
-        if (loadingCount > 0) Text("Téléchargement de $loadingCount chronique(s)…", style = MaterialTheme.typography.bodySmall)
+        if (loadingCount > 0) Text(tr("Téléchargement de $loadingCount chronique(s)…", "Downloading $loadingCount record(s)…"), style = MaterialTheme.typography.bodySmall)
         all.filter { it.error != null }.forEach {
             Text("${shortName(it)} : ${it.error}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         if (excluded.isNotEmpty()) {
             Text(
-                "Non affichées à cette échelle (${if (scale == CompareScale.SPECIFIC) "surface du bassin non publiée" else "module non calculable : moins de 5 années complètes"}) : ${excluded.joinToString()}.",
+                tr("Non affichées à cette échelle (${if (scale == CompareScale.SPECIFIC) "surface du bassin non publiée" else "module non calculable : moins de 5 années complètes"}) : ${excluded.joinToString()}.", "Not shown at this scale (${if (scale == CompareScale.SPECIFIC) "catchment area not published" else "mean annual flow not computable: fewer than 5 complete years"}): ${excluded.joinToString()}."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -145,7 +146,7 @@ internal fun CompareCard(vm: StationViewModel) {
         if (series.isNotEmpty()) {
             MultiSeriesChart(series, log, scale.unit)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Échelle logarithmique", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(tr("Échelle logarithmique", "Logarithmic scale"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = log, onCheckedChange = { log = it })
             }
             Legend(series)
@@ -158,14 +159,14 @@ internal fun CompareCard(vm: StationViewModel) {
         }
         if (lags.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text("Décalage temporel avec ${shortName(ref)}", style = MaterialTheme.typography.titleSmall)
-            TableRow(listOf("Station", "Décalage", "Corrélation"), header = true, weights = listOf(1.8f, 1.2f, 0.9f))
+            Text(tr("Décalage temporel avec ${shortName(ref)}", "Time lag with ${shortName(ref)}"), style = MaterialTheme.typography.titleSmall)
+            TableRow(listOf(tr("Station", "Station"), tr("Décalage", "Lag"), tr("Corrélation", "Correlation")), header = true, weights = listOf(1.8f, 1.2f, 0.9f))
             lags.forEach { (c, l) ->
                 val lag = when {
                     l == null -> "—"
-                    l.lagDays == 0 -> "même jour"
-                    l.lagDays > 0 -> "${l.lagDays} j après"
-                    else -> "${-l.lagDays} j avant"
+                    l.lagDays == 0 -> tr("même jour", "same day")
+                    l.lagDays > 0 -> tr("${l.lagDays} j après", "${l.lagDays} d later")
+                    else -> tr("${-l.lagDays} j avant", "${-l.lagDays} d earlier")
                 }
                 TableRow(
                     listOf(shortName(c), lag, l?.let { FrenchFormat.number(it.correlation, 2) } ?: "—"),
@@ -173,15 +174,15 @@ internal fun CompareCard(vm: StationViewModel) {
                 )
             }
             Text(
-                "Décalage de 0 à 10 jours qui rend les débits journaliers des deux stations les plus ressemblants, sur les 10 dernières années " +
-                    "(au moins ${Compare.MIN_OVERLAP} jours communs). Une station « après » réagit plus tard : souvent l'aval. C'est une ressemblance statistique au pas journalier, " +
-                    "pas un temps de propagation mesuré ; une corrélation faible rend le décalage peu fiable.",
+                tr("Décalage de 0 à 10 jours qui rend les débits journaliers des deux stations les plus ressemblants, sur les 10 dernières années ", "Lag of 0 to 10 days that makes the daily flows of the two stations most alike, over the last 10 years ") +
+                    tr("(au moins ${Compare.MIN_OVERLAP} jours communs). Une station « après » réagit plus tard : souvent l'aval. C'est une ressemblance statistique au pas journalier, ", "(at least ${Compare.MIN_OVERLAP} days in common). A station marked “later” reacts later: often downstream. This is a statistical similarity at daily time step, ") +
+                    tr("pas un temps de propagation mesuré ; une corrélation faible rend le décalage peu fiable.", "not a measured travel time; a weak correlation makes the lag unreliable."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
             )
         }
         Text(
-            "Seuls les débits sont comparés : les hauteurs de stations différentes ne le sont pas (zéros d'échelle différents). Valeurs « incorrectes » exclues.",
+            tr("Seuls les débits sont comparés : les hauteurs de stations différentes ne le sont pas (zéros d'échelle différents). Valeurs « incorrectes » exclues.", "Only flows are compared: levels of different stations are not (different gauge zeros). “Incorrect” values excluded."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(top = 6.dp),
@@ -228,7 +229,7 @@ private fun MultiSeriesChart(series: List<Series>, logY: Boolean, unit: String) 
     Canvas(
         Modifier.fillMaxWidth().height(280.dp)
             .revealOnAppear()
-            .semantics { contentDescription = "Débits de ${series.size} stations superposés" }
+            .semantics { contentDescription = tr("Débits de ${series.size} stations superposés", "Flows of ${series.size} stations overlaid") }
             .pointerInput(series) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

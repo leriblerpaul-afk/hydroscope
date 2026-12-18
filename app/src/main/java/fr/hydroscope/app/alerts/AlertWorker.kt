@@ -1,5 +1,6 @@
 package fr.hydroscope.app.alerts
 
+import fr.hydroscope.core.model.i18n.tr
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -41,13 +42,13 @@ object Notifier {
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALERTS, "Alertes personnelles", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Franchissement d'un seuil que vous avez choisi, et dépassement prévu par Vigicrues"
+            NotificationChannel(CHANNEL_ALERTS, tr("Alertes personnelles", "Personal alerts"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("Franchissement d'un seuil que vous avez choisi, et dépassement prévu par Vigicrues", "A threshold you chose has been crossed, or Vigicrues forecasts an exceedance")
             },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_SUMMARY, "Résumé du matin", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Chaque matin, si vous l'avez activé : vos stations suivies et la vigilance crues"
+            NotificationChannel(CHANNEL_SUMMARY, tr("Résumé du matin", "Morning summary"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = tr("Chaque matin, si vous l'avez activé : vos stations suivies et la vigilance crues", "Every morning, if you turned it on: your followed stations and the flood warning")
             },
         )
     }
@@ -154,22 +155,23 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
     ) {
         val ctx = applicationContext
         val v = { x: Double -> FrenchFormat.valueWithUnit(quantity, x) }
-        val what = if (quantity == Quantity.DISCHARGE) "Débit" else "Hauteur"
+        val what = if (quantity == Quantity.DISCHARGE) tr("Débit", "Flow") else tr("Hauteur", "Level")
         val seuil = "${r.label.ifBlank { "seuil" }} (${r.directionEnum.symbol} ${v(r.threshold)})"
         val zone = Zones.PARIS
-        val when_ = at?.let { " le ${FrenchDates.dateTime(it, zone)}" }.orEmpty()
-        val footer = "\nAlerte personnelle HydroScope, pas une vigilance officielle."
+        val when_ = at?.let { tr(" le ${FrenchDates.dateTime(it, zone)}", " on ${FrenchDates.dateTime(it, zone)}") }.orEmpty()
+        val footer = tr("\nAlerte personnelle HydroScope, pas une vigilance officielle.", "
+HydroScope personal alert, not an official warning.")
         when {
             e.notifyStart && latest != null -> Notifier.show(
                 ctx, "rule-${r.id}",
-                if (r.directionEnum == AlertLogic.Direction.ABOVE) "⚠ ${r.stationName} : $seuil dépassé" else "${r.stationName} : sous $seuil",
-                "$what mesuré ${v(latest)}$when_.$footer",
+                if (r.directionEnum == AlertLogic.Direction.ABOVE) tr("⚠ ${r.stationName} : $seuil dépassé", "⚠ ${r.stationName}: $seuil exceeded") else tr("${r.stationName} : sous $seuil", "${r.stationName}: below $seuil"),
+                tr("$what mesuré ${v(latest)}$when_.$footer", "$what measured ${v(latest)}$when_.$footer"),
                 r.stationId,
             )
             e.notifyEnd && latest != null -> Notifier.show(
                 ctx, "rule-${r.id}",
-                if (r.directionEnum == AlertLogic.Direction.ABOVE) "${r.stationName} : retour sous $seuil" else "${r.stationName} : retour au-dessus de $seuil",
-                "$what mesuré ${v(latest)}$when_.$footer",
+                if (r.directionEnum == AlertLogic.Direction.ABOVE) tr("${r.stationName} : retour sous $seuil", "${r.stationName}: back below $seuil") else tr("${r.stationName} : retour au-dessus de $seuil", "${r.stationName}: back above $seuil"),
+                tr("$what mesuré ${v(latest)}$when_.$footer", "$what measured ${v(latest)}$when_.$footer"),
                 r.stationId,
             )
             e.notifyForecast -> {
@@ -177,10 +179,11 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 val peak = forecast.maxByOrNull { it.mean }
                 Notifier.show(
                     ctx, "rule-${r.id}",
-                    "Prévision Vigicrues : ${r.stationName} dépasserait $seuil",
-                    "Vigicrues prévoit ${v(hit.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone)}" +
-                        (peak?.let { ", jusqu'à ${v(it.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone)}." } ?: ".") +
-                        "\nPrévision officielle Vigicrues ; alerte personnelle HydroScope.",
+                    tr("Prévision Vigicrues : ${r.stationName} dépasserait $seuil", "Vigicrues forecast: ${r.stationName} would exceed $seuil"),
+                    tr("Vigicrues prévoit ${v(hit.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone)}", "Vigicrues forecasts ${v(hit.mean)} on ${FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone)}") +
+                        (peak?.let { tr(", jusqu'à ${v(it.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone)}.", ", up to ${v(it.mean)} on ${FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone)}.") } ?: ".") +
+                        tr("\nPrévision officielle Vigicrues ; alerte personnelle HydroScope.", "
+Official Vigicrues forecast; HydroScope personal alert."),
                     r.stationId,
                 )
             }

@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,7 +57,7 @@ import fr.hydroscope.core.hydrology.RefValues
 import fr.hydroscope.core.model.ReadingMode
 import fr.hydroscope.core.model.StationId
 
-private val TABS = listOf("Direct", "Historique", "Statistiques", "Analyses", "Infos")
+private val TABS = listOf(tr("Direct", "Live"), tr("Historique", "History"), tr("Statistiques", "Statistics"), tr("Analyses", "Analyses"), tr("Infos", "Info"))
 private const val ANALYSES_TAB = 3
 
 @Composable
@@ -70,7 +71,7 @@ fun StationScreen(
     val container = LocalAppContainer.current
     val id = remember(stationId) { StationId.parse(stationId) }
     if (id == null) {
-        ScreenScaffold(title = "Station", onBack = onBack) { p -> ErrorState("Identifiant de station invalide.", Modifier.padding(p)) }
+        ScreenScaffold(title = tr("Station", "Station"), onBack = onBack) { p -> ErrorState(tr("Identifiant de station invalide.", "Invalid station identifier."), Modifier.padding(p)) }
         return
     }
     val vm: StationViewModel = viewModel(key = stationId) { StationViewModel(container, id) }
@@ -82,11 +83,11 @@ fun StationScreen(
 
     when {
         state.notFound -> {
-            ScreenScaffold(title = "Station", onBack = onBack) { p -> ErrorState("Cette station est introuvable dans le référentiel.", Modifier.padding(p)) }
+            ScreenScaffold(title = tr("Station", "Station"), onBack = onBack) { p -> ErrorState(tr("Cette station est introuvable dans le référentiel.", "This station cannot be found in the directory."), Modifier.padding(p)) }
             return
         }
         state.station == null -> {
-            ScreenScaffold(title = "Station", onBack = onBack) { p -> LoadingState("Chargement de la station…", Modifier.padding(p)) }
+            ScreenScaffold(title = tr("Station", "Station"), onBack = onBack) { p -> LoadingState(tr("Chargement de la station…", "Loading the station…"), Modifier.padding(p)) }
             return
         }
     }
@@ -147,7 +148,7 @@ private fun StationHeader(
     WaveHeader(background = bg, waveHeight = 22.dp) {
         Column(Modifier.statusBarsPadding().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 34.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Retour", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Retour", "Back"), tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     Text(
                         st.riverLabel?.let { FrenchFormat.placeName(it) } ?: st.label,
@@ -171,18 +172,18 @@ private fun StationHeader(
                 IconButton(onClick = onToggleReadingMode) {
                     Icon(
                         if (expert) Icons.Outlined.Science else Icons.Outlined.School,
-                        contentDescription = if (expert) "Mode expert actif, passer en mode grand public" else "Mode grand public actif, passer en mode expert",
+                        contentDescription = if (expert) tr("Mode expert actif, passer en mode grand public", "Expert mode on, switch to general public mode") else tr("Mode grand public actif, passer en mode expert", "General public mode on, switch to expert mode"),
                         tint = Color.White,
                     )
                 }
                 IconButton(onClick = onToggleFavorite) {
                     Icon(
                         if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                        contentDescription = if (favorite) "Retirer des favoris" else "Ajouter aux favoris",
+                        contentDescription = if (favorite) tr("Retirer des favoris", "Remove from favourites") else tr("Ajouter aux favoris", "Add to favourites"),
                         tint = Color.White,
                     )
                 }
-                IconButton(onClick = { shareStation(context, state) }) { Icon(Icons.Outlined.Share, contentDescription = "Partager", tint = Color.White) }
+                IconButton(onClick = { shareStation(context, state) }) { Icon(Icons.Outlined.Share, contentDescription = tr("Partager", "Share"), tint = Color.White) }
             }
             val q = state.discharge?.latest
             val h = state.height?.latest
@@ -191,7 +192,7 @@ private fun StationHeader(
                 if (q != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Débit ${FrenchFormat.discharge(q.value)} mètres cubes par seconde" },
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr("Débit ${FrenchFormat.discharge(q.value)} mètres cubes par seconde", "Flow ${FrenchFormat.discharge(q.value)} cubic metres per second") },
                     ) {
                         Text(rollingDischarge(q.value), style = BigNumberStyle, color = Color.White)
                         Spacer(Modifier.width(4.dp))
@@ -212,7 +213,7 @@ private fun StationHeader(
                 val trend = (state.discharge?.trend ?: state.height?.trend)?.main
                 if (trend != null) {
                     Column(horizontalAlignment = Alignment.End) {
-                        Icon(trendIcon(trend.direction), contentDescription = "Tendance ${trend.direction.label}", tint = Color.White, modifier = Modifier.padding(bottom = 2.dp))
+                        Icon(trendIcon(trend.direction), contentDescription = tr("Tendance ${trend.direction.label}", "Trend ${trend.direction.label}"), tint = Color.White, modifier = Modifier.padding(bottom = 2.dp))
                         Text(trend.direction.label, style = MaterialTheme.typography.labelSmall, color = white85)
                     }
                 }
@@ -221,9 +222,9 @@ private fun StationHeader(
                 val t = (q ?: h)?.time
                 Text(
                     when {
-                        t != null -> "Mesure ${FrenchDates.relative(t, state.now, state.zone)} · temps réel brut"
-                        state.realtimeLoading -> "Recherche des mesures récentes…"
-                        else -> "Aucune mesure récente sur 30 jours"
+                        t != null -> tr("Mesure ${FrenchDates.relative(t, state.now, state.zone)} · temps réel brut", "Reading ${FrenchDates.relative(t, state.now, state.zone)} · raw real-time")
+                        state.realtimeLoading -> tr("Recherche des mesures récentes…", "Looking for recent measurements…")
+                        else -> tr("Aucune mesure récente sur 30 jours", "No recent measurement in 30 days")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = white85,
@@ -232,12 +233,12 @@ private fun StationHeader(
                 if (flowState != null) {
                     FlowStatePill(flowState, background = Color.White.copy(alpha = 0.9f))
                 } else if (!state.realtimeLoading && t == null) {
-                    IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser", tint = Color.White) }
+                    IconButton(onClick = onRefresh) { Icon(Icons.Outlined.Refresh, contentDescription = tr("Actualiser", "Refresh"), tint = Color.White) }
                 }
             }
             if (!hasQ && h != null && !state.dailyLoading && state.daily.isEmpty()) {
                 Text(
-                    "Station de hauteur – pas de débit publié",
+                    tr("Station de hauteur – pas de débit publié", "Level station – no flow published"),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
                     modifier = Modifier.padding(start = 16.dp, top = 4.dp),
@@ -252,8 +253,8 @@ internal fun refCandidates(ref: RefValues): List<fr.hydroscope.core.designsystem
     ref.module?.let { fr.hydroscope.core.designsystem.charts.RefLine(fr.hydroscope.core.model.i18n.tr("Module", "Mean annual flow"), it, fr.hydroscope.core.designsystem.Palette.Vert) },
     ref.qmna5?.let { fr.hydroscope.core.designsystem.charts.RefLine("QMNA5", it, fr.hydroscope.core.designsystem.EtatColors.Critique) },
     ref.q2?.let { fr.hydroscope.core.designsystem.charts.RefLine(fr.hydroscope.core.model.i18n.tr("Crue 2 ans", "2-year flood"), it, fr.hydroscope.core.designsystem.Palette.Canard) },
-    ref.q5?.let { fr.hydroscope.core.designsystem.charts.RefLine("Crue 5 ans", it, fr.hydroscope.core.designsystem.EtatColors.Crue) },
-    ref.q10?.let { fr.hydroscope.core.designsystem.charts.RefLine("Crue 10 ans", it, fr.hydroscope.core.designsystem.Palette.Marine) },
+    ref.q5?.let { fr.hydroscope.core.designsystem.charts.RefLine(tr("Crue 5 ans", "5-year flood"), it, fr.hydroscope.core.designsystem.EtatColors.Crue) },
+    ref.q10?.let { fr.hydroscope.core.designsystem.charts.RefLine(tr("Crue 10 ans", "10-year flood"), it, fr.hydroscope.core.designsystem.Palette.Marine) },
 )
 
 /**

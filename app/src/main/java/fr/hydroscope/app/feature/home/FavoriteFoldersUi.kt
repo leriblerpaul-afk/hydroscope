@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.home
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,9 +32,9 @@ import fr.hydroscope.app.favorites.Folders
 internal fun FolderModeBar(byFolder: Boolean, onMode: (Boolean) -> Unit, onManage: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(selected = !byFolder, onClick = { onMode(false) }, label = { Text("Par cours d'eau") })
-            FilterChip(selected = byFolder, onClick = { onMode(true) }, label = { Text("Par dossier") })
-            TextButton(onClick = onManage) { Text("Dossiers…") }
+            FilterChip(selected = !byFolder, onClick = { onMode(false) }, label = { Text(tr("Par cours d'eau", "By river")) })
+            FilterChip(selected = byFolder, onClick = { onMode(true) }, label = { Text(tr("Par dossier", "By folder")) })
+            TextButton(onClick = onManage) { Text(tr("Dossiers…", "Folders…")) }
         }
     }
 }
@@ -45,7 +46,7 @@ internal fun MoveToFolderDialog(label: String, folders: Folders, current: String
     var newName by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ranger « $label »") },
+        title = { Text(tr("Ranger « $label »", "Move “$label”")) },
         text = {
             Column {
                 (listOf<String?>(null) + folders.names).forEach { n ->
@@ -60,14 +61,14 @@ internal fun MoveToFolderDialog(label: String, folders: Folders, current: String
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it.take(40) },
-                    label = { Text("Ou nouveau dossier") },
+                    label = { Text(tr("Ou nouveau dossier", "Or new folder")) },
                     singleLine = true,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onDone(choice, newName.takeIf { it.isNotBlank() }) }) { Text("Ranger") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        confirmButton = { TextButton(onClick = { onDone(choice, newName.takeIf { it.isNotBlank() }) }) { Text(tr("Ranger", "Move")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annuler", "Cancel")) } },
     )
 }
 
@@ -76,37 +77,37 @@ internal fun ManageFoldersDialog(folders: Folders, onDismiss: () -> Unit, onCrea
     var newName by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Mes dossiers") },
+        title = { Text(tr("Mes dossiers", "My folders")) },
         text = {
             Column {
                 if (folders.names.isEmpty()) {
-                    Text("Aucun dossier pour l'instant (exemples : un bassin versant, un territoire, un projet).", style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Aucun dossier pour l'instant (exemples : un bassin versant, un territoire, un projet).", "No folder yet (examples: a catchment, an area, a project)."), style = MaterialTheme.typography.bodyMedium)
                 }
                 folders.names.forEach { n ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val count = folders.assign.values.count { it == n }
                         Text("$n ($count)", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { onDelete(n) }) { Icon(Icons.Outlined.Delete, contentDescription = "Supprimer le dossier $n (les stations restent en favoris)") }
+                        IconButton(onClick = { onDelete(n) }) { Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer le dossier $n (les stations restent en favoris)", "Delete folder $n (stations stay in favourites)")) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     OutlinedTextField(
                         value = newName,
                         onValueChange = { newName = it.take(40) },
-                        label = { Text("Nouveau dossier") },
+                        label = { Text(tr("Nouveau dossier", "New folder")) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { onCreate(newName); newName = "" }, enabled = newName.isNotBlank()) { Text("Créer") }
+                    TextButton(onClick = { onCreate(newName); newName = "" }, enabled = newName.isNotBlank()) { Text(tr("Créer", "Create")) }
                 }
                 Text(
-                    "Supprimer un dossier ne retire pas ses stations des favoris.",
+                    tr("Supprimer un dossier ne retire pas ses stations des favoris.", "Deleting a folder does not remove its stations from favourites."),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Fermer", "Close")) } },
     )
 }

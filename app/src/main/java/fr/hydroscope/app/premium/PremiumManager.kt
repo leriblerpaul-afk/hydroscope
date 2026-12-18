@@ -1,5 +1,6 @@
 package fr.hydroscope.app.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import android.app.Activity
 import android.content.Context
 import fr.hydroscope.app.alerts.AlertRule
@@ -55,32 +56,32 @@ private data class PremiumFile(
 /** Moments de proposition Premium (cahier des charges § 27), toujours fermables. */
 enum class LimitPrompt(val title: String, val message: String) {
     FAVORITES(
-        "Cinq favoris en version gratuite",
-        "Vous suivez déjà cinq stations. Avec HydroScope Premium, suivez tous les cours d'eau, nappes et sites qui vous intéressent, sans limite commerciale. Aucun favori existant n'a été retiré.",
+        tr("Cinq favoris en version gratuite", "Five favourites in the free version"),
+        tr("Vous suivez déjà cinq stations. Avec HydroScope Premium, suivez tous les cours d'eau, nappes et sites qui vous intéressent, sans limite commerciale. Aucun favori existant n'a été retiré.", "You already follow five stations. With HydroScope Premium, follow all the rivers, aquifers and sites you care about, with no commercial limit. No existing favourite has been removed."),
     ),
     ALERTS(
-        "Deux alertes actives en version gratuite",
-        "Vous avez déjà deux alertes actives. Avec HydroScope Premium, configurez des alertes sur toutes les stations qui comptent pour vous. Vous pouvez aussi désactiver une alerte existante.",
+        tr("Deux alertes actives en version gratuite", "Two active alerts in the free version"),
+        tr("Vous avez déjà deux alertes actives. Avec HydroScope Premium, configurez des alertes sur toutes les stations qui comptent pour vous. Vous pouvez aussi désactiver une alerte existante.", "You already have two active alerts. With HydroScope Premium, set up alerts on all the stations that matter to you. You can also turn off an existing alert."),
     ),
     HISTORY(
-        "Historique complet avec Premium",
-        "La version gratuite affiche une période récente, différente selon le type de données. HydroScope Premium donne accès à l'intégralité des chroniques disponibles.",
+        tr("Historique complet avec Premium", "Full history with Premium"),
+        tr("La version gratuite affiche une période récente, différente selon le type de données. HydroScope Premium donne accès à l'intégralité des chroniques disponibles.", "The free version shows a recent period, which differs by data type. HydroScope Premium gives access to all available records."),
     ),
     ADVANCED_STATS(
-        "Statistiques avancées avec Premium",
-        "Débits caractéristiques d'étiage (QMNA5, VCN), courbe des débits classés, périodes de retour et comparaisons interannuelles sont réservés à HydroScope Premium.",
+        tr("Statistiques avancées avec Premium", "Advanced statistics with Premium"),
+        tr("Débits caractéristiques d'étiage (QMNA5, VCN), courbe des débits classés, périodes de retour et comparaisons interannuelles sont réservés à HydroScope Premium.", "Characteristic low flows (QMNA5, VCN), flow duration curve, return periods and year-on-year comparisons are reserved for HydroScope Premium."),
     ),
     CSV_EXPORT(
-        "Export CSV avec Premium",
-        "L'export des chroniques au format CSV est réservé à HydroScope Premium. Le partage des graphiques reste gratuit.",
+        tr("Export CSV avec Premium", "CSV export with Premium"),
+        tr("L'export des chroniques au format CSV est réservé à HydroScope Premium. Le partage des graphiques reste gratuit.", "Exporting records in CSV format is reserved for HydroScope Premium. Sharing charts remains free."),
     ),
     ANALYSES(
-        "Outils d'analyse avec Premium",
-        "Comparaison interannuelle, seuils et épisodes (connexion, crue, étiage), calendrier hydrologique et comparateur multistation sont réservés à HydroScope Premium.",
+        tr("Outils d'analyse avec Premium", "Analysis tools with Premium"),
+        tr("Comparaison interannuelle, seuils et épisodes (connexion, crue, étiage), calendrier hydrologique et comparateur multistation sont réservés à HydroScope Premium.", "Year-on-year comparison, thresholds and episodes (connection, flood, low flow), hydrological calendar and multi-station comparator are reserved for HydroScope Premium."),
     ),
     WIDGET(
-        "Widget à plusieurs stations avec Premium",
-        "En version gratuite, le widget affiche une station : votre premier favori actif. Avec HydroScope Premium, il affiche plusieurs stations.",
+        tr("Widget à plusieurs stations avec Premium", "Multi-station widget with Premium"),
+        tr("En version gratuite, le widget affiche une station : votre premier favori actif. Avec HydroScope Premium, il affiche plusieurs stations.", "In the free version, the widget shows one station: your first active favourite. With HydroScope Premium, it shows several stations."),
     ),
 }
 

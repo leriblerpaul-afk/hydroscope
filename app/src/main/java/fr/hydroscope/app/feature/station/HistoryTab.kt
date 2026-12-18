@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
@@ -111,11 +112,11 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { AssistChip(onClick = { vm.setHistoryRange(today.withDayOfMonth(1), today) }, label = { Text("Ce mois") }) }
-                item { AssistChip(onClick = { vm.setHistoryRange(today.withDayOfYear(1), today) }, label = { Text("Cette année") }) }
-                item { AssistChip(onClick = { vm.setHistoryRange(today.minusYears(1).withDayOfYear(1), today.minusYears(1).withMonth(12).withDayOfMonth(31)) }, label = { Text("Année ${today.year - 1}") }) }
-                item { AssistChip(onClick = { vm.setHistoryRange(today.minusYears(1), today) }, label = { Text("12 derniers mois") }) }
-                item { AssistChip(onClick = { vm.setWholeChronicle() }, label = { Text("Toute la chronique") }) }
+                item { AssistChip(onClick = { vm.setHistoryRange(today.withDayOfMonth(1), today) }, label = { Text(tr("Ce mois", "This month")) }) }
+                item { AssistChip(onClick = { vm.setHistoryRange(today.withDayOfYear(1), today) }, label = { Text(tr("Cette année", "This year")) }) }
+                item { AssistChip(onClick = { vm.setHistoryRange(today.minusYears(1).withDayOfYear(1), today.minusYears(1).withMonth(12).withDayOfMonth(31)) }, label = { Text(tr("Année ${today.year - 1}", "Year ${today.year - 1}")) }) }
+                item { AssistChip(onClick = { vm.setHistoryRange(today.minusYears(1), today) }, label = { Text(tr("12 derniers mois", "Last 12 months")) }) }
+                item { AssistChip(onClick = { vm.setWholeChronicle() }, label = { Text(tr("Toute la chronique", "Whole record")) }) }
             }
             if (s.loading != null) {
                 Column(Modifier.padding(16.dp)) {
@@ -128,7 +129,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
             }
             s.bounds?.let { (a, b) ->
                 Text(
-                    "Chronique disponible : ${dateLabel(a)} → ${dateLabel(b)}",
+                    tr("Chronique disponible : ${dateLabel(a)} → ${dateLabel(b)}", "Available record: ${dateLabel(a)} → ${dateLabel(b)}"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -136,8 +137,8 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
             }
             s.freeFrom?.let { ff ->
                 fr.hydroscope.app.feature.premium.PremiumHint(
-                    "Version gratuite : historique affiché depuis le ${FrenchDates.day(ff)} (12 derniers mois). " +
-                        "Chronique complète avec HydroScope Premium.",
+                    tr("Version gratuite : historique affiché depuis le ${FrenchDates.day(ff)} (12 derniers mois). ", "Free version: history shown since ${FrenchDates.day(ff)} (last 12 months). ") +
+                        tr("Chronique complète avec HydroScope Premium.", "Full record with HydroScope Premium."),
                     fr.hydroscope.app.premium.LimitPrompt.HISTORY,
                 )
             }
@@ -152,20 +153,20 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                 unit = unit,
                 modifier = capture.modifier.padding(horizontal = 8.dp),
                 height = 260.dp,
-                description = "Graphique ${kind?.label ?: ""}",
+                description = tr("Graphique ${kind?.label ?: ""}", "${kind?.label ?: ""} chart"),
             )
         }
         if (s.points.isNotEmpty()) {
             item {
                 val min = s.points.minBy { it.value }
                 val max = s.points.maxBy { it.value }
-                SectionCard("Synthèse", subtitle = "${dateLabel(s.points.first().day)} → ${dateLabel(s.points.last().day)}") {
-                    KeyValue("Moyenne", "${fmt(s.points.map { it.value }.average())} $unit")
-                    KeyValue("Minimum", "${fmt(min.value)} $unit · ${dateLabel(min.day)}")
-                    KeyValue("Maximum", "${fmt(max.value)} $unit · ${dateLabel(max.day)}")
-                    KeyValue("Nombre de valeurs", "${s.points.size}")
+                SectionCard(tr("Synthèse", "Summary"), subtitle = "${dateLabel(s.points.first().day)} → ${dateLabel(s.points.last().day)}") {
+                    KeyValue(tr("Moyenne", "Mean"), "${fmt(s.points.map { it.value }.average())} $unit")
+                    KeyValue(tr("Minimum", "Minimum"), "${fmt(min.value)} $unit · ${dateLabel(min.day)}")
+                    KeyValue(tr("Maximum", "Maximum"), "${fmt(max.value)} $unit · ${dateLabel(max.day)}")
+                    KeyValue(tr("Nombre de valeurs", "Number of values"), "${s.points.size}")
                     val validated = s.points.count { it.statusCode == 16 }
-                    KeyValue("Valeurs validées", "${validated * 100 / s.points.size} %")
+                    KeyValue(tr("Valeurs validées", "Validated values"), "${validated * 100 / s.points.size} %")
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
@@ -178,14 +179,14 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                                 colors,
                                 title = chartTitle(station),
                                 subtitle = "${kind?.label ?: ""} (${unit}) · ${dateLabel(s.points.first().day)} → ${dateLabel(s.points.last().day)}",
-                                source = chartSource(station, "élaborées (${kind?.code}), $validated % validées"),
+                                source = chartSource(station, tr("élaborées (${kind?.code}), $validated % validées", "processed (${kind?.code}), $validated% validated")),
                                 fileName = "${st.id.code}_${kind?.code}_${s.from}_${s.to}.png",
                             )
                         }
                     },
                 ) {
                     Icon(Icons.Outlined.Image, null)
-                    Text("  Partager l'image")
+                    Text(tr("  Partager l'image", "  Share image"))
                 }
                 OutlinedButton(
                     onClick = {
@@ -210,13 +211,13 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                     },
                 ) {
                     Icon(Icons.Outlined.FileDownload, null)
-                    Text("  Exporter en CSV")
+                    Text(tr("  Exporter en CSV", "  Export as CSV"))
                     fr.hydroscope.app.feature.premium.PremiumLabel()
                 }
                 }
                 Column(Modifier.padding(horizontal = 20.dp)) {
-                    Text("Tableau (le plus récent en premier)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    TableRow(listOf("Date", unit, "Statut", "Qualif."), header = true, weights = listOf(1.2f, 1f, 1f, 0.9f))
+                    Text(tr("Tableau (le plus récent en premier)", "Table (most recent first)"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    TableRow(listOf(tr("Date", "Date"), unit, tr("Statut", "Status"), "Qualif."), header = true, weights = listOf(1.2f, 1f, 1f, 0.9f))
                     HorizontalDivider()
                 }
             }
@@ -277,7 +278,7 @@ private fun DateDialog(initial: LocalDate, minYear: Int, onDismiss: () -> Unit, 
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onDismiss()
             }) { Text("OK") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annuler", "Cancel")) } },
     ) {
         DatePicker(state = state, showModeToggle = true)
     }
