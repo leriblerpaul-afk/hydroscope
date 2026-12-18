@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.map
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,7 @@ internal fun MapLayersSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("Fond de carte", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Fond de carte", "Base map"), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 BaseLayer.entries.forEach { b ->
@@ -61,8 +62,8 @@ internal fun MapLayersSheet(
             }
             Spacer(Modifier.height(20.dp))
             Text("Par-dessus", style = MaterialTheme.typography.titleMedium)
-            OverlayRow(Icons.Outlined.Warning, "Vigilance crues", "Couleurs officielles Vigicrues des tronçons surveillés", vigilance, onVigilance)
-            OverlayRow(Icons.Outlined.Water, "Cours d'eau", "Rivières et ruisseaux de l'IGN, plus visibles", rivers, onRivers)
+            OverlayRow(Icons.Outlined.Warning, tr("Vigilance crues", "Flood warning"), tr("Couleurs officielles Vigicrues des tronçons surveillés", "Official Vigicrues colours of monitored sections"), vigilance, onVigilance)
+            OverlayRow(Icons.Outlined.Water, tr("Cours d'eau", "Rivers"), tr("Rivières et ruisseaux de l'IGN, plus visibles", "IGN rivers and streams, more visible"), rivers, onRivers)
         }
     }
 }
@@ -73,9 +74,9 @@ private fun BaseLayer.icon(): ImageVector = when (this) {
 }
 
 private fun BaseLayer.hint(): String = when (this) {
-    BaseLayer.GRIS -> "Discret, met les stations en valeur"
-    BaseLayer.PLAN -> "Plan IGN en couleurs"
-    BaseLayer.PHOTO -> "Vue aérienne"
+    BaseLayer.GRIS -> tr("Discret, met les stations en valeur", "Subtle, highlights the stations")
+    BaseLayer.PLAN -> tr("Plan IGN en couleurs", "IGN map in colour")
+    BaseLayer.PHOTO -> tr("Vue aérienne", "Aerial view")
 }
 
 @Composable

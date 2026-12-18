@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -35,7 +36,7 @@ fun InactiveFavoriteBadge(key: String, modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            " Favori inactif (version gratuite) · conservé",
+            tr(" Favori inactif (version gratuite) · conservé", " Inactive favourite (free version) · kept"),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

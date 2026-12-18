@@ -16,7 +16,7 @@ HydroScope ne demande aucun compte, n'affiche aucune publicité, n'utilise aucun
 
 - Favoris (stations, nappes, sites de température, d'écoulement et de qualité) et choix des favoris actifs.
 - Alertes personnelles : station, seuil, dernière valeur contrôlée.
-- Réglages : mode de lecture, thème.
+- Réglages : mode de lecture, thème, langue.
 - Copie locale des données publiques consultées (référentiel des stations, mesures), pour l'usage hors connexion.
 - État de votre abonnement tel que Google Play l'a confirmé lors de la dernière vérification, et formule choisie.
 - En cas de plantage, un rapport technique local (message d'erreur), affiché au démarrage suivant. Il n'est jamais envoyé automatiquement : vous seul pouvez choisir de l'envoyer par e-mail.

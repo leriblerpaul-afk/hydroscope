@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.map
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,9 +124,9 @@ fun VigilanceLegend(shapes: List<VigilanceShape>, at: Instant?) {
             }
         }
         Text(
-            "Vigilance crues officielle Vigicrues, par tronçon" +
-                (at?.let { " · récupérée ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}" } ?: "") +
-                ". Touchez un tronçon pour son nom.",
+            tr("Vigilance crues officielle Vigicrues, par tronçon", "Official Vigicrues flood warning, by section") +
+                (at?.let { tr(" · récupérée ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}", " · retrieved ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}") } ?: "") +
+                tr(". Touchez un tronçon pour son nom.", ". Tap a section for its name."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

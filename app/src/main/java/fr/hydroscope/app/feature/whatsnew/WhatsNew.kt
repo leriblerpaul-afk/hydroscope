@@ -47,8 +47,13 @@ object WhatsNew {
         ),
     )
 
+    /** Les tests automatisés ne voient pas la fenêtre, sauf ceux qui l'activent explicitement. */
+    @androidx.annotation.VisibleForTesting
+    var enabledOverride: Boolean? = null
+
     /** Vrai si l'utilisateur vient de mettre l'appli à jour et n'a pas encore vu les nouveautés. */
     fun shouldShow(context: Context, freshInstall: Boolean): Boolean {
+        if (!(enabledOverride ?: (android.os.Build.FINGERPRINT != "robolectric"))) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val seen = prefs.getInt(KEY_SEEN, 0)
         if (freshInstall) {

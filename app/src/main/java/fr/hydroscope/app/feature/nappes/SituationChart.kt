@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.nappes
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.designsystem.revealOnAppear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -73,7 +74,7 @@ fun SituationChart(
     valueText: (Double) -> String = { "${axisLabel(it, 0.01)} m" },
     /** Échelle logarithmique (débits : étiages et crues lisibles sur le même graphique). */
     logY: Boolean = false,
-    description: String = "Graphique de situation de la nappe par rapport aux années passées",
+    description: String = tr("Graphique de situation de la nappe par rapport aux années passées", "Chart of the aquifer situation compared with past years"),
 ) {
     val measurer = rememberTextMeasurer()
     val scheme = MaterialTheme.colorScheme
@@ -230,7 +231,7 @@ fun SituationChart(
                 }
             }
             envelope.getOrNull(k - 1)?.let { e ->
-                lines += "min ${valueText(e.min)} · médiane ${valueText((e.q[3] + e.q[4]) / 2)} · max ${valueText(e.max)}" to scheme.inverseOnSurface.copy(alpha = 0.8f)
+                lines += tr("min ${valueText(e.min)} · médiane ${valueText((e.q[3] + e.q[4]) / 2)} · max ${valueText(e.max)}", "min ${valueText(e.min)} · median ${valueText((e.q[3] + e.q[4]) / 2)} · max ${valueText(e.max)}") to scheme.inverseOnSurface.copy(alpha = 0.8f)
             }
             val maxTipW = (size.width - 16.dp.toPx()).toInt().coerceAtLeast(1)
             val measured = lines.map { (s, col) -> measurer.measure(s, tipStyle.copy(color = col), constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxTipW)) }

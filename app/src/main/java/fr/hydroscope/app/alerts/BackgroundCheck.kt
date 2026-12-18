@@ -1,5 +1,6 @@
 package fr.hydroscope.app.alerts
 
+import fr.hydroscope.core.model.i18n.tr
 import android.app.ActivityManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -55,11 +56,11 @@ object BackgroundCheck {
         if (Build.VERSION.SDK_INT < 28) return null
         val b = ctx.getSystemService(UsageStatsManager::class.java)?.appStandbyBucket ?: return null
         return when {
-            b <= UsageStatsManager.STANDBY_BUCKET_ACTIVE -> "active"
-            b <= UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> "utilisée souvent"
-            b <= UsageStatsManager.STANDBY_BUCKET_FREQUENT -> "utilisée parfois (contrôles espacés)"
-            b <= UsageStatsManager.STANDBY_BUCKET_RARE -> "rarement utilisée (contrôles très espacés)"
-            else -> "restreinte (environ un contrôle par jour)"
+            b <= UsageStatsManager.STANDBY_BUCKET_ACTIVE -> tr("active", "active")
+            b <= UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> tr("utilisée souvent", "used often")
+            b <= UsageStatsManager.STANDBY_BUCKET_FREQUENT -> tr("utilisée parfois (contrôles espacés)", "used sometimes (checks spaced out)")
+            b <= UsageStatsManager.STANDBY_BUCKET_RARE -> tr("rarement utilisée (contrôles très espacés)", "rarely used (checks far apart)")
+            else -> tr("restreinte (environ un contrôle par jour)", "restricted (about one check a day)")
         }
     }
 
