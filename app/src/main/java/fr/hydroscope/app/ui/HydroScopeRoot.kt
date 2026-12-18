@@ -91,7 +91,7 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
     val context = androidx.compose.ui.platform.LocalContext.current
     var onboarding by rememberSaveable { mutableStateOf(openStation == null && fr.hydroscope.app.feature.onboarding.Onboarding.shouldShow(context)) }
     var searchAfterOnboarding by remember { mutableStateOf(false) }
-    // Nouveautés : une fois après une mise à jour (pas à la première installation).
+    // Nouveautés : après chaque mise à jour (pas à la première installation).
     var whatsNew by rememberSaveable {
         mutableStateOf(fr.hydroscope.app.feature.whatsnew.WhatsNew.shouldShow(context, freshInstall = onboarding))
     }

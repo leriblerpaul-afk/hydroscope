@@ -28,6 +28,7 @@ data class ReleaseNotes(val version: String, val itemsFr: List<String>, val item
 object WhatsNew {
     private const val PREFS = "nouveautes"
     private const val KEY_SEEN = "version_vue"
+    private const val KEY_SEEN_STAMP = "installation_vue"
 
     val history = listOf(
         ReleaseNotes(
@@ -51,21 +52,35 @@ object WhatsNew {
     @androidx.annotation.VisibleForTesting
     var enabledOverride: Boolean? = null
 
-    /** Vrai si l'utilisateur vient de mettre l'appli à jour et n'a pas encore vu les nouveautés. */
+    /**
+     * Vrai après chaque mise à jour (nouvelle version ou réinstallation par-dessus, APK perso compris),
+     * jamais à la première installation. Repère : date d'installation de cette version par Android.
+     */
     fun shouldShow(context: Context, freshInstall: Boolean): Boolean {
         if (!(enabledOverride ?: (android.os.Build.FINGERPRINT != "robolectric"))) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val seen = prefs.getInt(KEY_SEEN, 0)
         if (freshInstall) {
             markSeen(context)
             return false
         }
-        return seen < BuildConfig.VERSION_CODE && notesForCurrent() != null
+        val installed = installStamp(context)
+        val seenStamp = prefs.getLong(KEY_SEEN_STAMP, 0L)
+        val seenCode = prefs.getInt(KEY_SEEN, 0)
+        val updated = if (installed != 0L) installed != seenStamp else seenCode < BuildConfig.VERSION_CODE
+        return updated && notesForCurrent() != null
     }
 
     fun markSeen(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_SEEN, BuildConfig.VERSION_CODE).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_SEEN, BuildConfig.VERSION_CODE)
+            .putLong(KEY_SEEN_STAMP, installStamp(context))
+            .apply()
     }
+
+    /** Date de la dernière installation ou mise à jour de l'appli (0 si illisible). */
+    private fun installStamp(context: Context): Long = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    }.getOrDefault(0L)
 
     // Sans suffixe de variante (« 1.1.0-perso », « 1.1.0-debug » → « 1.1.0 »).
     fun notesForCurrent(): ReleaseNotes? = history.firstOrNull { it.version == BuildConfig.VERSION_NAME.substringBefore('-') }
