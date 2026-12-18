@@ -76,7 +76,7 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
                 )
             }
             val days = repo.refreshDays(id)
-            val tr = repo.realtime(id)
+            val realtimeResult = repo.realtime(id)
             // Calculs d'abord, fin du chargement ensuite : pas d'état intermédiaire « aucune mesure ».
             publish()
             _state.update {
@@ -84,7 +84,7 @@ class PiezoViewModel(private val c: AppContainer, private val id: String) : View
                     loading = null,
                     error = when {
                         days.isFailure && !repo.hasChronicle(id) -> tr("Historique indisponible pour le moment (Hub'Eau ne répond pas). Réessayez plus tard.", "History unavailable for now (Hub'Eau is not responding). Try again later.")
-                        days.isFailure || tr.isFailure -> tr("Actualisation impossible : données enregistrées affichées.", "Refresh impossible: saved data shown.")
+                        days.isFailure || realtimeResult.isFailure -> tr("Actualisation impossible : données enregistrées affichées.", "Refresh impossible: saved data shown.")
                         else -> null
                     },
                 )

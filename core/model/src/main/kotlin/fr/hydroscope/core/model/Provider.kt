@@ -31,8 +31,7 @@ data class DataSourceInfo(
  * le 16/12/2026) ; pages de Vigicrues, VigiEau et IGN (voir docs/DATA_SOURCES.md).
  */
 object DataSources {
-    private const val HUBEAU_LICENSE =
-        tr("Licence Ouverte Etalab (conditions générales de Hub'Eau) : réutilisation libre, y compris commerciale, en citant la source.", "Etalab Open Licence (Hub'Eau general terms): free reuse, including commercial, with the source credited.")
+    private val HUBEAU_LICENSE: String get() = tr("Licence Ouverte Etalab (conditions générales de Hub'Eau) : réutilisation libre, y compris commerciale, en citant la source.", "Etalab Open Licence (Hub'Eau general terms): free reuse, including commercial, with the source credited.")
 
     private fun hubeau(name: String, producer: String, page: String) = DataSourceInfo(
         name = name,
