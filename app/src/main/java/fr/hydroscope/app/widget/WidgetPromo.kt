@@ -95,7 +95,7 @@ fun WidgetPromo() {
                     if (widgetLimit != null) {
                         tr(" Version gratuite : le widget affiche une station. Plusieurs stations avec HydroScope Premium.", " Free version: the widget shows one station. Several stations with HydroScope Premium.")
                     } else {
-                        cap?.let { tr(" Le widget affiche $it ligne${if (it > 1) "s" else ""} à sa taille actuelle ; agrandissez-le pour en voir plus.", " The widget shows $it line${if (it > 1) "s" else ""} at its current size; enlarge it to see more.") } ?: ""
+                        cap?.let { tr(" Le widget affiche {0} ligne{1} à sa taille actuelle ; agrandissez-le pour en voir plus.", " The widget shows {0} line{1} at its current size; enlarge it to see more.", it, (if (it > 1) "s" else "")) } ?: ""
                     },
                 style = MaterialTheme.typography.bodyMedium,
             )

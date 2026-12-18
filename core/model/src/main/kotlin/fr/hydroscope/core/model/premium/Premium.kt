@@ -32,7 +32,7 @@ object FreeLimits {
     }
 
     /** Durée de la fenêtre gratuite en toutes lettres (« 1 an », « 2 ans »), pour les écrans. */
-    fun windowLabel(kind: HistoryKind): String? = window(kind)?.years?.let { y -> if (y <= 1) tr("1 an", "1 year") else tr("$y ans", "$y years") }
+    fun windowLabel(kind: HistoryKind): String? = window(kind)?.years?.let { y -> if (y <= 1) tr("1 an", "1 year") else tr("{0} ans", "{0} years", y) }
 }
 
 /** Prix de référence (affichage de secours uniquement : les prix affichés viennent de Google Play). */

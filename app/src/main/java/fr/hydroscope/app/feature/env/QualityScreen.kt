@@ -179,7 +179,7 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
             _state.update {
                 it.copy(
                     results = HistoryWindow.apply(r.getOrNull().orEmpty(), from) { x -> x.day }, loading = false, freeFrom = from,
-                    error = r.exceptionOrNull()?.let { e -> tr("Analyses indisponibles pour le moment (Hub'Eau Qualité des cours d'eau : ${e.shortCause()}).", "Analyses unavailable for now (Hub'Eau River water quality: ${e.shortCause()}).") },
+                    error = r.exceptionOrNull()?.let { e -> tr("Analyses indisponibles pour le moment (Hub'Eau Qualité des cours d'eau : {0}).", "Analyses unavailable for now (Hub'Eau River water quality: {0}).", (e.shortCause())) },
                 )
             }
         }
@@ -194,8 +194,8 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
                     bio = HistoryWindow.apply(b.getOrNull().orEmpty(), bioFrom) { x -> x.day },
                     fish = HistoryWindow.apply(f.getOrNull().orEmpty(), fishFrom) { x -> x.day },
                     bioLoading = false, freeFrom = it.freeFrom ?: bioFrom,
-                    bioError = b.exceptionOrNull()?.let { e -> tr("Hydrobiologie indisponible pour le moment (${e.shortCause()}).", "Hydrobiology unavailable for now (${e.shortCause()}).") },
-                    fishError = f.exceptionOrNull()?.let { e -> tr("Pêches indisponibles pour le moment (${e.shortCause()}).", "Fishing surveys unavailable for now (${e.shortCause()}).") },
+                    bioError = b.exceptionOrNull()?.let { e -> tr("Hydrobiologie indisponible pour le moment ({0}).", "Hydrobiology unavailable for now ({0}).", (e.shortCause())) },
+                    fishError = f.exceptionOrNull()?.let { e -> tr("Pêches indisponibles pour le moment ({0}).", "Fishing surveys unavailable for now ({0}).", (e.shortCause())) },
                 )
             }
         }
@@ -233,7 +233,7 @@ fun QualityScreen(code: String, readingMode: ReadingMode, onToggleReadingMode: (
                 style = MaterialTheme.typography.titleSmall, color = Color.White,
             )
             val white85 = Color.White.copy(alpha = 0.85f)
-            fun line(label: String, d: LocalDate?, loading: Boolean) = tr("$label : ", "$label: ") + when {
+            fun line(label: String, d: LocalDate?, loading: Boolean) = tr("{0} : ", "{0}: ", label) + when {
                 d != null -> FrenchDates.day(d)
                 loading -> tr("recherche…", "searching…")
                 else -> tr("aucun", "none")
@@ -273,7 +273,7 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
 
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            tr("Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) and the latest available result. Full history with Premium."),
+            tr("Version gratuite : résultats depuis le {0} ({1}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since {0} ({1}) and the latest available result. Full history with Premium.", (FrenchDates.day(ff)), (fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY))),
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -282,8 +282,8 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
     if (lastSample != null) {
         val months = ChronoUnit.MONTHS.between(lastSample, today)
         Text(
-            tr("Dernier prélèvement publié : ${FrenchDates.day(lastSample)}", "Latest published sample: ${FrenchDates.day(lastSample)}") +
-                if (months >= 2) tr(" (il y a $months mois : les analyses de laboratoire sont publiées avec plusieurs mois de retard).", " ($months months ago: laboratory analyses are published several months late).") else ".",
+            tr("Dernier prélèvement publié : {0}", "Latest published sample: {0}", (FrenchDates.day(lastSample))) +
+                if (months >= 2) tr(" (il y a {0} mois : les analyses de laboratoire sont publiées avec plusieurs mois de retard).", " ({0} months ago: laboratory analyses are published several months late).", months) else ".",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
         )
@@ -300,7 +300,7 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
     val param = paramName?.let { n -> QualityParam.entries.firstOrNull { it.name == n } } ?: withSeries.firstOrNull()
 
     if (latest.isNotEmpty()) {
-        SectionCard(tr("Dernières analyses", "Latest analyses"), subtitle = tr("Classe selon la grille « ${grid.short} » · toucher un paramètre pour son historique", "Class according to the “${grid.short}” grid · tap a parameter for its history")) {
+        SectionCard(tr("Dernières analyses", "Latest analyses"), subtitle = tr("Classe selon la grille « {0} » · toucher un paramètre pour son historique", "Class according to the “{0}” grid · tap a parameter for its history", grid.short)) {
             latest.forEachIndexed { i, r ->
                 if (i > 0) HorizontalDivider()
                 QualityRow(r, grid, showDate = r.day != lastSample, selected = r.param == param) { paramName = r.param.name }
@@ -318,7 +318,7 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
         val unit = series.lastOrNull()?.let { qualityUnit(it) } ?: param.unit
         val limits = grid.limits(param)
         val bandsOk = limits != null && series.all { it.classIn(grid) != null || it.belowLq }
-        SectionCard(param.label, subtitle = tr("${series.size} analyses depuis ${series.firstOrNull()?.day?.year ?: "—"}", "${series.size} analyses since ${series.firstOrNull()?.day?.year ?: "—"}") + if (unit.isNotBlank()) " · $unit" else "") {
+        SectionCard(param.label, subtitle = tr("{0} analyses depuis {1}", "{0} analyses since {1}", series.size, (series.firstOrNull()?.day?.year ?: "—")) + if (unit.isNotBlank()) " · $unit" else "") {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 withSeries.forEach { p -> FilterChip(selected = p == param, onClick = { paramName = p.name }, label = { Text(p.label) }) }
             }
@@ -331,14 +331,14 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
                 height = 240.dp,
                 showPoints = true,
                 bands = if (bandsOk && limits != null) bandsOf(limits, grid) else emptyList(),
-                description = tr("Historique des analyses : ${param.label}", "Analysis history: ${param.label}"),
+                description = tr("Historique des analyses : {0}", "Analysis history: {0}", param.label),
             )
             if (bandsOk && limits != null) {
                 ClassLegend(grid, param)
-                limits.note?.let { Text(tr("Grille ${grid.short} : $it.", "${grid.short} grid: $it."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                limits.note?.let { Text(tr("Grille {0} : {1}.", "{0} grid: {1}.", grid.short, it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 Text(
-                    if (limits == null) tr("Pas de classes pour ce paramètre dans la grille « ${grid.short} ».", "No classes for this parameter in the “${grid.short}” grid.") else tr("Unité publiée différente de celle de la grille : pas de classes.", "Published unit differs from the grid's: no classes."),
+                    if (limits == null) tr("Pas de classes pour ce paramètre dans la grille « {0} ».", "No classes for this parameter in the “{0}” grid.", grid.short) else tr("Unité publiée différente de celle de la grille : pas de classes.", "Published unit differs from the grid's: no classes."),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -366,7 +366,7 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
                     tr("et leurs partenaires plusieurs mois après le prélèvement.", "and their partners several months after sampling."),
                 style = MaterialTheme.typography.bodySmall,
             )
-            Text(tr("Grille « ${grid.short} » : ${grid.source}", "“${grid.short}” grid: ${grid.source}"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Grille « {0} » : {1}", "“{0}” grid: {1}", grid.short, grid.source), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             Text(grid.rule, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             Text(
                 tr("Les classes calculées ici sont indicatives : l'état officiel d'une masse d'eau est évalué par les agences de l'eau sur plusieurs années ", "The classes calculated here are indicative: the official status of a water body is assessed by the water agencies over several years ") +
@@ -403,7 +403,7 @@ private fun InfoTab(code: String, st: QualityStation?, title: String) {
         }
     }
     Text(
-        tr("Sources : Hub'Eau Qualité des cours d'eau (Naïades), Hydrobiologie et État piscicole (OFB), station $code. Valeurs publiées, non retouchées ; ", "Sources: Hub'Eau River water quality (Naïades), Hydrobiology and Fish status (OFB), station $code. Published values, unaltered; ") +
+        tr("Sources : Hub'Eau Qualité des cours d'eau (Naïades), Hydrobiologie et État piscicole (OFB), station {0}. Valeurs publiées, non retouchées ; ", "Sources: Hub'Eau River water quality (Naïades), Hydrobiology and Fish status (OFB), station {0}. Published values, unaltered; ", code) +
             tr("les valeurs qualifiées « incorrectes » par le producteur sont écartées.", "values qualified as “incorrect” by the producer are excluded."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(20.dp),
@@ -435,7 +435,7 @@ private fun QualityRow(r: QualityResult, grid: QualityGrid, showDate: Boolean, s
                 if (cls != null) ClassPill(grid.label(cls, r.param), grid.displayClass(cls))
                 if (showDate) {
                     Text(
-                        (if (cls != null) "  " else "") + tr("le ${FrenchDates.day(r.day)}", "on ${FrenchDates.day(r.day)}"),
+                        (if (cls != null) "  " else "") + tr("le {0}", "on {0}", (FrenchDates.day(r.day))),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -458,7 +458,7 @@ private fun YearTable(results: List<QualityResult>, grid: QualityGrid) {
     }
     if (rows.isEmpty()) return
     val years = rows.flatMap { r -> r.second.map { it.year } }.distinct().sorted().takeLast(6)
-    SectionCard(tr("Classes par année", "Classes by year"), subtitle = tr("Grille ${grid.short}, d'après les analyses publiées", "${grid.short} grid, based on published analyses")) {
+    SectionCard(tr("Classes par année", "Classes by year"), subtitle = tr("Grille {0}, d'après les analyses publiées", "{0} grid, based on published analyses", grid.short)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
             Spacer(Modifier.weight(1.6f))
             years.forEach { y -> Text("$y", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
@@ -503,7 +503,7 @@ private fun BioClassPills(i: BioIndex, v: Double) {
             i.classes(v).forEach { (g, c) ->
                 Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     ClassPill(c.label, c)
-                    Text(tr("  si ${g.name ?: ""}", "  if ${g.name ?: ""}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("  si {0}", "  if {0}", (g.name ?: "")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -518,8 +518,8 @@ private fun BioLegend(i: BioIndex) {
             val n = g.limits.map { FrenchFormat.number(it, if (i == BioIndex.I2M2) 3 else if (it % 1.0 == 0.0) 0 else 1) }
             val ops = if (g.strict) ">" else "≥"
             Text(
-                (g.name?.let { tr("IBG, $it : ", "IBG, $it: ") } ?: "") +
-                    tr("très bon $ops ${n[0]} · bon $ops ${n[1]} · moyen $ops ${n[2]} · médiocre $ops ${n[3]} · mauvais en dessous", "very good $ops ${n[0]} · good $ops ${n[1]} · moderate $ops ${n[2]} · poor $ops ${n[3]} · bad below"),
+                (g.name?.let { tr("IBG, {0} : ", "IBG, {0}: ", it) } ?: "") +
+                    tr("très bon {0} {1} · bon {0} {2} · moyen {0} {3} · médiocre {0} {4} · mauvais en dessous", "very good {0} {1} · good {0} {2} · moderate {0} {3} · poor {0} {4} · bad below", ops, (n[0]), (n[1]), (n[2]), (n[3])),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -530,7 +530,7 @@ private fun BioLegend(i: BioIndex) {
 private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            tr("Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) and the latest available result. Full history with Premium."),
+            tr("Version gratuite : résultats depuis le {0} ({1}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since {0} ({1}) and the latest available result. Full history with Premium.", (FrenchDates.day(ff)), (fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY))),
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -543,7 +543,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
         return
     }
     val shown = BioIndex.entries.filter { i -> s.bio.any { it.index == i } }
-    SectionCard(tr("Derniers indices", "Latest indices"), subtitle = tr("Hub'Eau Hydrobiologie · ${s.bio.map { it.day }.distinct().size} prélèvements", "Hub'Eau Hydrobiology · ${s.bio.map { it.day }.distinct().size} samples")) {
+    SectionCard(tr("Derniers indices", "Latest indices"), subtitle = tr("Hub'Eau Hydrobiologie · {0} prélèvements", "Hub'Eau Hydrobiology · {0} samples", (s.bio.map { it.day }.distinct().size))) {
         shown.forEachIndexed { n, i ->
             val last = s.bio.filter { it.index == i }.maxBy { it.day }
             if (n > 0) HorizontalDivider()
@@ -552,7 +552,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
                 Column(Modifier.weight(1f)) {
                     Text("${i.short} · ${i.group}", style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        tr("${FrenchFormat.number(last.value, i.decimals)} le ${FrenchDates.day(last.day)}", "${FrenchFormat.number(last.value, i.decimals)} on ${FrenchDates.day(last.day)}"),
+                        tr("{0} le {1}", "{0} on {1}", (FrenchFormat.number(last.value, i.decimals)), (FrenchDates.day(last.day))),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -575,7 +575,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
     val series = s.bio.filter { it.index == index }.sortedBy { it.day }
     var gridIdx by rememberSaveable { mutableStateOf(0) }
     val grid = index.grids.getOrElse(gridIdx) { index.grids.first() }
-    SectionCard(index.label, subtitle = tr("${series.size} valeurs depuis ${series.firstOrNull()?.day?.year ?: "—"}", "${series.size} values since ${series.firstOrNull()?.day?.year ?: "—"}")) {
+    SectionCard(index.label, subtitle = tr("{0} valeurs depuis {1}", "{0} values since {1}", series.size, (series.firstOrNull()?.day?.year ?: "—"))) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { i -> FilterChip(selected = i == index, onClick = { indexName = i.name }, label = { Text(i.short) }) }
         }
@@ -594,7 +594,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
                 height = 220.dp,
                 showPoints = true,
                 bands = bandsOf(GridLimits(grid.limits, "", decreasing = true), QualityGrid.DCE),
-                description = tr("Historique : ${index.label}", "History: ${index.label}"),
+                description = tr("Historique : {0}", "History: {0}", index.label),
                 modifier = Modifier.padding(top = 4.dp),
             )
         } else {
@@ -637,7 +637,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
 private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            tr("Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) and the latest available result. Full history with Premium."),
+            tr("Version gratuite : résultats depuis le {0} ({1}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since {0} ({1}) and the latest available result. Full history with Premium.", (FrenchDates.day(ff)), (fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY))),
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -650,10 +650,10 @@ private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () 
         return
     }
     val last = s.fish.last()
-    SectionCard(tr("Indice poissons rivière (IPR)", "River fish index (IPR)"), subtitle = tr("Pêches électriques de l'OFB · ${s.fish.size} opérations", "OFB electrofishing surveys · ${s.fish.size} operations")) {
+    SectionCard(tr("Indice poissons rivière (IPR)", "River fish index (IPR)"), subtitle = tr("Pêches électriques de l'OFB · {0} opérations", "OFB electrofishing surveys · {0} operations", s.fish.size)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                tr("Pêche du ${FrenchDates.day(last.day)}", "Survey of ${FrenchDates.day(last.day)}") + (last.ipr?.let { tr(" : IPR ${FrenchFormat.number(it, 1)}  ", ": IPR ${FrenchFormat.number(it, 1)}  ") } ?: "  "),
+                tr("Pêche du {0}", "Survey of {0}", (FrenchDates.day(last.day))) + (last.ipr?.let { tr(" : IPR {0}  ", ": IPR {0}  ", (FrenchFormat.number(it, 1))) } ?: "  "),
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
             )
             last.cls?.let { ClassPill(it.label, it) }
@@ -673,7 +673,7 @@ private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () 
         return
     }
     val withIpr = s.fish.mapNotNull { f -> f.ipr?.let { f to it } }
-    SectionCard(tr("Historique de l'IPR", "IPR history"), subtitle = tr("${withIpr.size} notes publiées", "${withIpr.size} published scores")) {
+    SectionCard(tr("Historique de l'IPR", "IPR history"), subtitle = tr("{0} notes publiées", "{0} published scores", withIpr.size)) {
         if (withIpr.size >= 2) {
             LineChart(
                 points = withIpr.map { (f, v) -> XY(f.day.atStartOfDay(ZoneOffset.UTC).toEpochSecond().toDouble(), v) },

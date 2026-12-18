@@ -145,7 +145,7 @@ fun OnboardingScreen(onFinish: (openSearch: Boolean) -> Unit) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(vertical = Spacing.sm).semantics { contentDescription = tr("Écran ${pager.currentPage + 1} sur 3", "Screen ${pager.currentPage + 1} of 3") },
+            Modifier.fillMaxWidth().padding(vertical = Spacing.sm).semantics { contentDescription = tr("Écran {0} sur 3", "Screen {0} of 3", (pager.currentPage + 1)) },
             horizontalArrangement = Arrangement.Center,
         ) {
             repeat(3) { i ->

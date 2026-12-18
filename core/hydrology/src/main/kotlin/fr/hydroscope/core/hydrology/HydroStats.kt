@@ -14,7 +14,7 @@ import kotlin.math.min
  * n'est inventée : chaque grandeur vaut null quand les données ne suffisent pas.
  */
 data class StatPeriod(val firstYear: Int, val lastYear: Int, val years: Int) {
-    val label: String get() = if (years == 0) tr("aucune année complète", "no complete year") else tr("$firstYear–$lastYear, $years an${if (years > 1) "s" else ""}", "$firstYear–$lastYear, $years year${if (years > 1) "s" else ""}")
+    val label: String get() = if (years == 0) tr("aucune année complète", "no complete year") else tr("{0}–{1}, {2} an{3}", "{0}–{1}, {2} year{3}", firstYear, lastYear, years, (if (years > 1) "s" else ""))
 }
 
 data class ReturnValue(

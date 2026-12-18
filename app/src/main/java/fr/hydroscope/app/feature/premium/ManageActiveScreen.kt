@@ -87,13 +87,13 @@ fun ManageActiveScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                 Text(tr("Avec Premium, tous vos favoris et toutes vos alertes sont actifs.", "With Premium, all your favourites and alerts are active."), style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(
-                    tr("Version gratuite : $favLimit favoris et $alertLimit alertes actifs. Les autres sont conservés, ", "Free version: $favLimit favourites and $alertLimit alerts active. The others are kept, ") +
+                    tr("Version gratuite : {0} favoris et {1} alertes actifs. Les autres sont conservés, ", "Free version: {0} favourites and {1} alerts active. The others are kept, ", favLimit, alertLimit) +
                         tr("restent consultables par la recherche et la carte, et seront réactivés automatiquement avec Premium.", "remain viewable through search and the map, and will be reactivated automatically with Premium."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             HydroCard {
-                Text(tr("Favoris (${keys.size})", "Favourites (${keys.size})"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Favoris ({0})", "Favourites ({0})", keys.size), style = MaterialTheme.typography.titleMedium)
                 val current = active ?: keys.toSet()
                 keys.forEach { k ->
                     val on = k in current
@@ -114,7 +114,7 @@ fun ManageActiveScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                             Text(cat + if (on) "" else tr(" · inactif", " · inactive"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         androidx.compose.material3.IconButton(onClick = { scope.launch { c.premium.removeFavorite(k) } }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = tr("Retirer $name des favoris", "Remove $name from favourites"))
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = tr("Retirer {0} des favoris", "Remove {0} from favourites", name))
                         }
                     }
                 }
@@ -122,7 +122,7 @@ fun ManageActiveScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
             }
             HydroCard {
                 val enabled = rules.filter { it.enabled }
-                Text(tr("Alertes activées (${enabled.size})", "Enabled alerts (${enabled.size})"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Alertes activées ({0})", "Enabled alerts ({0})", enabled.size), style = MaterialTheme.typography.titleMedium)
                 enabled.forEach { r ->
                     val on = r.id in activeAlerts
                     val canCheck = alertLimit == null || on || activeAlerts.size < alertLimit

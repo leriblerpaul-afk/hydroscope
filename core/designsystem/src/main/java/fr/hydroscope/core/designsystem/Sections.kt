@@ -108,7 +108,7 @@ fun FlowStatePill(state: FlowState, modifier: Modifier = Modifier, background: C
         modifier
             .background(background ?: c.copy(alpha = 0.16f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp)
-            .semantics(mergeDescendants = true) { contentDescription = tr("État calculé : ${state.label}", "Computed state: ${state.label}") },
+            .semantics(mergeDescendants = true) { contentDescription = tr("État calculé : {0}", "Computed state: {0}", state.label) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(8.dp).background(c, CircleShape))

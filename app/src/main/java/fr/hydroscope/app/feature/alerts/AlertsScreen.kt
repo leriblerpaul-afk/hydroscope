@@ -97,7 +97,7 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
                         when (val n = activeIds?.size ?: rules.count { it.enabled }) {
                             0 -> tr("Aucune alerte active", "No active alert")
                             1 -> tr("1 alerte active", "1 active alert")
-                            else -> tr("$n alertes actives", "$n active alerts")
+                            else -> tr("{0} alertes actives", "{0} active alerts", n)
                         },
                         style = MaterialTheme.typography.titleSmall,
                         color = Color.White,
@@ -134,7 +134,7 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
             item(key = "gratuit") {
                 SectionCard(tr("Alertes suspendues (version gratuite)", "Alerts paused (free version)")) {
                     Text(
-                        tr("$suspended alerte(s) conservée(s) mais non contrôlée(s) : la version gratuite contrôle deux alertes. ", "$suspended alert(s) kept but not checked: the free version checks two alerts. ") +
+                        tr("{0} alerte(s) conservée(s) mais non contrôlée(s) : la version gratuite contrôle deux alertes. ", "{0} alert(s) kept but not checked: the free version checks two alerts. ", suspended) +
                             tr("Choisissez lesquelles, ou retrouvez-les toutes avec HydroScope Premium.", "Choose which ones, or get them all back with HydroScope Premium."),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -221,7 +221,7 @@ private fun AlertRow(r: AlertRule, now: Instant, suspendedByPlan: Boolean = fals
                         !r.enabled -> tr("En pause", "Paused")
                         suspendedByPlan -> tr("Suspendue (version gratuite) : conservée, non contrôlée", "Suspended (free version): kept, not checked")
                         lastValue != null && lastAt != null ->
-                            (if (alarm) tr("Condition remplie · ", "Condition met · ") else "") + tr("dernière mesure ${FrenchFormat.valueWithUnit(r.quantityEnum, lastValue)} ", "latest measurement ${FrenchFormat.valueWithUnit(r.quantityEnum, lastValue)} ") +
+                            (if (alarm) tr("Condition remplie · ", "Condition met · ") else "") + tr("dernière mesure {0} ", "latest measurement {0} ", (FrenchFormat.valueWithUnit(r.quantityEnum, lastValue))) +
                                 FrenchDates.relative(Instant.ofEpochSecond(lastAt), now, Zones.PARIS)
                         r.lastCheckEpochSec != null -> tr("Pas de mesure récente lors du dernier contrôle", "No recent measurement at the last check")
                         else -> tr("En attente du premier contrôle", "Waiting for the first check")
@@ -231,7 +231,7 @@ private fun AlertRow(r: AlertRule, now: Instant, suspendedByPlan: Boolean = fals
                 )
             }
             Switch(checked = r.enabled, onCheckedChange = onToggle)
-            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer l'alerte ${r.summary()}", "Delete the alert ${r.summary()}")) }
+            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer l'alerte {0}", "Delete the alert {0}", (r.summary()))) }
         }
     }
 }

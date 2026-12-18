@@ -95,6 +95,8 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
     var whatsNew by rememberSaveable {
         mutableStateOf(fr.hydroscope.app.feature.whatsnew.WhatsNew.shouldShow(context, freshInstall = onboarding))
     }
+    // Mise à jour : proposer une fois la langue du téléphone (avant les Nouveautés, qui suivront dans la langue choisie).
+    var languageOffer by remember { mutableStateOf(container.look.languageOffer) }
     CompositionLocalProvider(LocalAppContainer provides container) {
         HydroScopeTheme(darkTheme = dark, dynamicColor = look.dynamicColor, motion = motion) {
             if (onboarding) {
@@ -114,7 +116,21 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
                     }
                 },
             )
-            if (!onboarding && whatsNew) {
+            languageOffer?.takeIf { !onboarding }?.let { offered ->
+                fr.hydroscope.app.feature.language.LanguageOfferDialog(
+                    lang = offered,
+                    onAccept = {
+                        container.look.dismissLanguageOffer()
+                        container.look.setLanguage(offered)
+                        fr.hydroscope.app.util.AppRestart.restart(context)
+                    },
+                    onDecline = {
+                        container.look.dismissLanguageOffer()
+                        languageOffer = null
+                    },
+                )
+            }
+            if (!onboarding && whatsNew && languageOffer == null) {
                 fr.hydroscope.app.feature.whatsnew.WhatsNew.notesForCurrent()?.let { notes ->
                     fr.hydroscope.app.feature.whatsnew.WhatsNewDialog(notes) {
                         fr.hydroscope.app.feature.whatsnew.WhatsNew.markSeen(context)

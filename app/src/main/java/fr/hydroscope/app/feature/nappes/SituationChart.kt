@@ -231,7 +231,7 @@ fun SituationChart(
                 }
             }
             envelope.getOrNull(k - 1)?.let { e ->
-                lines += tr("min ${valueText(e.min)} · médiane ${valueText((e.q[3] + e.q[4]) / 2)} · max ${valueText(e.max)}", "min ${valueText(e.min)} · median ${valueText((e.q[3] + e.q[4]) / 2)} · max ${valueText(e.max)}") to scheme.inverseOnSurface.copy(alpha = 0.8f)
+                lines += tr("min {0} · médiane {1} · max {2}", "min {0} · median {1} · max {2}", (valueText(e.min)), (valueText((e.q[3] + e.q[4]) / 2)), (valueText(e.max))) to scheme.inverseOnSurface.copy(alpha = 0.8f)
             }
             val maxTipW = (size.width - 16.dp.toPx()).toInt().coerceAtLeast(1)
             val measured = lines.map { (s, col) -> measurer.measure(s, tipStyle.copy(color = col), constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxTipW)) }

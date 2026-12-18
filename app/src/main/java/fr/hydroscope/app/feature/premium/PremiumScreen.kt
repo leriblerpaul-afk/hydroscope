@@ -234,16 +234,16 @@ internal fun periodLabel(iso: String): String = when (iso) {
 }
 
 internal fun trialLabel(iso: String): String = when {
-    iso.matches(Regex("P\\d+D")) -> tr("${iso.drop(1).dropLast(1)} jours", "${iso.drop(1).dropLast(1)} days")
-    iso.matches(Regex("P\\d+W")) -> tr("${iso.drop(1).dropLast(1).toInt() * 7} jours", "${iso.drop(1).dropLast(1).toInt() * 7} days")
-    iso.matches(Regex("P\\d+M")) -> tr("${iso.drop(1).dropLast(1)} mois", "${iso.drop(1).dropLast(1)} months")
+    iso.matches(Regex("P\\d+D")) -> tr("{0} jours", "{0} days", (iso.drop(1).dropLast(1)))
+    iso.matches(Regex("P\\d+W")) -> tr("{0} jours", "{0} days", (iso.drop(1).dropLast(1).toInt() * 7))
+    iso.matches(Regex("P\\d+M")) -> tr("{0} mois", "{0} months", (iso.drop(1).dropLast(1)))
     else -> iso
 }
 
 @Composable
 private fun PlanCard(option: PlanOption, monthly: PlanOption?, current: Boolean, switching: Boolean, onBuy: () -> Unit) {
     val yearly = option.plan == PremiumOffer.PLAN_YEARLY
-    val title = if (yearly) tr("Offre annuelle", "Yearly plan") else if (option.plan == PremiumOffer.PLAN_MONTHLY) tr("Offre mensuelle", "Monthly plan") else tr("Offre ${option.plan}", "${option.plan} plan")
+    val title = if (yearly) tr("Offre annuelle", "Yearly plan") else if (option.plan == PremiumOffer.PLAN_MONTHLY) tr("Offre mensuelle", "Monthly plan") else tr("Offre {0}", "{0} plan", option.plan)
     val per = periodLabel(option.billingPeriod)
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -267,11 +267,11 @@ private fun PlanCard(option: PlanOption, monthly: PlanOption?, current: Boolean,
             Text("${option.recurringPrice}/$per", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             if (yearly) {
                 yearlySavingPercent(option, monthly)?.let { pct ->
-                    Text(tr("Près de $pct % d'économie par rapport aux mensualités.", "Save nearly $pct% compared with monthly payments."), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Près de {0} % d'économie par rapport aux mensualités.", "Save nearly {0}% compared with monthly payments.", pct), style = MaterialTheme.typography.bodyMedium)
                 }
                 if (option.billingPeriod == "P1Y") {
                     Text(
-                        tr("Équivalent à environ ${formatMicros(option.recurringPriceMicros / 12, option.currency)}/mois.", "Equivalent to about ${formatMicros(option.recurringPriceMicros / 12, option.currency)}/month."),
+                        tr("Équivalent à environ {0}/mois.", "Equivalent to about {0}/month.", (formatMicros(option.recurringPriceMicros / 12, option.currency))),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -283,7 +283,7 @@ private fun PlanCard(option: PlanOption, monthly: PlanOption?, current: Boolean,
             val trial = option.freeTrialPeriod?.takeIf { !current && !switching }
             if (trial != null) {
                 Text(
-                    tr("Essai gratuit de ${trialLabel(trial)} proposé par Google Play à votre compte, puis ${option.recurringPrice}/$per ", "Free trial of ${trialLabel(trial)} offered by Google Play to your account, then ${option.recurringPrice}/$per ") +
+                    tr("Essai gratuit de {0} proposé par Google Play à votre compte, puis {1}/{2} ", "Free trial of {0} offered by Google Play to your account, then {1}/{2} ", (trialLabel(trial)), option.recurringPrice, per) +
                         tr("renouvelé automatiquement. Résiliez dans Google Play avant la fin de l'essai pour ne rien payer.", "renewed automatically. Cancel in Google Play before the trial ends to pay nothing."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -295,8 +295,8 @@ private fun PlanCard(option: PlanOption, monthly: PlanOption?, current: Boolean,
                 switching -> OutlinedButton(onClick = onBuy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (yearly) tr("Passer à l'offre annuelle", "Switch to the yearly plan") else tr("Passer à l'offre mensuelle", "Switch to the monthly plan"))
                 }
-                trial != null -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text(tr("Essayer gratuitement ${trialLabel(trial)}", "Try free for ${trialLabel(trial)}")) }
-                else -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text(tr("S'abonner — ${option.recurringPrice}/$per", "Subscribe — ${option.recurringPrice}/$per")) }
+                trial != null -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text(tr("Essayer gratuitement {0}", "Try free for {0}", (trialLabel(trial)))) }
+                else -> Button(onClick = onBuy, modifier = Modifier.fillMaxWidth()) { Text(tr("S'abonner — {0}/{1}", "Subscribe — {0}/{1}", option.recurringPrice, per)) }
             }
         }
     }

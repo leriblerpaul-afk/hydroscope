@@ -33,7 +33,7 @@ class TimeAxis(private val zone: ZoneId, private val withTime: Boolean = true) :
     private val dayFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", loc)
     private val dayShortFmt = DateTimeFormatter.ofPattern("dd/MM", loc)
     private val dateTimeFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", loc)
-    private val hourFmt = DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "HH:00" else "HH'h'", loc)
+    private val hourFmt = DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "HH:00" else "HH'h'", loc)
     private val monthFmt = DateTimeFormatter.ofPattern("MMM yy", loc)
     private val yearFmt = DateTimeFormatter.ofPattern("yyyy", loc)
 

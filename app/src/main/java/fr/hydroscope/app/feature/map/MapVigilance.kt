@@ -125,7 +125,7 @@ fun VigilanceLegend(shapes: List<VigilanceShape>, at: Instant?) {
         }
         Text(
             tr("Vigilance crues officielle Vigicrues, par tronçon", "Official Vigicrues flood warning, by section") +
-                (at?.let { tr(" · récupérée ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}", " · retrieved ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}") } ?: "") +
+                (at?.let { tr(" · récupérée {0}", " · retrieved {0}", (FrenchDates.relative(it, Instant.now(), Zones.PARIS))) } ?: "") +
                 tr(". Touchez un tronçon pour son nom.", ". Tap a section for its name."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

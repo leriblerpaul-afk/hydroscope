@@ -79,12 +79,12 @@ fun RestrictionsCard(lat: Double?, lon: Double?, zoneType: String = "SUP") {
         fetchedAt.value = Instant.now()
     }
     val ressource = if (zoneType == "SOU") tr("eaux souterraines", "groundwater") else tr("eaux superficielles (rivières)", "surface water (rivers)")
-    SectionCard(tr("Restrictions d'eau", "Water restrictions"), subtitle = tr("Arrêtés sécheresse en vigueur · $ressource", "Drought orders in force · $ressource")) {
+    SectionCard(tr("Restrictions d'eau", "Water restrictions"), subtitle = tr("Arrêtés sécheresse en vigueur · {0}", "Drought orders in force · {0}", ressource)) {
         val r = result
         when {
             r == null -> LinearProgressIndicator()
             r.isFailure -> Text(
-                tr("Restrictions indisponibles pour le moment (VigiEau : ${r.exceptionOrNull()!!.shortCause()}).", "Restrictions unavailable for now (VigiEau: ${r.exceptionOrNull()!!.shortCause()})."),
+                tr("Restrictions indisponibles pour le moment (VigiEau : {0}).", "Restrictions unavailable for now (VigiEau: {0}).", (r.exceptionOrNull()!!.shortCause())),
                 style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(),
             )
             else -> when (val v = r.getOrThrow()) {
@@ -99,7 +99,7 @@ fun RestrictionsCard(lat: Double?, lon: Double?, zoneType: String = "SUP") {
         }
         Text(
             tr("Source : VigiEau (ministère de la Transition écologique)", "Source: VigiEau (French Ministry of Ecological Transition)") +
-                (fetchedAt.value?.let { tr(", consulté le ${FrenchDates.dateTime(it, Zones.PARIS)}", ", accessed on ${FrenchDates.dateTime(it, Zones.PARIS)}") } ?: "") +
+                (fetchedAt.value?.let { tr(", consulté le {0}", ", accessed on {0}", (FrenchDates.dateTime(it, Zones.PARIS))) } ?: "") +
                 tr(". Les restrictions s'appliquent par zone d'alerte ; seul l'arrêté préfectoral fait foi.", ". Restrictions apply by alert zone; only the prefectoral order is legally binding."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -125,18 +125,18 @@ private fun ZoneBlock(z: VigiEauZone) {
     }
     z.nom?.let { KeyValue(tr("Zone d'alerte", "Alert zone"), it + (z.departement?.let { d -> " ($d)" } ?: "")) }
     if (z.arreteDebut != null || z.arreteFin != null) {
-        KeyValue(tr("Arrêté", "Order"), listOfNotNull(day(z.arreteDebut)?.let { tr("du $it", "from $it") }, day(z.arreteFin)?.let { tr("au $it", "to $it") }).joinToString(" "))
+        KeyValue(tr("Arrêté", "Order"), listOfNotNull(day(z.arreteDebut)?.let { tr("du {0}", "from {0}", it) }, day(z.arreteFin)?.let { tr("au {0}", "to {0}", it) }).joinToString(" "))
     }
     if (z.usages.isNotEmpty()) {
         val shown = if (all) z.usages else z.usages.take(4)
-        Text(tr("Usages restreints (${z.usages.size})", "Restricted uses (${z.usages.size})"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Usages restreints ({0})", "Restricted uses ({0})", z.usages.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         shown.forEach { u ->
             Column(Modifier.padding(vertical = 3.dp)) {
                 Text(u.nom, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                 u.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
-        if (z.usages.size > 4) TextButton(onClick = { all = !all }) { Text(if (all) tr("Voir moins", "See less") else tr("Voir les ${z.usages.size} usages", "See the ${z.usages.size} uses")) }
+        if (z.usages.size > 4) TextButton(onClick = { all = !all }) { Text(if (all) tr("Voir moins", "See less") else tr("Voir les {0} usages", "See the {0} uses", z.usages.size)) }
     }
     z.arretePdf?.let { url ->
         TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } }) { Text(tr("Lire l'arrêté (PDF)", "Read the order (PDF)")) }

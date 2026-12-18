@@ -171,7 +171,7 @@ private fun PiezoHeader(
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Retour", "Back"), tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        tr("Nappe · ${p.name}", "Groundwater · ${p.name}") + (p.departement?.let { " ($it)" } ?: ""),
+                        tr("Nappe · {0}", "Groundwater · {0}", p.name) + (p.departement?.let { " ($it)" } ?: ""),
                         style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(p.nappeShort ?: (p.codeBss ?: p.bssId), style = MaterialTheme.typography.bodySmall, color = white85, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -201,7 +201,7 @@ private fun PiezoHeader(
                             Text(tr(" m sous le sol", " m below ground"), style = MaterialTheme.typography.titleSmall, color = white85, modifier = Modifier.padding(bottom = 6.dp))
                         }
                         Text(
-                            tr("${h(l.level)} m NGF", "${h(l.level)} m NGF") + (s.change7d?.let { tr(" · ${formatChange(it)} en 7 j", " · ${formatChange(it)} in 7 d") } ?: ""),
+                            tr("{0} m NGF", "{0} m NGF", (h(l.level))) + (s.change7d?.let { tr(" · {0} en 7 j", " · {0} in 7 d", (formatChange(it))) } ?: ""),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White,
                         )
                     } else {
@@ -209,7 +209,7 @@ private fun PiezoHeader(
                             Text(l?.let { h(it.level) } ?: "—", style = BigNumberStyle, color = Color.White)
                             Text(" m NGF", style = MaterialTheme.typography.titleSmall, color = white85, modifier = Modifier.padding(bottom = 6.dp))
                         }
-                        s.change7d?.let { Text(tr("${formatChange(it)} en 7 j", "${formatChange(it)} in 7 d"), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White) }
+                        s.change7d?.let { Text(tr("{0} en 7 j", "{0} in 7 d", (formatChange(it))), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Color.White) }
                     }
                 }
                 s.situation?.let { NappePill(it.cls, Modifier.background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50)), onLightBackground = true) }
@@ -218,8 +218,8 @@ private fun PiezoHeader(
                 when {
                     l == null && s.loading != null -> tr("Recherche des mesures…", "Looking for measurements…")
                     l == null -> tr("Aucune mesure enregistrée", "No measurement recorded")
-                    l.realtime -> tr("Mesure ${FrenchDates.relative(l.time, java.time.Instant.now(), Zones.PARIS)} · temps réel brut", "Reading ${FrenchDates.relative(l.time, java.time.Instant.now(), Zones.PARIS)} · raw real-time")
-                    else -> tr("Dernier niveau journalier : ${FrenchDates.day(l.time.atZone(ZoneOffset.UTC).toLocalDate())}", "Latest daily level: ${FrenchDates.day(l.time.atZone(ZoneOffset.UTC).toLocalDate())}")
+                    l.realtime -> tr("Mesure {0} · temps réel brut", "Reading {0} · raw real-time", (FrenchDates.relative(l.time, java.time.Instant.now(), Zones.PARIS)))
+                    else -> tr("Dernier niveau journalier : {0}", "Latest daily level: {0}", (FrenchDates.day(l.time.atZone(ZoneOffset.UTC).toLocalDate())))
                 },
                 style = MaterialTheme.typography.bodySmall, color = white85,
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp),
@@ -252,8 +252,8 @@ private fun SituationTab(vm: PiezoViewModel, s: PiezoUiState, expert: Boolean) {
                     }
                     val q = sit.quantile
                     Text(
-                        if (q < 0.5) tr("Plus bas que ${FrenchFormat.number((1 - q) * 100, 0)} % des années passées à la même date.", "Lower than ${FrenchFormat.number((1 - q) * 100, 0)}% of past years on the same date.")
-                        else tr("Plus haut que ${FrenchFormat.number(q * 100, 0)} % des années passées à la même date.", "Higher than ${FrenchFormat.number(q * 100, 0)}% of past years on the same date."),
+                        if (q < 0.5) tr("Plus bas que {0} % des années passées à la même date.", "Lower than {0}% of past years on the same date.", (FrenchFormat.number((1 - q) * 100, 0)))
+                        else tr("Plus haut que {0} % des années passées à la même date.", "Higher than {0}% of past years on the same date.", (FrenchFormat.number(q * 100, 0))),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(top = 6.dp),
                     )
@@ -261,17 +261,17 @@ private fun SituationTab(vm: PiezoViewModel, s: PiezoUiState, expert: Boolean) {
                 stats == null && s.loading != null -> Text(tr("La situation s'affiche une fois l'historique téléchargé.", "The situation appears once the history has been downloaded."), style = MaterialTheme.typography.bodyMedium)
                 s.latest == null -> Text(tr("Aucune mesure disponible pour situer le niveau.", "No measurement available to place the level."), style = MaterialTheme.typography.bodyMedium)
                 else -> Text(
-                    tr("Historique insuffisant à cette date pour situer le niveau (moins de ${PiezoStats.MIN_YEARS} années de mesure).", "Not enough history on this date to place the level (fewer than ${PiezoStats.MIN_YEARS} years of measurements)."),
+                    tr("Historique insuffisant à cette date pour situer le niveau (moins de {0} années de mesure).", "Not enough history on this date to place the level (fewer than {0} years of measurements).", PiezoStats.MIN_YEARS),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (s.comparisons.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text(tr("Par rapport au ${today.format(dayMonthFmt)} de…", "Compared with ${today.format(dayMonthFmt)} in…"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Par rapport au {0} de…", "Compared with {0} in…", (today.format(dayMonthFmt))), style = MaterialTheme.typography.titleSmall)
                 s.comparisons.forEach { (y, d) ->
                     val txt = when {
-                        d > 0.005 -> tr("${h(d)} m plus haut", "${h(d)} m higher")
-                        d < -0.005 -> tr("${h(-d)} m plus bas", "${h(-d)} m lower")
+                        d > 0.005 -> tr("{0} m plus haut", "{0} m higher", (h(d)))
+                        d < -0.005 -> tr("{0} m plus bas", "{0} m lower", (h(-d)))
                         else -> tr("au même niveau", "at the same level")
                     }
                     KeyValue("$y" + if (y == stats?.recordMin?.year) tr(" (année du record bas)", " (record low year)") else "", txt)
@@ -280,7 +280,7 @@ private fun SituationTab(vm: PiezoViewModel, s: PiezoUiState, expert: Boolean) {
             if (expert) {
                 s.monthlyIps.lastOrNull { it.z != null }?.let { m ->
                     Spacer(Modifier.height(6.dp))
-                    Text(tr("Indicateur mensuel (IPS) de ${m.month.format(monthFmt)} :", "Monthly indicator (SPLI) for ${m.month.format(monthFmt)}:"), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Indicateur mensuel (IPS) de {0} :", "Monthly indicator (SPLI) for {0}:", (m.month.format(monthFmt))), style = MaterialTheme.typography.bodyMedium)
                     m.cls?.let { NappePill(it, Modifier.padding(top = 4.dp)) }
                 }
             }
@@ -288,7 +288,7 @@ private fun SituationTab(vm: PiezoViewModel, s: PiezoUiState, expert: Boolean) {
 
         SectionCard(
             tr("Comparaison avec les années passées", "Comparison with past years"),
-            subtitle = stats?.let { tr("Bandes de couleur : ${it.referenceYears} années de mesure (fenêtre de ±${PiezoStats.WINDOW} jours)", "Colour bands: ${it.referenceYears} years of measurements (window of ±${PiezoStats.WINDOW} days)") },
+            subtitle = stats?.let { tr("Bandes de couleur : {0} années de mesure (fenêtre de ±{1} jours)", "Colour bands: {0} years of measurements (window of ±{1} days)", it.referenceYears, PiezoStats.WINDOW) },
         ) {
             if (stats == null) {
                 Text(if (s.loading != null) tr("Disponible après le téléchargement de l'historique.", "Available once the history has been downloaded.") else tr("Pas d'historique publié pour ce piézomètre.", "No history published for this piezometer."), style = MaterialTheme.typography.bodyMedium)
@@ -414,11 +414,11 @@ private fun ChroniqueTab(vm: PiezoViewModel, p: Piezometer, s: PiezoUiState, exp
                     scope.launch {
                         capture.share(
                             context, colors,
-                            title = tr("Nappe · ${p.name}", "Groundwater · ${p.name}") + (p.departement?.let { " ($it)" } ?: ""),
-                            subtitle = tr("Niveau (m NGF) · ${s.range.label} · ${p.nappeShort ?: p.bssId}", "Level (m NGF) · ${s.range.label} · ${p.nappeShort ?: p.bssId}"),
-                            source = tr("Source : ADES (BRGM) via Hub'Eau Piézométrie (${p.bssId}), ", "Source: ADES (BRGM) via Hub'Eau Piezometry (${p.bssId}), ") +
+                            title = tr("Nappe · {0}", "Groundwater · {0}", p.name) + (p.departement?.let { " ($it)" } ?: ""),
+                            subtitle = tr("Niveau (m NGF) · {0} · {1}", "Level (m NGF) · {0} · {1}", s.range.label, (p.nappeShort ?: p.bssId)),
+                            source = tr("Source : ADES (BRGM) via Hub'Eau Piézométrie ({0}), ", "Source: ADES (BRGM) via Hub'Eau Piezometry ({0}), ", p.bssId) +
                                 (if (hourly) tr("mesures temps réel brutes", "raw real-time measurements") else tr("niveaux journaliers", "daily levels")) +
-                                tr(". Consulté le ${FrenchDates.dateTime(java.time.Instant.now(), Zones.PARIS)}.", ". Accessed on ${FrenchDates.dateTime(java.time.Instant.now(), Zones.PARIS)}."),
+                                tr(". Consulté le {0}.", ". Accessed on {0}.", (FrenchDates.dateTime(java.time.Instant.now(), Zones.PARIS))),
                             fileName = "${p.bssId}_${s.range.name}.png",
                         )
                     }
@@ -432,7 +432,7 @@ private fun ChroniqueTab(vm: PiezoViewModel, p: Piezometer, s: PiezoUiState, exp
                                 listOf("date", "niveau_m_ngf"),
                                 points.asSequence().map { listOf(fmtX(it.x), CsvExport.number(it.y, 3)) },
                             )
-                            CsvExport.share(context, f, tr("${p.name} – niveaux ${s.range.label}", "${p.name} – levels ${s.range.label}"))
+                            CsvExport.share(context, f, tr("{0} – niveaux {1}", "{0} – levels {1}", p.name, s.range.label))
                         }
                     }) { Icon(Icons.Outlined.FileDownload, null); Text(tr("  Exporter en CSV", "  Export as CSV")); fr.hydroscope.app.feature.premium.PremiumLabel() }
                 }
@@ -458,7 +458,7 @@ private fun PiezoStatsTab(s: PiezoUiState) {
             return@Column
         }
         fun d(iso: String?) = iso?.let { runCatching { FrenchDates.day(LocalDate.parse(it)) }.getOrNull() } ?: "—"
-        SectionCard(tr("Caractéristiques", "Characteristics"), subtitle = tr("Années complètes : ${st.period.label}", "Complete years: ${st.period.label}")) {
+        SectionCard(tr("Caractéristiques", "Characteristics"), subtitle = tr("Années complètes : {0}", "Complete years: {0}", st.period.label)) {
             KeyValue(tr("Chronique", "Record"), "${d(st.firstDate)} → ${d(st.lastDate)}")
             st.mean?.let { KeyValue(tr("Niveau moyen", "Mean level"), "${h(it)} m NGF") }
             st.recordMin?.let { KeyValue(tr("Plus bas niveau mesuré", "Lowest level measured"), "${h(it.value)} m · ${d(it.date)}", valueColor = NappeColors.classes[0]) }
@@ -514,8 +514,8 @@ private fun PiezoStatsTab(s: PiezoUiState) {
                 s.daily.filter { it.day.year == today.year }.minByOrNull { it.value }?.let { c ->
                     val rank = st.annualMinima.count { it.value < c.value } + 1
                     Text(
-                        tr("${today.year} (en cours) : minimum ${h(c.value)} m le ${c.day.format(shortDay)}, ", "${today.year} (in progress): minimum ${h(c.value)} m on ${c.day.format(shortDay)}, ") +
-                            tr("soit le $rank${if (rank == 1) "er" else "e"} plus bas sur ${st.annualMinima.size + 1} années.", "ranking #$rank lowest out of ${st.annualMinima.size + 1} years."),
+                        tr("{0} (en cours) : minimum {1} m le {2}, ", "{0} (in progress): minimum {1} m on {2}, ", today.year, (h(c.value)), (c.day.format(shortDay))) +
+                            tr("soit le {0}{1} plus bas sur {2} années.", "ranking #{0} lowest out of {2} years.", rank, (if (rank == 1) "er" else "e"), (st.annualMinima.size + 1)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.padding(top = 6.dp),

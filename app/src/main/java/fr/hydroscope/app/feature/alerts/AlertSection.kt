@@ -121,7 +121,7 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                     onCheckedChange = { on -> scope.launch { if (!on || container.premium.guardAlertEnable()) container.alerts.setEnabled(r.id, on) } },
                 )
                 IconButton(onClick = { scope.launch { container.alerts.remove(r.id) } }) {
-                    Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer l'alerte ${r.summary()}", "Delete the alert ${r.summary()}"))
+                    Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer l'alerte {0}", "Delete the alert {0}", (r.summary())))
                 }
             }
         }
@@ -170,7 +170,7 @@ fun AlertSection(station: Station, available: List<Quantity>, suggestions: (Quan
                 value = value,
                 onValueChange = { value = it },
                 singleLine = true,
-                label = { Text(tr("Seuil (${quantity.unit.symbol})", "Threshold (${quantity.unit.symbol})")) },
+                label = { Text(tr("Seuil ({0})", "Threshold ({0})", quantity.unit.symbol)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )

@@ -129,7 +129,7 @@ private fun LastObs(label: String, o: Observation?, state: StationUiState) {
     val details = listOfNotNull(o.status?.label, o.qualification?.label, o.method?.label)
     if (details.isNotEmpty()) {
         Text(
-            details.joinToString(" · ") + tr(" · valeur d'origine ${FrenchFormat.number(o.originalValue, 0)} ${o.originalUnit.symbol}", " · original value ${FrenchFormat.number(o.originalValue, 0)} ${o.originalUnit.symbol}"),
+            details.joinToString(" · ") + tr(" · valeur d'origine {0} {1}", " · original value {0} {1}", (FrenchFormat.number(o.originalValue, 0)), o.originalUnit.symbol),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

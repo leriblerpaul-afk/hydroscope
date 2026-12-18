@@ -92,7 +92,7 @@ internal fun CompareCard(vm: StationViewModel) {
     var years by rememberSaveable { mutableStateOf<Int?>(1) }
     var log by rememberSaveable { mutableStateOf(true) }
 
-    SectionCard(tr("Comparer avec d'autres stations", "Compare with other stations"), subtitle = tr("Débits moyens journaliers superposés (jusqu'à ${MAX_COMPARED + 1} stations)", "Daily mean flows overlaid (up to ${MAX_COMPARED + 1} stations)")) {
+    SectionCard(tr("Comparer avec d'autres stations", "Compare with other stations"), subtitle = tr("Débits moyens journaliers superposés (jusqu'à {0} stations)", "Daily mean flows overlaid (up to {0} stations)", (MAX_COMPARED + 1))) {
         if (cs.candidates.isEmpty()) {
             Text(
                 tr("Ajoute d'autres stations à tes favoris : elles apparaîtront ici pour être comparées à celle-ci.", "Add other stations to your favourites: they will appear here to be compared with this one."),
@@ -132,13 +132,13 @@ internal fun CompareCard(vm: StationViewModel) {
             } to out
         }
         val loadingCount = all.count { it.loading }
-        if (loadingCount > 0) Text(tr("Téléchargement de $loadingCount chronique(s)…", "Downloading $loadingCount record(s)…"), style = MaterialTheme.typography.bodySmall)
+        if (loadingCount > 0) Text(tr("Téléchargement de {0} chronique(s)…", "Downloading {0} record(s)…", loadingCount), style = MaterialTheme.typography.bodySmall)
         all.filter { it.error != null }.forEach {
             Text("${shortName(it)} : ${it.error}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         if (excluded.isNotEmpty()) {
             Text(
-                tr("Non affichées à cette échelle (${if (scale == CompareScale.SPECIFIC) "surface du bassin non publiée" else "module non calculable : moins de 5 années complètes"}) : ${excluded.joinToString()}.", "Not shown at this scale (${if (scale == CompareScale.SPECIFIC) "catchment area not published" else "mean annual flow not computable: fewer than 5 complete years"}): ${excluded.joinToString()}."),
+                tr("Non affichées à cette échelle ({0}) : {1}.", "Not shown at this scale ({2}): {1}.", (if (scale == CompareScale.SPECIFIC) "surface du bassin non publiée" else "module non calculable : moins de 5 années complètes"), (excluded.joinToString()), (if (scale == CompareScale.SPECIFIC) "catchment area not published" else "mean annual flow not computable: fewer than 5 complete years")),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -159,14 +159,14 @@ internal fun CompareCard(vm: StationViewModel) {
         }
         if (lags.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(tr("Décalage temporel avec ${shortName(ref)}", "Time lag with ${shortName(ref)}"), style = MaterialTheme.typography.titleSmall)
+            Text(tr("Décalage temporel avec {0}", "Time lag with {0}", (shortName(ref))), style = MaterialTheme.typography.titleSmall)
             TableRow(listOf(tr("Station", "Station"), tr("Décalage", "Lag"), tr("Corrélation", "Correlation")), header = true, weights = listOf(1.8f, 1.2f, 0.9f))
             lags.forEach { (c, l) ->
                 val lag = when {
                     l == null -> "—"
                     l.lagDays == 0 -> tr("même jour", "same day")
-                    l.lagDays > 0 -> tr("${l.lagDays} j après", "${l.lagDays} d later")
-                    else -> tr("${-l.lagDays} j avant", "${-l.lagDays} d earlier")
+                    l.lagDays > 0 -> tr("{0} j après", "{0} d later", l.lagDays)
+                    else -> tr("{0} j avant", "{0} d earlier", (-l.lagDays))
                 }
                 TableRow(
                     listOf(shortName(c), lag, l?.let { FrenchFormat.number(it.correlation, 2) } ?: "—"),
@@ -175,7 +175,7 @@ internal fun CompareCard(vm: StationViewModel) {
             }
             Text(
                 tr("Décalage de 0 à 10 jours qui rend les débits journaliers des deux stations les plus ressemblants, sur les 10 dernières années ", "Lag of 0 to 10 days that makes the daily flows of the two stations most alike, over the last 10 years ") +
-                    tr("(au moins ${Compare.MIN_OVERLAP} jours communs). Une station « après » réagit plus tard : souvent l'aval. C'est une ressemblance statistique au pas journalier, ", "(at least ${Compare.MIN_OVERLAP} days in common). A station marked “later” reacts later: often downstream. This is a statistical similarity at daily time step, ") +
+                    tr("(au moins {0} jours communs). Une station « après » réagit plus tard : souvent l'aval. C'est une ressemblance statistique au pas journalier, ", "(at least {0} days in common). A station marked “later” reacts later: often downstream. This is a statistical similarity at daily time step, ", Compare.MIN_OVERLAP) +
                     tr("pas un temps de propagation mesuré ; une corrélation faible rend le décalage peu fiable.", "not a measured travel time; a weak correlation makes the lag unreliable."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
@@ -229,7 +229,7 @@ private fun MultiSeriesChart(series: List<Series>, logY: Boolean, unit: String) 
     Canvas(
         Modifier.fillMaxWidth().height(280.dp)
             .revealOnAppear()
-            .semantics { contentDescription = tr("Débits de ${series.size} stations superposés", "Flows of ${series.size} stations overlaid") }
+            .semantics { contentDescription = tr("Débits de {0} stations superposés", "Flows of {0} stations overlaid", series.size) }
             .pointerInput(series) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

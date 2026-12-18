@@ -158,19 +158,19 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val what = if (quantity == Quantity.DISCHARGE) tr("Débit", "Flow") else tr("Hauteur", "Level")
         val seuil = "${r.label.ifBlank { "seuil" }} (${r.directionEnum.symbol} ${v(r.threshold)})"
         val zone = Zones.PARIS
-        val when_ = at?.let { tr(" le ${FrenchDates.dateTime(it, zone)}", " on ${FrenchDates.dateTime(it, zone)}") }.orEmpty()
+        val when_ = at?.let { tr(" le {0}", " on {0}", (FrenchDates.dateTime(it, zone))) }.orEmpty()
         val footer = tr("\nAlerte personnelle HydroScope, pas une vigilance officielle.", "\nHydroScope personal alert, not an official warning.")
         when {
             e.notifyStart && latest != null -> Notifier.show(
                 ctx, "rule-${r.id}",
-                if (r.directionEnum == AlertLogic.Direction.ABOVE) tr("⚠ ${r.stationName} : $seuil dépassé", "⚠ ${r.stationName}: $seuil exceeded") else tr("${r.stationName} : sous $seuil", "${r.stationName}: below $seuil"),
-                tr("$what mesuré ${v(latest)}$when_.$footer", "$what measured ${v(latest)}$when_.$footer"),
+                if (r.directionEnum == AlertLogic.Direction.ABOVE) tr("⚠ {0} : {1} dépassé", "⚠ {0}: {1} exceeded", r.stationName, seuil) else tr("{0} : sous {1}", "{0}: below {1}", r.stationName, seuil),
+                tr("{0} mesuré {1}{2}.{3}", "{0} measured {1}{2}.{3}", what, (v(latest)), when_, footer),
                 r.stationId,
             )
             e.notifyEnd && latest != null -> Notifier.show(
                 ctx, "rule-${r.id}",
-                if (r.directionEnum == AlertLogic.Direction.ABOVE) tr("${r.stationName} : retour sous $seuil", "${r.stationName}: back below $seuil") else tr("${r.stationName} : retour au-dessus de $seuil", "${r.stationName}: back above $seuil"),
-                tr("$what mesuré ${v(latest)}$when_.$footer", "$what measured ${v(latest)}$when_.$footer"),
+                if (r.directionEnum == AlertLogic.Direction.ABOVE) tr("{0} : retour sous {1}", "{0}: back below {1}", r.stationName, seuil) else tr("{0} : retour au-dessus de {1}", "{0}: back above {1}", r.stationName, seuil),
+                tr("{0} mesuré {1}{2}.{3}", "{0} measured {1}{2}.{3}", what, (v(latest)), when_, footer),
                 r.stationId,
             )
             e.notifyForecast -> {
@@ -178,9 +178,9 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 val peak = forecast.maxByOrNull { it.mean }
                 Notifier.show(
                     ctx, "rule-${r.id}",
-                    tr("Prévision Vigicrues : ${r.stationName} dépasserait $seuil", "Vigicrues forecast: ${r.stationName} would exceed $seuil"),
-                    tr("Vigicrues prévoit ${v(hit.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone)}", "Vigicrues forecasts ${v(hit.mean)} on ${FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone)}") +
-                        (peak?.let { tr(", jusqu'à ${v(it.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone)}.", ", up to ${v(it.mean)} on ${FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone)}.") } ?: ".") +
+                    tr("Prévision Vigicrues : {0} dépasserait {1}", "Vigicrues forecast: {0} would exceed {1}", r.stationName, seuil),
+                    tr("Vigicrues prévoit {0} le {1}", "Vigicrues forecasts {0} on {1}", (v(hit.mean)), (FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone))) +
+                        (peak?.let { tr(", jusqu'à {0} le {1}.", ", up to {0} on {1}.", (v(it.mean)), (FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone))) } ?: ".") +
                         tr("\nPrévision officielle Vigicrues ; alerte personnelle HydroScope.", "\nOfficial Vigicrues forecast; HydroScope personal alert."),
                     r.stationId,
                 )

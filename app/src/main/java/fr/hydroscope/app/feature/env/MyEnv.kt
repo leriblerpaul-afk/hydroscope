@@ -85,7 +85,7 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 place = st?.let { s -> s.commune?.let { FrenchFormat.placeName(it) + (s.departement?.let { d -> " ($d)" } ?: "") } },
                 value = p?.let { "${FrenchFormat.number(it.celsius, 1)} °C" },
                 detail = when {
-                    p != null -> tr("Mesure publiée du ${FrenchDates.dateTime(p.time, Zones.PARIS)} (brute)", "Measurement published on ${FrenchDates.dateTime(p.time, Zones.PARIS)} (raw)")
+                    p != null -> tr("Mesure publiée du {0} (brute)", "Measurement published on {0} (raw)", (FrenchDates.dateTime(p.time, Zones.PARIS)))
                     r.isFailure -> tr("Mesure indisponible pour le moment", "Measurement unavailable for now")
                     else -> tr("Aucune mesure vraisemblable publiée", "No plausible measurement published")
                 },
@@ -109,10 +109,10 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 place = st?.let { s -> s.commune?.let { FrenchFormat.placeName(it) + (s.departement?.let { d -> " ($d)" } ?: "") } },
                 value = shown?.let { "${it.param.label} : ${formatQuality(it)}" + qualityUnit(it).let { u -> if (u.isBlank()) "" else " $u" } },
                 detail = when {
-                    last != null -> tr("Prélèvement du ${FrenchDates.day(last)}", "Sample of ${FrenchDates.day(last)}") + when (outside) {
+                    last != null -> tr("Prélèvement du {0}", "Sample of {0}", (FrenchDates.day(last))) + when (outside) {
                         0 -> ""
                         1 -> tr(" · 1 paramètre moins que bon (DCE)", " · 1 parameter less than good (WFD)")
-                        else -> tr(" · $outside paramètres moins que bon (DCE)", " · $outside parameters less than good (WFD)")
+                        else -> tr(" · {0} paramètres moins que bon (DCE)", " · {0} parameters less than good (WFD)", outside)
                     }
                     r.isFailure -> tr("Analyses indisponibles pour le moment", "Analyses unavailable for now")
                     else -> tr("Aucune analyse publiée", "No analysis published")
@@ -129,7 +129,7 @@ class MyEnvViewModel(private val c: AppContainer) : ViewModel() {
                 river = null,
                 place = o?.let { ob -> ob.commune?.let { FrenchFormat.placeName(it) + (ob.departement?.let { d -> " ($d)" } ?: "") } },
                 value = o?.statusLabel,
-                detail = o?.let { tr("Observé le ${it.day?.let { d -> FrenchDates.day(d) } ?: it.date}", "Observed on ${it.day?.let { d -> FrenchDates.day(d) } ?: it.date}") } ?: tr("Observation indisponible pour le moment", "Observation unavailable for now"),
+                detail = o?.let { tr("Observé le {0}", "Observed on {0}", (it.day?.let { d -> FrenchDates.day(d) } ?: it.date)) } ?: tr("Observation indisponible pour le moment", "Observation unavailable for now"),
                 dot = OndeColors.of(o?.status),
             )
         }

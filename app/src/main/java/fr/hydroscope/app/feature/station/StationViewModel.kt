@@ -370,7 +370,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                 val first = c.observations.elabBounds(entity, k.q) == null
                 _history.update {
                     it.copy(
-                        loading = if (first) tr("Téléchargement de toute la chronique ${k.code} (une seule fois, de quelques secondes à une minute)…", "Downloading the whole ${k.code} record (only once, from a few seconds to a minute)…") else tr("Mise à jour…", "Updating…"),
+                        loading = if (first) tr("Téléchargement de toute la chronique {0} (une seule fois, de quelques secondes à une minute)…", "Downloading the whole {0} record (only once, from a few seconds to a minute)…", k.code) else tr("Mise à jour…", "Updating…"),
                         error = null,
                     )
                 }
@@ -394,7 +394,7 @@ class StationViewModel(private val c: AppContainer, private val id: StationId) :
                     error = when {
                         err != null && bounds == null -> tr("Impossible de télécharger la chronique (connexion ?).", "Unable to download the record (connection?).")
                         err != null -> tr("Hors connexion : données enregistrées affichées.", "Offline: saved data shown.")
-                        bounds == null -> tr("Aucune donnée ${k.code} publiée pour cette station.", "No ${k.code} data published for this station.")
+                        bounds == null -> tr("Aucune donnée {0} publiée pour cette station.", "No {0} data published for this station.", k.code)
                         else -> null
                     },
                 )

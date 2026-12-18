@@ -112,7 +112,7 @@ private fun NowCard(state: StationUiState, stats: StatsState, flowState: FlowSta
                 Icon(Icons.Outlined.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    tr("${f.label} : dernière mesure ${FrenchDates.relative(latest.time, state.now, state.zone)}. Elle ne reflète peut-être plus la situation.", "${f.label}: latest measurement ${FrenchDates.relative(latest.time, state.now, state.zone)}. It may no longer reflect the situation."),
+                    tr("{0} : dernière mesure {1}. Elle ne reflète peut-être plus la situation.", "{0}: latest measurement {1}. It may no longer reflect the situation.", f.label, (FrenchDates.relative(latest.time, state.now, state.zone))),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -126,7 +126,7 @@ private fun NowCard(state: StationUiState, stats: StatsState, flowState: FlowSta
                 Spacer(Modifier.width(8.dp))
                 val rel = mainChange.relative?.let { " (${FrenchFormat.signedPercent(it)})" } ?: ""
                 Text(
-                    tr("${FrenchFormat.signedValueWithUnit(main.quantity, mainChange.absolute)}$rel en ${FrenchDates.duration(mainChange.horizon)}", "${FrenchFormat.signedValueWithUnit(main.quantity, mainChange.absolute)}$rel in ${FrenchDates.duration(mainChange.horizon)}"),
+                    tr("{0}{1} en {2}", "{0}{1} in {2}", (FrenchFormat.signedValueWithUnit(main.quantity, mainChange.absolute)), rel, (FrenchDates.duration(mainChange.horizon))),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -150,7 +150,7 @@ private fun NowCard(state: StationUiState, stats: StatsState, flowState: FlowSta
                     val month = latest.time.atZone(state.zone).monthValue
                     Text(SeasonalIndex.publicSentence(a, month), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        tr("Comparaison avec ${a.yearCount} années de mesures (${a.referenceFirstYear}–${a.referenceLastYear}).", "Compared with ${a.yearCount} years of measurements (${a.referenceFirstYear}–${a.referenceLastYear})."),
+                        tr("Comparaison avec {0} années de mesures ({1}–{2}).", "Compared with {0} years of measurements ({1}–{2}).", a.yearCount, a.referenceFirstYear, a.referenceLastYear),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -171,7 +171,7 @@ private fun NowCard(state: StationUiState, stats: StatsState, flowState: FlowSta
                 Text(flowState.description, style = MaterialTheme.typography.bodyMedium)
                 val period = (stats.stats as? StationStats.Discharge)?.stats?.period
                 Text(
-                    tr("Calculé par HydroScope", "Calculated by HydroScope") + (period?.let { tr(" sur ${it.label}", " over ${it.label}") } ?: "") + tr(". Ce n'est pas une vigilance officielle.", ". This is not an official warning."),
+                    tr("Calculé par HydroScope", "Calculated by HydroScope") + (period?.let { tr(" sur {0}", " over {0}", it.label) } ?: "") + tr(". Ce n'est pas une vigilance officielle.", ". This is not an official warning."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -199,7 +199,7 @@ private fun EvolutionCard(state: StationUiState, ref: RefValues) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    SectionCard(tr("Évolution", "Trend"), subtitle = tr("${quantity.label} en ${unitOf(quantity)}, heure locale de la station", "${quantity.label} in ${unitOf(quantity)}, station local time")) {
+    SectionCard(tr("Évolution", "Trend"), subtitle = tr("{0} en {1}, heure locale de la station", "{0} in {1}, station local time", quantity.label, (unitOf(quantity)))) {
         if (available.size > 1) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
                 available.forEachIndexed { i, q ->
@@ -248,7 +248,7 @@ private fun EvolutionCard(state: StationUiState, ref: RefValues) {
                         context,
                         colors,
                         title = chartTitle(state),
-                        subtitle = tr("${quantity.label} (${unitOf(quantity)}) · ${range.label} · mesures temps réel brutes", "${quantity.label} (${unitOf(quantity)}) · ${range.label} · raw real-time measurements"),
+                        subtitle = tr("{0} ({1}) · {2} · mesures temps réel brutes", "{0} ({1}) · {2} · raw real-time measurements", quantity.label, (unitOf(quantity)), range.label),
                         source = chartSource(state, tr("temps réel brutes, non validées", "raw real-time, not validated")),
                         fileName = "${state.station?.id?.code}_${quantity.symbol}_${range.name}.png",
                     )
@@ -277,7 +277,7 @@ private fun YearCard(state: StationUiState, stats: StatsState) {
     }
     if (d.monthlyMeans.all { it == null }) return
     val month = LocalDate.now(state.zone).monthValue
-    SectionCard(tr("Le débit au fil de l'année", "Flow through the year"), subtitle = tr("Moyennes mensuelles ${d.period.label} · mois en cours en couleur", "Monthly means ${d.period.label} · current month in colour")) {
+    SectionCard(tr("Le débit au fil de l'année", "Flow through the year"), subtitle = tr("Moyennes mensuelles {0} · mois en cours en couleur", "Monthly means {0} · current month in colour", d.period.label)) {
         BarChart(
             values = d.monthlyMeans,
             labels = MONTH_INITIALS,
@@ -287,14 +287,14 @@ private fun YearCard(state: StationUiState, stats: StatsState) {
         )
         d.monthlyMeans[month - 1]?.let { m ->
             Text(
-                tr("En ${FrenchDates.monthName(month)}, la rivière débite en moyenne ${FrenchFormat.discharge(m)} m³/s.", "In ${FrenchDates.monthName(month)}, the river flows at ${FrenchFormat.discharge(m)} m³/s on average."),
+                tr("En {0}, la rivière débite en moyenne {1} m³/s.", "In {0}, the river flows at {1} m³/s on average.", (FrenchDates.monthName(month)), (FrenchFormat.discharge(m))),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
         state.discharge?.latest?.let { q ->
             Text(
-                tr("Aujourd'hui : ${FrenchFormat.discharge(q.value)} m³/s.", "Today: ${FrenchFormat.discharge(q.value)} m³/s."),
+                tr("Aujourd'hui : {0} m³/s.", "Today: {0} m³/s.", (FrenchFormat.discharge(q.value))),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             )
         }
@@ -318,7 +318,7 @@ private fun PlaceCard(state: StationUiState) {
         )
         if (s.active == false) {
             Text(
-                tr("Station fermée", "Station closed") + (s.closedOn?.let { tr(" depuis le ${FrenchDates.day(it)}", " since ${FrenchDates.day(it)}") } ?: "") + tr(" : seules des données historiques peuvent être disponibles.", ": only historical data may be available."),
+                tr("Station fermée", "Station closed") + (s.closedOn?.let { tr(" depuis le {0}", " since {0}", (FrenchDates.day(it))) } ?: "") + tr(" : seules des données historiques peuvent être disponibles.", ": only historical data may be available."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )

@@ -33,13 +33,13 @@ object WhatsNew {
         ReleaseNotes(
             version = "1.1.0",
             itemsFr = listOf(
-                "L'application est disponible en anglais : choisissez 🇫🇷 Français ou 🇬🇧 English dans Explorer › Réglages.",
+                "L'application parle désormais 12 langues (anglais, allemand, espagnol, italien, portugais, néerlandais, polonais, coréen, japonais, chinois, arabe…) : choisissez-la dans Explorer › Réglages. Au premier lancement, la langue du téléphone est reprise.",
                 "Cette fenêtre « Nouveautés » présente désormais les changements après chaque mise à jour.",
                 "Page Sources complétée : chaque jeu de données public est cité avec son producteur et sa licence.",
                 "Conditions d'utilisation relues : droit de rétractation, licences des données et droit applicable.",
             ),
             itemsEn = listOf(
-                "The app is now available in English: choose 🇫🇷 Français or 🇬🇧 English in Explore › Settings.",
+                "The app now speaks 12 languages (English, German, Spanish, Italian, Portuguese, Dutch, Polish, Korean, Japanese, Chinese, Arabic…): pick yours in Explore › Settings. On first launch, the phone's language is used.",
                 "This “What's new” window now explains the changes after each update.",
                 "Sources page completed: every public dataset is credited with its producer and licence.",
                 "Terms of use reviewed: right of withdrawal, data licences and governing law.",
@@ -73,10 +73,10 @@ object WhatsNew {
 
 @Composable
 fun WhatsNewDialog(notes: ReleaseNotes, onDismiss: () -> Unit) {
-    val items = if (fr.hydroscope.core.model.i18n.Lang.isEnglish) notes.itemsEn else notes.itemsFr
+    val items = notes.itemsFr.zip(notes.itemsEn) { f, e -> tr(f, e) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Nouveautés de la version ${notes.version}", "What's new in version ${notes.version}")) },
+        title = { Text(tr("Nouveautés de la version {0}", "What's new in version {0}", notes.version)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items.forEach { item ->

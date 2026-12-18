@@ -425,7 +425,7 @@ private fun DrawScope.drawChart(
         drawLine(fc.color.copy(alpha = 0.6f), Offset(xp, top), Offset(xp, top + h), 1.dp.toPx())
         drawCircle(surface, 6.dp.toPx(), Offset(xp, yp)); drawCircle(fc.color, 4.dp.toPx(), Offset(xp, yp))
         val range = if (fc.low != null && fc.high != null) " (${yFormatter(fc.low[i])} – ${yFormatter(fc.high[i])})" else ""
-        val t1 = measurer.measure(tr("prévu ${yFormatter(p.y)} $unit$range", "forecast ${yFormatter(p.y)} $unit$range"), tipBold)
+        val t1 = measurer.measure(tr("prévu {0} {1}{2}", "forecast {0} {1}{2}", (yFormatter(p.y)), unit, range), tipBold)
         val t2 = measurer.measure(xAxis.tooltip(p.x), tipStyle)
         val bw = max(t1.size.width, t2.size.width) + 16.dp.toPx()
         val bh = t1.size.height + t2.size.height + 10.dp.toPx()

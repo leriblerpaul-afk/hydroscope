@@ -51,12 +51,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Changer de langue recompose toute l'interface (les textes sont choisis par tr()).
             val lang by container.look.language.collectAsState()
+            // Arabe : interface de droite à gauche, quelle que soit la version d'Android.
+            val direction = if (lang.rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
             key(lang) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides direction) {
                 HydroScopeRoot(
                     container = container,
                     openStation = pendingStation.value,
                     onStationOpened = { pendingStation.value = null },
                 )
+                }
             }
         }
     }

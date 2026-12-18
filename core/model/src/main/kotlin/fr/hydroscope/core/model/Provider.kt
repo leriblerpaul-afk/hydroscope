@@ -39,7 +39,7 @@ object DataSources {
         url = "https://hubeau.eaufrance.fr/",
         documentationUrl = "https://hubeau.eaufrance.fr/page/$page",
         license = HUBEAU_LICENSE,
-        attribution = tr("Source : Hub'Eau (eaufrance), $name", "Source: Hub'Eau (eaufrance), $name"),
+        attribution = tr("Source : Hub'Eau (eaufrance), {0}", "Source: Hub'Eau (eaufrance), {0}", name),
     )
 
     val HUBEAU_HYDROMETRIE = hubeau(

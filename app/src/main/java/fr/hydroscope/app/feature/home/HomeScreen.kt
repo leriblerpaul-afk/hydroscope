@@ -447,7 +447,7 @@ private fun VigilanceCard(state: HomeState) {
                 }
                 if (list.size > 6) {
                     TextButton(onClick = { expanded = !expanded }) {
-                        Text(if (expanded) tr("Réduire", "Collapse") else tr("Voir les ${list.size} tronçons", "See the ${list.size} sections"))
+                        Text(if (expanded) tr("Réduire", "Collapse") else tr("Voir les {0} tronçons", "See the {0} sections", list.size))
                     }
                 }
             }
@@ -455,7 +455,7 @@ private fun VigilanceCard(state: HomeState) {
         if (acquired != null) {
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                tr("Source : Vigicrues · récupérée ${FrenchDates.relative(acquired, state.now, Zones.PARIS)}", "Source: Vigicrues · retrieved ${FrenchDates.relative(acquired, state.now, Zones.PARIS)}"),
+                tr("Source : Vigicrues · récupérée {0}", "Source: Vigicrues · retrieved {0}", (FrenchDates.relative(acquired, state.now, Zones.PARIS))),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -492,7 +492,7 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                     fr.hydroscope.app.feature.premium.InactiveFavoriteBadge("s:${s.id}")
                     val old = m?.freshness == Freshness.OLD || m?.freshness == Freshness.VERY_OLD
                     Text(
-                        if (latest == null) tr("Aucune mesure récente", "No recent measurement") else tr("Mesure ${FrenchDates.relative(latest.time, now, zone)}", "Reading ${FrenchDates.relative(latest.time, now, zone)}"),
+                        if (latest == null) tr("Aucune mesure récente", "No recent measurement") else tr("Mesure {0}", "Reading {0}", (FrenchDates.relative(latest.time, now, zone))),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (old) EtatColors.Basses.readable() else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -505,7 +505,7 @@ private fun FavoriteCard(f: FavoriteSummary, now: Instant, onClick: () -> Unit) 
                             m.trend?.main?.let {
                                 Icon(
                                     trendIcon(it.direction),
-                                    contentDescription = tr("Tendance ${it.direction.label}", "Trend ${it.direction.label}"),
+                                    contentDescription = tr("Tendance {0}", "Trend {0}", it.direction.label),
                                     tint = TrendColors.of(it.direction, LocalDarkTheme.current),
                                     modifier = Modifier.padding(end = 6.dp),
                                 )

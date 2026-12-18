@@ -27,7 +27,7 @@ internal fun Activity.showCrashReport(report: String, onContinue: () -> Unit) {
         setTypeface(typeface, Typeface.BOLD)
     })
     root.addView(TextView(this).apply {
-        text = tr("Le rapport technique ci-dessous est resté sur votre téléphone. Envoyez-le par e-mail (${fr.hydroscope.app.util.Contact.EMAIL}) pour aider à corriger le problème : rien n'est envoyé sans votre accord.", "The technical report below stayed on your phone. Send it by e-mail (${fr.hydroscope.app.util.Contact.EMAIL}) to help fix the problem: nothing is sent without your consent.")
+        text = tr("Le rapport technique ci-dessous est resté sur votre téléphone. Envoyez-le par e-mail ({0}) pour aider à corriger le problème : rien n'est envoyé sans votre accord.", "The technical report below stayed on your phone. Send it by e-mail ({0}) to help fix the problem: nothing is sent without your consent.", fr.hydroscope.app.util.Contact.EMAIL)
         textSize = 15f
         setPadding(0, pad / 2, 0, pad / 2)
     })

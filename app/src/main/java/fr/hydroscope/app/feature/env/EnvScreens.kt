@@ -215,7 +215,7 @@ class OndeViewModel(private val c: AppContainer, private val code: String) : Vie
                     freeFrom = from,
                     latest = h.getOrNull()?.lastOrNull() ?: it.latest,
                     loading = false,
-                    error = h.exceptionOrNull()?.let { e -> tr("Historique indisponible pour le moment (Hub'Eau : ${e.shortCause()}).", "History unavailable for now (Hub'Eau: ${e.shortCause()}).") },
+                    error = h.exceptionOrNull()?.let { e -> tr("Historique indisponible pour le moment (Hub'Eau : {0}).", "History unavailable for now (Hub'Eau: {0}).", (e.shortCause())) },
                 )
             }
         }
@@ -246,7 +246,7 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
             if (o != null) {
                 OndePill(o)
                 Text(
-                    tr("Observé le ${o.day?.format(longDate) ?: o.date}", "Observed on ${o.day?.format(longDate) ?: o.date}") + (o.typeCampagne?.let { tr(" · campagne $it", " · campaign $it") } ?: ""),
+                    tr("Observé le {0}", "Observed on {0}", (o.day?.format(longDate) ?: o.date)) + (o.typeCampagne?.let { tr(" · campagne {0}", " · campaign {0}", it) } ?: ""),
                     style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 6.dp),
                 )
             } else if (!s.loading) {
@@ -258,13 +258,13 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
 
         s.freeFrom?.let { ff ->
             fr.hydroscope.app.feature.premium.PremiumHint(
-                tr("Version gratuite : observations depuis le ${FrenchDates.day(ff)} (2 ans) et dernière observation. Historique complet avec Premium.", "Free version: observations since ${FrenchDates.day(ff)} (2 years) and the latest observation. Full history with Premium."),
+                tr("Version gratuite : observations depuis le {0} (2 ans) et dernière observation. Historique complet avec Premium.", "Free version: observations since {0} (2 years) and the latest observation. Full history with Premium.", (FrenchDates.day(ff))),
                 fr.hydroscope.app.premium.LimitPrompt.HISTORY,
             )
         }
         val byYear = remember(s.history) { s.history.groupBy { it.day?.year ?: 0 }.filterKeys { it > 0 }.toSortedMap(compareByDescending { it }) }
         byYear.entries.firstOrNull()?.let { (year, list) ->
-            SectionCard(tr("Observations $year", "Observations $year"), subtitle = tr("Une observation par campagne, de la plus ancienne à la plus récente", "One observation per campaign, from oldest to most recent")) {
+            SectionCard(tr("Observations {0}", "Observations {0}", year), subtitle = tr("Une observation par campagne, de la plus ancienne à la plus récente", "One observation per campaign, from oldest to most recent")) {
                 OndeTimeline(list)
                 OndeLegend(Modifier.padding(top = 8.dp))
             }
@@ -310,7 +310,7 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
             }
         }
         Text(
-            tr("Source : OFB, réseau ONDE, via Hub'Eau Écoulement des cours d'eau (station ${code.trim()}).", "Source: OFB, ONDE network, via Hub'Eau River flow observations (station ${code.trim()})."),
+            tr("Source : OFB, réseau ONDE, via Hub'Eau Écoulement des cours d'eau (station {0}).", "Source: OFB, ONDE network, via Hub'Eau River flow observations (station {0}).", (code.trim())),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(20.dp).navigationBarsPadding(),
         )
@@ -382,7 +382,7 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
                 it.copy(
                     loading = false,
                     freeFrom = freeFrom,
-                    error = r.exceptionOrNull()?.let { e -> tr("Mesures indisponibles pour le moment (Hub'Eau Température : ${e.shortCause()}).", "Measurements unavailable for now (Hub'Eau Temperature: ${e.shortCause()}).") },
+                    error = r.exceptionOrNull()?.let { e -> tr("Mesures indisponibles pour le moment (Hub'Eau Température : {0}).", "Measurements unavailable for now (Hub'Eau Temperature: {0}).", (e.shortCause())) },
                 )
             }
         }
@@ -408,13 +408,13 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
         }
         _state.update { it.copy(fullProgress = tr("Téléchargement de toute la chronique…", "Downloading the whole record…"), fullError = null) }
         val r = c.temperature.fullSeries(code) { done, total ->
-            _state.update { it.copy(fullProgress = tr("Téléchargement de toute la chronique : $done / $total années…", "Downloading the whole record: $done / $total years…")) }
+            _state.update { it.copy(fullProgress = tr("Téléchargement de toute la chronique : {0} / {1} années…", "Downloading the whole record: {0} / {1} years…", done, total)) }
         }
         r.onSuccess { show(it, full = true) }
         _state.update {
             it.copy(
                 fullProgress = null,
-                fullError = r.exceptionOrNull()?.let { e -> tr("Chronique complète indisponible pour le moment (${e.shortCause()}). La dernière année reste affichée.", "Full record unavailable for now (${e.shortCause()}). The last year remains displayed.") },
+                fullError = r.exceptionOrNull()?.let { e -> tr("Chronique complète indisponible pour le moment ({0}). La dernière année reste affichée.", "Full record unavailable for now ({0}). The last year remains displayed.", (e.shortCause())) },
             )
         }
     }
@@ -456,8 +456,8 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                 when {
                     last != null -> {
                         val age = Duration.between(last.time, now)
-                        tr("Dernière mesure publiée : ${FrenchDates.dateTime(last.time, Zones.PARIS)}", "Latest published measurement: ${FrenchDates.dateTime(last.time, Zones.PARIS)}") +
-                            if (age > Duration.ofDays(3)) tr(" (il y a ${age.toDays()} jours : les données arrivent avec retard)", " (${age.toDays()} days ago: data arrive late)") else ""
+                        tr("Dernière mesure publiée : {0}", "Latest published measurement: {0}", (FrenchDates.dateTime(last.time, Zones.PARIS))) +
+                            if (age > Duration.ofDays(3)) tr(" (il y a {0} jours : les données arrivent avec retard)", " ({0} days ago: data arrive late)", (age.toDays())) else ""
                     }
                     s.loading -> tr("Recherche des mesures…", "Looking for measurements…")
                     s.error != null -> tr("Mesures indisponibles pour le moment", "Measurements unavailable for now")
@@ -498,7 +498,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
             s.fullError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp)) }
             s.freeFrom?.let {
                 Text(
-                    tr("Version gratuite : la dernière année est affichée (depuis le ${FrenchDates.day(it)}). Toute la chronique avec Premium.", "Free version: the last year is shown (since ${FrenchDates.day(it)}). The whole record with Premium."),
+                    tr("Version gratuite : la dernière année est affichée (depuis le {0}). Toute la chronique avec Premium.", "Free version: the last year is shown (since {0}). The whole record with Premium.", (FrenchDates.day(it))),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
@@ -536,9 +536,9 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                     scope.launch {
                         capture.share(
                             ctx, colors,
-                            title = tr("$title – température de l'eau", "$title – water temperature"),
+                            title = tr("{0} – température de l'eau", "{0} – water temperature", title),
                             subtitle = "°C · ${range.label}" + (st?.coursEau?.let { " · $it" } ?: ""),
-                            source = tr("Source : Hub'Eau Température des cours d'eau (station $code). Consulté le ${FrenchDates.dateTime(now, Zones.PARIS)}.", "Source: Hub'Eau River temperature (station $code). Accessed on ${FrenchDates.dateTime(now, Zones.PARIS)}."),
+                            source = tr("Source : Hub'Eau Température des cours d'eau (station {0}). Consulté le {1}.", "Source: Hub'Eau River temperature (station {0}). Accessed on {1}.", code, (FrenchDates.dateTime(now, Zones.PARIS))),
                             fileName = "temperature_${code}_${range.name}.png",
                         )
                     }
@@ -551,7 +551,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                     Text(
                         listOfNotNull(
                             if (s.unvalidated) tr("Ces mesures sont publiées sans validation (« non qualifiées » par le producteur).", "These measurements are published without validation (“not qualified” by the producer).") else null,
-                            if (s.excluded > 0) tr("${s.excluded} valeur(s) hors de 0 à 35 °C, impossibles pour une rivière, ont été écartées.", "${s.excluded} value(s) outside 0 to 35 °C, impossible for a river, were excluded.") else null,
+                            if (s.excluded > 0) tr("{0} valeur(s) hors de 0 à 35 °C, impossibles pour une rivière, ont été écartées.", "{0} value(s) outside 0 to 35 °C, impossible for a river, were excluded.", s.excluded) else null,
                             tr("Une journée où l'eau varierait de plus de 10 °C est jugée douteuse (sonde probablement hors de l'eau, ", "A day where the water varied by more than 10 °C is considered doubtful (probe probably out of the water, ") +
                                 tr("mesurant l'air) et exclue des résumés ci-dessous. HydroScope ne corrige aucune valeur.", "measuring air) and is excluded from the summaries below. HydroScope never corrects any value."),
                         ).joinToString(" "),
@@ -562,7 +562,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
             val years = s.days.map { it.day.year }.distinct().sortedDescending().let { if (s.full) it else it.take(2) }
             years.forEach { y ->
                 TemperatureStats.yearSummary(s.days, y)?.let { sum ->
-                    SectionCard(tr("Année $y", "Year $y"), subtitle = tr("${sum.days} jours mesurés", "${sum.days} days measured") + if (y == LocalDate.now().year) tr(" (année en cours)", " (current year)") else "") {
+                    SectionCard(tr("Année {0}", "Year {0}", y), subtitle = tr("{0} jours mesurés", "{0} days measured", sum.days) + if (y == LocalDate.now().year) tr(" (année en cours)", " (current year)") else "") {
                         sum.max?.let { KeyValue(tr("Température la plus haute", "Highest temperature"), "${FrenchFormat.number(it.max, 1)} °C · ${FrenchDates.day(it.day)}") }
                         sum.meanOfDailyMeans?.let { KeyValue(tr("Moyenne des jours mesurés", "Mean of measured days"), "${FrenchFormat.number(it, 1)} °C") }
                         KeyValue(tr("Jours atteignant 20 °C", "Days reaching 20 °C"), "${sum.daysMaxAtLeast20}")

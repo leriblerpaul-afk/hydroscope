@@ -114,7 +114,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
             ) {
                 item { AssistChip(onClick = { vm.setHistoryRange(today.withDayOfMonth(1), today) }, label = { Text(tr("Ce mois", "This month")) }) }
                 item { AssistChip(onClick = { vm.setHistoryRange(today.withDayOfYear(1), today) }, label = { Text(tr("Cette année", "This year")) }) }
-                item { AssistChip(onClick = { vm.setHistoryRange(today.minusYears(1).withDayOfYear(1), today.minusYears(1).withMonth(12).withDayOfMonth(31)) }, label = { Text(tr("Année ${today.year - 1}", "Year ${today.year - 1}")) }) }
+                item { AssistChip(onClick = { vm.setHistoryRange(today.minusYears(1).withDayOfYear(1), today.minusYears(1).withMonth(12).withDayOfMonth(31)) }, label = { Text(tr("Année {0}", "Year {0}", (today.year - 1))) }) }
                 item { AssistChip(onClick = { vm.setHistoryRange(today.minusYears(1), today) }, label = { Text(tr("12 derniers mois", "Last 12 months")) }) }
                 item { AssistChip(onClick = { vm.setWholeChronicle() }, label = { Text(tr("Toute la chronique", "Whole record")) }) }
             }
@@ -129,7 +129,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
             }
             s.bounds?.let { (a, b) ->
                 Text(
-                    tr("Chronique disponible : ${dateLabel(a)} → ${dateLabel(b)}", "Available record: ${dateLabel(a)} → ${dateLabel(b)}"),
+                    tr("Chronique disponible : {0} → {1}", "Available record: {0} → {1}", (dateLabel(a)), (dateLabel(b))),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -137,7 +137,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
             }
             s.freeFrom?.let { ff ->
                 fr.hydroscope.app.feature.premium.PremiumHint(
-                    tr("Version gratuite : historique affiché depuis le ${FrenchDates.day(ff)} (12 derniers mois). ", "Free version: history shown since ${FrenchDates.day(ff)} (last 12 months). ") +
+                    tr("Version gratuite : historique affiché depuis le {0} (12 derniers mois). ", "Free version: history shown since {0} (last 12 months). ", (FrenchDates.day(ff))) +
                         tr("Chronique complète avec HydroScope Premium.", "Full record with HydroScope Premium."),
                     fr.hydroscope.app.premium.LimitPrompt.HISTORY,
                 )
@@ -153,7 +153,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                 unit = unit,
                 modifier = capture.modifier.padding(horizontal = 8.dp),
                 height = 260.dp,
-                description = tr("Graphique ${kind?.label ?: ""}", "${kind?.label ?: ""} chart"),
+                description = tr("Graphique {0}", "{0} chart", (kind?.label ?: "")),
             )
         }
         if (s.points.isNotEmpty()) {
@@ -179,7 +179,7 @@ internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {
                                 colors,
                                 title = chartTitle(station),
                                 subtitle = "${kind?.label ?: ""} (${unit}) · ${dateLabel(s.points.first().day)} → ${dateLabel(s.points.last().day)}",
-                                source = chartSource(station, tr("élaborées (${kind?.code}), $validated % validées", "processed (${kind?.code}), $validated% validated")),
+                                source = chartSource(station, tr("élaborées ({0}), {1} % validées", "processed ({0}), {1}% validated", (kind?.code), validated)),
                                 fileName = "${st.id.code}_${kind?.code}_${s.from}_${s.to}.png",
                             )
                         }

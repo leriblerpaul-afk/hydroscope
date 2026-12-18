@@ -88,7 +88,7 @@ fun SeasonalPill(c: SeasonalClass?, modifier: Modifier = Modifier) {
     if (c == null) {
         StatePill(tr("Saison : non calculée", "Season: not computed"), SeasonalColors.Unknown, Icons.Outlined.Info, modifier, tr("Situation saisonnière non calculée", "Seasonal situation not computed"))
     } else {
-        StatePill(c.label, SeasonalColors.of(c), seasonalIcon(c), modifier, tr("Situation saisonnière : ${c.label}", "Seasonal situation: ${c.label}"))
+        StatePill(c.label, SeasonalColors.of(c), seasonalIcon(c), modifier, tr("Situation saisonnière : {0}", "Seasonal situation: {0}", c.label))
     }
 }
 
@@ -103,7 +103,7 @@ fun trendIcon(d: TrendDirection): ImageVector = when (d) {
 @Composable
 fun TrendLabel(d: TrendDirection, modifier: Modifier = Modifier) {
     val color = TrendColors.of(d, LocalDarkTheme.current).readable()
-    Row(modifier.semantics(mergeDescendants = true) { contentDescription = tr("Tendance : ${d.label}", "Trend: ${d.label}") }, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.semantics(mergeDescendants = true) { contentDescription = tr("Tendance : {0}", "Trend: {0}", d.label) }, verticalAlignment = Alignment.CenterVertically) {
         Icon(trendIcon(d), contentDescription = null, tint = color)
         Spacer(Modifier.width(Spacing.xs))
         Text(d.label, color = color, style = MaterialTheme.typography.labelLarge)
@@ -113,11 +113,11 @@ fun TrendLabel(d: TrendDirection, modifier: Modifier = Modifier) {
 @Composable
 fun VigilancePill(level: VigilanceLevel, modifier: Modifier = Modifier) {
     StatePill(
-        tr("Vigilance ${level.label.lowercase()}", "${level.label} warning"),
+        tr("Vigilance {0}", "{1} warning", (level.label.lowercase()), level.label),
         VigilanceColors.of(level),
         if (level == VigilanceLevel.GREEN) Icons.Outlined.Info else Icons.Outlined.Warning,
         modifier,
-        tr("Vigilance crues officielle : ${level.label}. ${level.meaning}", "Official flood warning: ${level.label}. ${level.meaning}"),
+        tr("Vigilance crues officielle : {0}. {1}", "Official flood warning: {0}. {1}", level.label, level.meaning),
     )
 }
 

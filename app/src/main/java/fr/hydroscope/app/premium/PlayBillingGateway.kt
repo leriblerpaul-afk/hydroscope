@@ -74,7 +74,7 @@ class PlayBillingGateway(
                     _messages.tryEmit(tr("Cet abonnement est déjà actif sur votre compte Google Play : il a été restauré.", "This subscription is already active on your Google Play account: it has been restored."))
                     refresh()
                 }
-                else -> _messages.tryEmit(tr("Achat non abouti : ${describe(result)}", "Purchase not completed: ${describe(result)}"))
+                else -> _messages.tryEmit(tr("Achat non abouti : {0}", "Purchase not completed: {0}", (describe(result))))
             }
         }
     }
@@ -116,7 +116,7 @@ class PlayBillingGateway(
         }
         if (setup.responseCode != BillingResponseCode.OK) {
             _snapshot.value = PlaySnapshot(SubscriptionState.Error(describe(setup)), checkedAt = Instant.now())
-            _catalog.value = CatalogState.Unavailable(tr("Google Play ne répond pas (${describe(setup)}).", "Google Play is not responding (${describe(setup)})."))
+            _catalog.value = CatalogState.Unavailable(tr("Google Play ne répond pas ({0}).", "Google Play is not responding ({0}).", (describe(setup))))
             return
         }
         queryPurchases()
@@ -189,7 +189,7 @@ class PlayBillingGateway(
         if (result.responseCode != BillingResponseCode.OK || product == null) {
             details = null
             _catalog.value = CatalogState.Unavailable(
-                if (result.responseCode != BillingResponseCode.OK) tr("Formules indisponibles (${describe(result)}).", "Plans unavailable (${describe(result)}).")
+                if (result.responseCode != BillingResponseCode.OK) tr("Formules indisponibles ({0}).", "Plans unavailable ({0}).", (describe(result)))
                 else tr("Les formules ne sont pas encore proposées sur Google Play.", "The plans are not yet offered on Google Play."),
             )
             return
@@ -224,7 +224,7 @@ class PlayBillingGateway(
             )
         }
         val r = withContext(Dispatchers.Main) { client.launchBillingFlow(activity, builder.build()) }
-        return if (r.responseCode == BillingResponseCode.OK) null else tr("Impossible d'ouvrir Google Play : ${describe(r)}", "Unable to open Google Play: ${describe(r)}")
+        return if (r.responseCode == BillingResponseCode.OK) null else tr("Impossible d'ouvrir Google Play : {0}", "Unable to open Google Play: {0}", (describe(r)))
     }
 
     companion object {

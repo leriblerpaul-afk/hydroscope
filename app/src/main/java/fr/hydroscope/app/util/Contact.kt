@@ -53,6 +53,6 @@ object Contact {
             val cm = context.getSystemService(ClipboardManager::class.java)
             cm?.setPrimaryClip(ClipData.newPlainText("Adresse de contact HydroScope", EMAIL))
         }
-        Toast.makeText(context, tr("Aucune messagerie trouvée : adresse $EMAIL copiée", "No e-mail app found: address $EMAIL copied"), Toast.LENGTH_LONG).show()
+        Toast.makeText(context, tr("Aucune messagerie trouvée : adresse {0} copiée", "No e-mail app found: address {0} copied", EMAIL), Toast.LENGTH_LONG).show()
     }
 }

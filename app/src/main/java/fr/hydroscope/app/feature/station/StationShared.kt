@@ -101,11 +101,11 @@ internal fun RecentChart(
         height = height,
         gapThreshold = gap,
         highlightLast = highlightLast,
-        description = tr("Graphique ${if (quantity == Quantity.DISCHARGE) "des débits" else "des hauteurs"}", "${if (quantity == Quantity.DISCHARGE) "Flow" else "Level"} chart"),
+        description = tr("Graphique {0}", "{1} chart", (if (quantity == Quantity.DISCHARGE) "des débits" else "des hauteurs"), (if (quantity == Quantity.DISCHARGE) "Flow" else "Level")),
     )
 }
 
-private val tileTime = java.time.format.DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
+private val tileTime = java.time.format.DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
 /** Trois chiffres clés de la période, en tuiles. */
 @Composable
@@ -117,7 +117,7 @@ internal fun PeriodTiles(points: List<TimePoint>, quantity: Quantity, state: Sta
     val max = points.maxBy { it.value }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StatTile(tr("Minimum", "Minimum"), "${fmt(min.value)} $unit", min.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
-        StatTile(tr("Moyenne", "Mean"), "${fmt(points.map { it.value }.average())} $unit", tr("${points.size} mesures", "${points.size} measurements"), Modifier.weight(1f))
+        StatTile(tr("Moyenne", "Mean"), "${fmt(points.map { it.value }.average())} $unit", tr("{0} mesures", "{0} measurements", points.size), Modifier.weight(1f))
         StatTile(tr("Maximum", "Maximum"), "${fmt(max.value)} $unit", max.time.atZone(state.zone).format(tileTime), Modifier.weight(1f))
     }
 }
@@ -165,12 +165,12 @@ internal fun FloodCard(state: StationUiState, expert: Boolean) {
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            tr("Produite par ${forecast.producer}", "Produced by ${forecast.producer}") + (forecast.producedAt?.let { tr(" le ${FrenchDates.dateTime(it, state.zone)}", " on ${FrenchDates.dateTime(it, state.zone)}") } ?: "") +
-                                (forecast.horizon?.let { tr(", échéance ${FrenchDates.dateTime(it, state.zone)}", ", horizon ${FrenchDates.dateTime(it, state.zone)}") } ?: "") + ".",
+                            tr("Produite par {0}", "Produced by {0}", forecast.producer) + (forecast.producedAt?.let { tr(" le {0}", " on {0}", (FrenchDates.dateTime(it, state.zone))) } ?: "") +
+                                (forecast.horizon?.let { tr(", échéance {0}", ", horizon {0}", (FrenchDates.dateTime(it, state.zone))) } ?: "") + ".",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        forecast.comment?.let { Text(tr("Commentaire du prévisionniste : $it", "Forecaster's comment: $it"), style = MaterialTheme.typography.bodySmall) }
+                        forecast.comment?.let { Text(tr("Commentaire du prévisionniste : {0}", "Forecaster's comment: {0}", it), style = MaterialTheme.typography.bodySmall) }
                     }
                 }
             }
@@ -213,7 +213,7 @@ internal fun StationUiState.historicFloodLines(q: Quantity): List<RefLine> =
     flood?.historicFloods.orEmpty().mapNotNull { f ->
         val v = if (q == Quantity.DISCHARGE) f.dischargeM3s else f.heightM
         val year = Regex("(1[89]|20)\\d{2}").findAll(f.label).lastOrNull()?.value
-        v?.let { RefLine(year?.let { y -> tr("Crue $y", "Flood $y") } ?: f.label.take(18), it, EtatColors.Critique) }
+        v?.let { RefLine(year?.let { y -> tr("Crue {0}", "Flood {0}", y) } ?: f.label.take(18), it, EtatColors.Critique) }
     }.take(3)
 
 @Composable
@@ -230,7 +230,7 @@ internal fun Disclaimer() {
 @Composable
 internal fun SourcesNote(state: StationUiState) {
     Text(
-        tr("Sources : ${DataSources.HUBEAU_HYDROMETRIE.attribution}", "Sources: ${DataSources.HUBEAU_HYDROMETRIE.attribution}") + (if (state.flood != null) " · ${DataSources.VIGICRUES.attribution}" else "") +
+        tr("Sources : {0}", "Sources: {0}", DataSources.HUBEAU_HYDROMETRIE.attribution) + (if (state.flood != null) " · ${DataSources.VIGICRUES.attribution}" else "") +
             tr(". Mesures « brutes » : transmises automatiquement, susceptibles d'être corrigées par le producteur.", ". “Raw” measurements: sent automatically, may be corrected by the producer."),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -263,12 +263,12 @@ internal fun shareStation(context: Context, state: StationUiState) {
     val text = buildString {
         append(s.label)
         q?.latest?.let { l ->
-            append(tr(" : ${FrenchFormat.valueWithUnit(q.quantity, l.value)} (mesure du ${FrenchDates.dateTime(l.time, state.zone)})", ": ${FrenchFormat.valueWithUnit(q.quantity, l.value)} (measured ${FrenchDates.dateTime(l.time, state.zone)})"))
+            append(tr(" : {0} (mesure du {1})", ": {0} (measured {1})", (FrenchFormat.valueWithUnit(q.quantity, l.value)), (FrenchDates.dateTime(l.time, state.zone))))
             q.trend?.main?.let { append(", ${it.direction.label.lowercase()}") }
             append('.')
         }
         (state.discharge?.seasonal as? SeasonalAssessment.Available)?.let {
-            append(tr(" Situation saisonnière : ${it.seasonalClass.label.lowercase()} (indicateur HydroScope, pas une vigilance officielle).", " Seasonal situation: ${it.seasonalClass.label.lowercase()} (HydroScope indicator, not an official warning)."))
+            append(tr(" Situation saisonnière : {0} (indicateur HydroScope, pas une vigilance officielle).", " Seasonal situation: {0} (HydroScope indicator, not an official warning).", (it.seasonalClass.label.lowercase())))
         }
         append(tr(" Source : Hub'Eau. Partagé avec HydroScope.", " Source: Hub'Eau. Shared with HydroScope."))
     }
@@ -318,5 +318,5 @@ internal fun chartTitle(state: StationUiState): String {
 /** Mention de source de l'image partagée (producteur, nature des données, date de consultation). */
 internal fun chartSource(state: StationUiState, nature: String): String {
     val code = state.station?.id?.code.orEmpty()
-    return tr("Source : Hub'Eau Hydrométrie (station $code), données $nature. Consulté le ${FrenchDates.dateTime(state.now, state.zone)}.", "Source: Hub'Eau Hydrometry (station $code), $nature data. Accessed on ${FrenchDates.dateTime(state.now, state.zone)}.")
+    return tr("Source : Hub'Eau Hydrométrie (station {0}), données {1}. Consulté le {2}.", "Source: Hub'Eau Hydrometry (station {0}), {1} data. Accessed on {2}.", code, nature, (FrenchDates.dateTime(state.now, state.zone)))
 }

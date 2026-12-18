@@ -33,21 +33,21 @@ object MorningSummary {
     fun line(l: Line): String {
         val v = l.value
         val q = l.quantity
-        if (v == null || q == null) return tr("${l.name} : pas de mesure récente", "${l.name}: no recent measurement")
-        val change = l.change24h?.let { tr(" (${FrenchFormat.signedPercent(it)} en 24 h)", " (${FrenchFormat.signedPercent(it)} in 24 h)") }.orEmpty()
-        return tr("${l.name} : ${FrenchFormat.valueWithUnit(q, v)}$change", "${l.name}: ${FrenchFormat.valueWithUnit(q, v)}$change")
+        if (v == null || q == null) return tr("{0} : pas de mesure récente", "{0}: no recent measurement", l.name)
+        val change = l.change24h?.let { tr(" ({0} en 24 h)", " ({0} in 24 h)", (FrenchFormat.signedPercent(it))) }.orEmpty()
+        return tr("{0} : {1}{2}", "{0}: {1}{2}", l.name, (FrenchFormat.valueWithUnit(q, v)), change)
     }
 
     /** [vigilanceCounts] : nombre de tronçons par niveau (2 jaune, 3 orange, 4 rouge) ; null si inconnue. */
     fun compose(lines: List<Line>, vigilanceCounts: Map<Int, Int>?): Text? {
         if (lines.isEmpty()) return null
         val shown = lines.take(MAX_LINES).map(::line)
-        val more = (lines.size - MAX_LINES).takeIf { it > 0 }?.let { listOf(tr("et $it autre${if (it > 1) "s" else ""} station${if (it > 1) "s" else ""}", "and $it other station${if (it > 1) "s" else ""}")) }.orEmpty()
+        val more = (lines.size - MAX_LINES).takeIf { it > 0 }?.let { listOf(tr("et {0} autre{1} station{1}", "and {0} other station{1}", it, (if (it > 1) "s" else ""))) }.orEmpty()
         val vig = when {
             vigilanceCounts == null -> null
             vigilanceCounts.values.sum() == 0 -> tr("Aucune vigilance crues en cours (Vigicrues).", "No flood warning in progress (Vigicrues).")
             else -> tr("Vigilance crues (Vigicrues) : ", "Flood warning (Vigicrues): ") + listOf(4 to tr("rouge", "red"), 3 to "orange", 2 to tr("jaune", "yellow"))
-                .mapNotNull { (lvl, name) -> vigilanceCounts[lvl]?.takeIf { it > 0 }?.let { tr("$it tronçon${if (it > 1) "s" else ""} en $name", "$it section${if (it > 1) "s" else ""} on $name") } }
+                .mapNotNull { (lvl, name) -> vigilanceCounts[lvl]?.takeIf { it > 0 }?.let { tr("{0} tronçon{1} en {2}", "{0} section{1} on {2}", it, (if (it > 1) "s" else ""), name) } }
                 .joinToString(", ") + "."
         }
         val red = (vigilanceCounts?.get(4) ?: 0) + (vigilanceCounts?.get(3) ?: 0) > 0

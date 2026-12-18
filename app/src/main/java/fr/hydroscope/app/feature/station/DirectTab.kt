@@ -169,7 +169,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
                         context,
                         colors,
                         title = chartTitle(state),
-                        subtitle = tr("${if (isQ) "Débit (m³/s)" else "Hauteur (m)"} · ${range.label} · mesures temps réel brutes", "${if (isQ) "Flow (m³/s)" else "Level (m)"} · ${range.label} · raw real-time measurements"),
+                        subtitle = tr("{0} · {1} · mesures temps réel brutes", "{2} · {1} · raw real-time measurements", (if (isQ) "Débit (m³/s)" else "Hauteur (m)"), range.label, (if (isQ) "Flow (m³/s)" else "Level (m)")),
                         source = chartSource(state, tr("temps réel brutes, non validées", "raw real-time, not validated")),
                         fileName = "${st.id.code}_${quantity.symbol}_${range.name}.png",
                     )
@@ -218,19 +218,19 @@ private fun TrendCard(state: StationUiState, quantity: Quantity) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "${FrenchFormat.signedValueWithUnit(quantity, main.absolute)}" + (main.relative?.let { " (${FrenchFormat.signedPercent(it)})" } ?: "") +
-                        tr(" en ${FrenchDates.duration(main.horizon)}", " in ${FrenchDates.duration(main.horizon)}"),
+                        tr(" en {0}", " in {0}", (FrenchDates.duration(main.horizon))),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
         trend.changes.values.sortedBy { it.horizon }.forEach { ch ->
             KeyValue(
-                tr("Sur ${FrenchDates.duration(ch.horizon)}", "Over ${FrenchDates.duration(ch.horizon)}"),
+                tr("Sur {0}", "Over {0}", (FrenchDates.duration(ch.horizon))),
                 FrenchFormat.signedValueWithUnit(quantity, ch.absolute) + (ch.relative?.let { " · ${FrenchFormat.signedPercent(it)}" } ?: "") + " · ${ch.direction.label}",
             )
         }
         Text(
-            tr("Bruit de mesure estimé : ${FrenchFormat.valueWithUnit(quantity, trend.noise)} (médiane des écarts successifs sur 24 h).", "Estimated measurement noise: ${FrenchFormat.valueWithUnit(quantity, trend.noise)} (median of successive differences over 24 h)."),
+            tr("Bruit de mesure estimé : {0} (médiane des écarts successifs sur 24 h).", "Estimated measurement noise: {0} (median of successive differences over 24 h).", (FrenchFormat.valueWithUnit(quantity, trend.noise))),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -266,7 +266,7 @@ private fun SeasonalCard(state: StationUiState) {
                 Text(SeasonalIndex.methodSummary(a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             is SeasonalAssessment.Unavailable -> Text(
-                a.reason.message + if (a.reason == SeasonalAssessment.Unavailable.Reason.INSUFFICIENT_HISTORY) tr(" (${a.yearCount} années exploitables, 10 requises)", " (${a.yearCount} usable years, 10 required)") else "",
+                a.reason.message + if (a.reason == SeasonalAssessment.Unavailable.Reason.INSUFFICIENT_HISTORY) tr(" ({0} années exploitables, 10 requises)", " ({0} usable years, 10 required)", a.yearCount) else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

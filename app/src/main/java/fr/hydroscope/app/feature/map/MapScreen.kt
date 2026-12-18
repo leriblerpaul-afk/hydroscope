@@ -258,7 +258,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
             val all = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
             // Seules les stations ayant publié des mesures depuis un an sont affichées.
             val act = if (all.isEmpty()) null else c.temperature.active { n, t ->
-                _state.update { it.copy(tempProgress = tr("Recherche des stations en service ($n / $t)…", "Looking for active stations ($n / $t)…")) }
+                _state.update { it.copy(tempProgress = tr("Recherche des stations en service ({0} / {1})…", "Looking for active stations ({0} / {1})…", n, t)) }
             }
             val last = act?.getOrNull()?.associate { a -> a.code to a.lastDay }
             val shown = if (last != null) all.filter { st -> st.code in last } else all
@@ -284,7 +284,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val today = java.time.LocalDate.now()
             val res = c.piezo.referential { n, total ->
-                _state.update { it.copy(piezoProgress = tr("Téléchargement des piézomètres : $n", "Downloading piezometers: $n") + (total?.let { t -> " / $t" } ?: "")) }
+                _state.update { it.copy(piezoProgress = tr("Téléchargement des piézomètres : {0}", "Downloading piezometers: {0}", n) + (total?.let { t -> " / $t" } ?: "")) }
             }
             val list = res.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null && it.isActive(today) }
             _state.update {
@@ -475,11 +475,11 @@ fun MapScreen(
             modifier = Modifier.fillMaxSize(),
             tileOverlay = if (showRivers) HYDROGRAPHY else null,
             attribution = (if (showVigilance) tr("Vigilance : Vigicrues · ", "Warning: Vigicrues · ") else "") + when (data) {
-                MapData.NAPPES -> tr("© IGN – $ignLabel · Piézomètres : ADES / Hub'Eau", "© IGN – $ignLabel · Piezometers: ADES / Hub'Eau")
-                MapData.ASSECS -> tr("© IGN – $ignLabel · Observations : OFB ONDE / Hub'Eau", "© IGN – $ignLabel · Observations: OFB ONDE / Hub'Eau")
-                MapData.TEMPERATURE -> tr("© IGN – $ignLabel · Température : Hub'Eau", "© IGN – $ignLabel · Temperature: Hub'Eau")
-                MapData.QUALITE -> tr("© IGN – $ignLabel · Qualité : Naïades, OFB / Hub'Eau", "© IGN – $ignLabel · Quality: Naïades, OFB / Hub'Eau")
-                MapData.RIVIERES -> tr("© IGN – $ignLabel · Stations : Hub'Eau", "© IGN – $ignLabel · Stations: Hub'Eau")
+                MapData.NAPPES -> tr("© IGN – {0} · Piézomètres : ADES / Hub'Eau", "© IGN – {0} · Piezometers: ADES / Hub'Eau", ignLabel)
+                MapData.ASSECS -> tr("© IGN – {0} · Observations : OFB ONDE / Hub'Eau", "© IGN – {0} · Observations: OFB ONDE / Hub'Eau", ignLabel)
+                MapData.TEMPERATURE -> tr("© IGN – {0} · Température : Hub'Eau", "© IGN – {0} · Temperature: Hub'Eau", ignLabel)
+                MapData.QUALITE -> tr("© IGN – {0} · Qualité : Naïades, OFB / Hub'Eau", "© IGN – {0} · Quality: Naïades, OFB / Hub'Eau", ignLabel)
+                MapData.RIVIERES -> tr("© IGN – {0} · Stations : Hub'Eau", "© IGN – {0} · Stations: Hub'Eau", ignLabel)
             },
             onTap = { lon, lat ->
                 val p = mapState.projector()
@@ -537,7 +537,7 @@ fun MapScreen(
                             drawCircle(clusterColor, r, o)
                         }
                         drawCircle(Color.White, r, o, style = Stroke(stroke))
-                        val t = measurer.measure(if (n >= 1000) tr("${n / 1000},${(n % 1000) / 100} k", "${n / 1000}.${(n % 1000) / 100} k") else "$n", countStyle)
+                        val t = measurer.measure(if (n >= 1000) tr("{0},{1} k", "{0}.{1} k", (n / 1000), ((n % 1000) / 100)) else "$n", countStyle)
                         drawText(t, topLeft = Offset(o.x - t.size.width / 2f, o.y - t.size.height / 2f))
                     }
                 }
@@ -560,20 +560,20 @@ fun MapScreen(
                         when {
                             data == MapData.NAPPES && ui.piezoLoading -> ui.piezoProgress ?: tr("Chargement des piézomètres…", "Loading piezometers…")
                             data == MapData.NAPPES && ui.piezos.isEmpty() -> tr("Piézomètres indisponibles · rechercher", "Piezometers unavailable · search")
-                            data == MapData.NAPPES -> tr("${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} piézomètres actifs · rechercher", "${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} active piezometers · search")
+                            data == MapData.NAPPES -> tr("{0} piézomètres actifs · rechercher", "{0} active piezometers · search", (FrenchFormat.number(ui.piezos.size.toDouble(), 0)))
                             data == MapData.ASSECS && ui.ondeLoading -> tr("Chargement des observations ONDE…", "Loading ONDE observations…")
                             data == MapData.ASSECS && ui.onde.isEmpty() -> tr("Observations ONDE indisponibles", "ONDE observations unavailable")
-                            data == MapData.ASSECS -> tr("${FrenchFormat.number(ui.onde.size.toDouble(), 0)} sites ONDE · dernière observation", "${FrenchFormat.number(ui.onde.size.toDouble(), 0)} ONDE sites · latest observation")
+                            data == MapData.ASSECS -> tr("{0} sites ONDE · dernière observation", "{0} ONDE sites · latest observation", (FrenchFormat.number(ui.onde.size.toDouble(), 0)))
                             data == MapData.TEMPERATURE && ui.tempLoading -> ui.tempProgress ?: tr("Chargement des stations de température…", "Loading temperature stations…")
                             data == MapData.TEMPERATURE && ui.temps.isEmpty() -> tr("Stations de température indisponibles", "Temperature stations unavailable")
-                            data == MapData.TEMPERATURE && ui.tempLast != null -> tr("${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température en service", "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} active temperature stations")
-                            data == MapData.TEMPERATURE -> tr("${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau", "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} water temperature stations")
+                            data == MapData.TEMPERATURE && ui.tempLast != null -> tr("{0} stations de température en service", "{0} active temperature stations", (FrenchFormat.number(ui.temps.size.toDouble(), 0)))
+                            data == MapData.TEMPERATURE -> tr("{0} stations de température de l'eau", "{0} water temperature stations", (FrenchFormat.number(ui.temps.size.toDouble(), 0)))
                             data == MapData.QUALITE && (ui.qualityLoading || ui.bioLoading || ui.fishLoading) -> tr("Chargement des stations de qualité de l'eau…", "Loading water quality stations…")
                             data == MapData.QUALITE && qualityLayers.isEmpty() -> tr("Choisissez au moins une couche ci-dessous", "Choose at least one layer below")
                             data == MapData.QUALITE && points.isEmpty() -> tr("Stations de qualité de l'eau indisponibles", "Water quality stations unavailable")
-                            data == MapData.QUALITE -> tr("${FrenchFormat.number(points.size.toDouble(), 0)} stations · ", "${FrenchFormat.number(points.size.toDouble(), 0)} stations · ") + qualityLayers.sortedBy { it.ordinal }.joinToString(", ") { it.label.lowercase() }
+                            data == MapData.QUALITE -> tr("{0} stations · ", "{0} stations · ", (FrenchFormat.number(points.size.toDouble(), 0))) + qualityLayers.sortedBy { it.ordinal }.joinToString(", ") { it.label.lowercase() }
                             ui.loading -> tr("Chargement des stations…", "Loading stations…")
-                            else -> tr("Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations", "Search among ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations")
+                            else -> tr("Rechercher parmi {0} stations", "Search among {0} stations", (FrenchFormat.number(ui.pins.size.toDouble(), 0)))
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -694,10 +694,10 @@ fun MapScreen(
         if (selectedSection != null && selectedId == null) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             SelectionCard(
-                title = tr("Tronçon : ${selectedSection.sectionLabel.ifBlank { selectedSection.sectionCode }}", "Section: ${selectedSection.sectionLabel.ifBlank { selectedSection.sectionCode }}"),
+                title = tr("Tronçon : {0}", "Section: {0}", (selectedSection.sectionLabel.ifBlank { selectedSection.sectionCode })),
                 lines = listOf(
-                    tr("Vigilance ${selectedSection.level.label.lowercase()} : ${selectedSection.level.meaning}", "${selectedSection.level.label} warning: ${selectedSection.level.meaning}"),
-                    tr("Vigilance officielle Vigicrues · récupérée ${ui.vigilanceAt?.let { FrenchDates.relative(it, java.time.Instant.now(), fr.hydroscope.core.common.Zones.PARIS) } ?: ""}", "Official Vigicrues warning · retrieved ${ui.vigilanceAt?.let { FrenchDates.relative(it, java.time.Instant.now(), fr.hydroscope.core.common.Zones.PARIS) } ?: ""}"),
+                    tr("Vigilance {0} : {1}", "{2} warning: {1}", (selectedSection.level.label.lowercase()), selectedSection.level.meaning, selectedSection.level.label),
+                    tr("Vigilance officielle Vigicrues · récupérée {0}", "Official Vigicrues warning · retrieved {0}", (ui.vigilanceAt?.let { FrenchDates.relative(it, java.time.Instant.now(), fr.hydroscope.core.common.Zones.PARIS) } ?: "")),
                 ),
                 dot = fr.hydroscope.core.designsystem.VigilanceColors.of(selectedSection.level).background,
                 button = tr("Voir sur Vigicrues", "View on Vigicrues"),
@@ -717,7 +717,7 @@ fun MapScreen(
             SelectionCard(
                 title = selectedOnde.libelle ?: selectedOnde.code.trim(),
                 lines = listOf(
-                    tr("${selectedOnde.statusLabel ?: "Non renseigné"} · observé le ${selectedOnde.day?.let { FrenchDates.day(it) } ?: selectedOnde.date}", "${selectedOnde.statusLabel ?: "Not provided"} · observed ${selectedOnde.day?.let { FrenchDates.day(it) } ?: selectedOnde.date}"),
+                    tr("{0} · observé le {1}", "{2} · observed {1}", (selectedOnde.statusLabel ?: "Non renseigné"), (selectedOnde.day?.let { FrenchDates.day(it) } ?: selectedOnde.date), (selectedOnde.statusLabel ?: "Not provided")),
                     listOfNotNull(selectedOnde.commune?.let { FrenchFormat.placeName(it) }, selectedOnde.departement?.let { "($it)" }).joinToString(" "),
                 ),
                 dot = OndeColors.of(selectedOnde.status),
@@ -778,8 +778,8 @@ fun MapScreen(
                 lines = listOf(
                     listOfNotNull(selectedTemp.coursEau, selectedTemp.commune?.let { FrenchFormat.placeName(it) }, selectedTemp.departement?.let { "($it)" }).joinToString(" · "),
                     ui.tempLast?.get(selectedTemp.code)?.let { d ->
-                        tr("Mesures publiées au moins jusqu'au ${runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d)}", "Measurements published at least until ${runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d)}")
-                    } ?: tr("Température de l'eau · station ${selectedTemp.code}", "Water temperature · station ${selectedTemp.code}"),
+                        tr("Mesures publiées au moins jusqu'au {0}", "Measurements published at least until {0}", (runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d)))
+                    } ?: tr("Température de l'eau · station {0}", "Water temperature · station {0}", selectedTemp.code),
                 ),
                 dot = TEMP_COLOR,
                 button = tr("Ouvrir la fiche température", "Open the temperature record"),
@@ -801,7 +801,7 @@ fun MapScreen(
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                tr("Nappe · ${selectedPiezo.name}", "Groundwater · ${selectedPiezo.name}") + (selectedPiezo.departement?.let { " ($it)" } ?: ""),
+                                tr("Nappe · {0}", "Groundwater · {0}", selectedPiezo.name) + (selectedPiezo.departement?.let { " ($it)" } ?: ""),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
@@ -809,7 +809,7 @@ fun MapScreen(
                             )
                             selectedPiezo.nappeShort?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                             Text(
-                                listOfNotNull(selectedPiezo.codeBss, selectedPiezo.lastDate?.let { tr("dernière mesure $it", "latest measurement $it") }).joinToString(" · "),
+                                listOfNotNull(selectedPiezo.codeBss, selectedPiezo.lastDate?.let { tr("dernière mesure {0}", "latest measurement {0}", it) }).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

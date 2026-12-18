@@ -3,6 +3,7 @@ package fr.hydroscope.app.feature.explore
 import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.PaddingValues
@@ -149,7 +150,7 @@ fun ExploreScreen(
             item { HorizontalDivider() }
             item { SectionTitle(tr("Aide et contact", "Help and contact")) }
             item { NavRow(Icons.Outlined.School, tr("Découvrir HydroScope", "Discover HydroScope"), tr("La présentation en trois écrans", "The three-screen introduction"), onOpenGuide) }
-            item { NavRow(Icons.Outlined.Email, tr("Nous contacter", "Contact us"), tr("Une question, une idée, un problème ? ${Contact.EMAIL}", "A question, an idea, a problem? ${Contact.EMAIL}")) { Contact.openMail(context) } }
+            item { NavRow(Icons.Outlined.Email, tr("Nous contacter", "Contact us"), tr("Une question, une idée, un problème ? {0}", "A question, an idea, a problem? {0}", Contact.EMAIL)) { Contact.openMail(context) } }
             item { NavRow(Icons.Outlined.StarRate, tr("Noter HydroScope", "Rate HydroScope"), tr("Votre avis sur Google Play aide l'application à se faire connaître", "Your review on Google Play helps the app get known")) { fr.hydroscope.app.review.ReviewPrompt.openStorePage(context) } }
             item { HorizontalDivider() }
             item { SectionTitle(tr("Application", "App")) }
@@ -158,7 +159,7 @@ fun ExploreScreen(
             item { NavRow(Icons.Outlined.Info, tr("À propos", "About"), tr("Version, confidentialité, avertissements", "Version, privacy, disclaimers"), onOpenAbout) }
             item {
                 Text(
-                    tr("Données publiques officielles : Hub'Eau (OFB, BRGM), Vigicrues, VigiEau, IGN. Version ${BuildConfig.VERSION_NAME}.", "Official public data: Hub'Eau (OFB, BRGM), Vigicrues, VigiEau, IGN. Version ${BuildConfig.VERSION_NAME}."),
+                    tr("Données publiques officielles : Hub'Eau (OFB, BRGM), Vigicrues, VigiEau, IGN. Version {0}.", "Official public data: Hub'Eau (OFB, BRGM), Vigicrues, VigiEau, IGN. Version {0}.", BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
@@ -278,17 +279,17 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
                 Text(tr("Référentiel des stations", "Station directory"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Spacing.xs))
                 Text(
-                    ref.count?.let { tr("${FrenchFormat.number(it.toDouble(), 0)} stations enregistrées sur cet appareil.", "${FrenchFormat.number(it.toDouble(), 0)} stations stored on this device.") } ?: "…",
+                    ref.count?.let { tr("{0} stations enregistrées sur cet appareil.", "{0} stations stored on this device.", (FrenchFormat.number(it.toDouble(), 0))) } ?: "…",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    ref.lastSuccess?.let { tr("Dernière mise à jour ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}.", "Last updated ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}.") }
+                    ref.lastSuccess?.let { tr("Dernière mise à jour {0}.", "Last updated {0}.", (FrenchDates.relative(it, Instant.now(), Zones.PARIS))) }
                         ?: tr("Jamais mis à jour.", "Never updated."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (ref.lastError != null && !ref.syncing) {
-                    Text(tr("Dernière tentative en échec : ${ref.lastError}", "Last attempt failed: ${ref.lastError}"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(tr("Dernière tentative en échec : {0}", "Last attempt failed: {0}", ref.lastError), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 Text(
                     tr("Mise à jour automatique chaque semaine sur réseau non limité. Une station retirée par le producteur reste consultable.", "Updated automatically every week on an unmetered network. A station withdrawn by the producer remains viewable."),
@@ -323,23 +324,48 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
 private fun LanguageCard(look: fr.hydroscope.app.AppLook) {
     val current by look.language.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
+    var menuOpen by remember { mutableStateOf(false) }
+    // Langue choisie dans la liste, en attente de confirmation (évite un changement par erreur).
+    var pending by remember { mutableStateOf<fr.hydroscope.core.model.i18n.AppLanguage?>(null) }
     HydroCard {
-        Text("Langue / Language", style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.selectableGroup()) {
-            fr.hydroscope.core.model.i18n.AppLanguage.entries.forEach { lang ->
-                ChoiceRow("${lang.flag}  ${lang.label}", null, current == lang) {
-                    if (lang != current) {
-                        look.setLanguage(lang)
-                        // Redémarrage : tous les textes (écrans, notifications, widget) passent dans la nouvelle langue.
-                        fr.hydroscope.app.util.AppRestart.restart(context)
-                    }
+        Text(tr("Langue", "Language"), style = MaterialTheme.typography.titleMedium)
+        Box {
+            OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("${current.flag}  ${current.label}", modifier = Modifier.weight(1f))
+                Text("▾")
+            }
+            androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                fr.hydroscope.core.model.i18n.AppLanguage.entries.forEach { lang ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("${lang.flag}  ${lang.label}" + if (lang == current) "  ✓" else "") },
+                        onClick = {
+                            menuOpen = false
+                            if (lang != current) pending = lang
+                        },
+                    )
                 }
             }
         }
         Text(
-            "L'application redémarre pour changer de langue. / The app restarts to change language.",
+            tr("L'application redémarre pour changer de langue.", "The app restarts to change language."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    pending?.let { lang ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("${lang.flag}  ${lang.label}") },
+            text = { Text(tr("Passer l'application en {0} ? Elle va redémarrer.", "Switch the app to {0}? It will restart.", lang.label)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pending = null
+                    look.setLanguage(lang)
+                    // Redémarrage : tous les textes (écrans, notifications, widget) passent dans la nouvelle langue.
+                    fr.hydroscope.app.util.AppRestart.restart(context)
+                }) { Text(tr("Confirmer", "Confirm")) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(tr("Annuler", "Cancel")) } },
         )
     }
 }
@@ -383,8 +409,8 @@ fun SourcesScreen(onBack: () -> Unit) {
                 HydroCard {
                     Text(s.name, style = MaterialTheme.typography.titleMedium)
                     Text(s.producer, style = MaterialTheme.typography.bodyMedium)
-                    Text(tr("Licence : ${s.license}", "Licence: ${s.license}"), style = MaterialTheme.typography.bodySmall)
-                    Text(tr("Mention : ${s.attribution}", "Credit: ${s.attribution}"), style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Licence : {0}", "Licence: {0}", s.license), style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Mention : {0}", "Credit: {0}", s.attribution), style = MaterialTheme.typography.bodySmall)
                     Row {
                         TextButton(onClick = { runCatching { uri.openUri(s.url) } }) { Text(tr("Site", "Website")) }
                         TextButton(onClick = { runCatching { uri.openUri(s.documentationUrl) } }) { Text(tr("Documentation", "Documentation")) }
@@ -431,7 +457,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenLegal: (String) -> Unit = {}) {
         ) {
             Text("HydroScope", style = MaterialTheme.typography.headlineMedium)
             Text(tr("Observer, comprendre, anticiper.", "Observe, understand, anticipate."), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Text(tr("Version ${BuildConfig.VERSION_NAME}", "Version ${BuildConfig.VERSION_NAME}"), style = MaterialTheme.typography.bodySmall)
+            Text(tr("Version {0}", "Version {0}", BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
             ContactCard()
             HydroCard {
                 Text(tr("Ce n'est pas un service officiel", "This is not an official service"), style = MaterialTheme.typography.titleMedium)

@@ -37,7 +37,7 @@ internal fun NeighborsCard(state: StationUiState, onOpenStation: (String) -> Uni
     val river = state.station?.riverLabel?.let { FrenchFormat.placeName(it) }
     SectionCard(
         title = tr("Sur le même cours d'eau", "On the same river"),
-        subtitle = river?.let { tr("Stations voisines sur $it, de l'amont vers l'aval", "Nearby stations on $it, from upstream to downstream") } ?: tr("Stations voisines, de l'amont vers l'aval", "Nearby stations, from upstream to downstream"),
+        subtitle = river?.let { tr("Stations voisines sur {0}, de l'amont vers l'aval", "Nearby stations on {0}, from upstream to downstream", it) } ?: tr("Stations voisines, de l'amont vers l'aval", "Nearby stations, from upstream to downstream"),
     ) {
         if (n.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp))
         val rows = n.upstream + n.downstream
@@ -96,13 +96,13 @@ private fun NeighborLine(state: StationUiState, row: NeighborRow, onOpenStation:
             Text(row.station.label, style = MaterialTheme.typography.bodyLarge)
             val where = listOfNotNull(
                 if (row.upstream) tr("En amont", "Upstream") else tr("En aval", "Downstream"),
-                row.distanceKm?.let { tr("à ${FrenchFormat.number(it, if (it < 10) 1 else 0)} km", "${FrenchFormat.number(it, if (it < 10) 1 else 0)} km away") },
+                row.distanceKm?.let { tr("à {0} km", "{0} km away", (FrenchFormat.number(it, if (it < 10) 1 else 0))) },
             ).joinToString(" ")
             Text(where, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val measure = when {
                 latest != null -> buildString {
                     append(FrenchFormat.valueWithUnit(latest.quantity, latest.value))
-                    row.change24h?.let { append(tr(" · ${FrenchFormat.signedPercent(it)} en 24 h", " · ${FrenchFormat.signedPercent(it)} in 24 h")) }
+                    row.change24h?.let { append(tr(" · {0} en 24 h", " · {0} in 24 h", (FrenchFormat.signedPercent(it)))) }
                     append(" · ${FrenchDates.relative(latest.time, state.now, state.zone)}")
                 }
                 state.neighbors.loading -> tr("Recherche de la dernière mesure…", "Looking for the latest measurement…")

@@ -93,7 +93,7 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
                         tr("Google Play est momentanément injoignable. Vos droits Premium sont conservés jusqu'à 7 jours après la dernière vérification", "Google Play is temporarily unreachable. Your Premium rights are kept for up to 7 days after the last check") +
                             (e.lastVerifiedAt?.let { " (${FrenchDates.dateTime(it, Zones.PARIS)})" } ?: "") + "."
                     } else {
-                        tr("Statut de l'abonnement temporairement inconnu (${st.message}). Les fonctions gratuites restent disponibles.", "Subscription status temporarily unknown (${st.message}). Free features remain available.")
+                        tr("Statut de l'abonnement temporairement inconnu ({0}). Les fonctions gratuites restent disponibles.", "Subscription status temporarily unknown ({0}). Free features remain available.", st.message)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -101,7 +101,7 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
             }
             if (!e.premium) {
                 Text(
-                    tr("Favoris : ${favCount ?: "…"} sur ${FreeLimits.FAVORITES} · Alertes actives : ${alertCount ?: "…"} sur ${FreeLimits.ALERTS}", "Favourites: ${favCount ?: "…"} of ${FreeLimits.FAVORITES} · Active alerts: ${alertCount ?: "…"} of ${FreeLimits.ALERTS}"),
+                    tr("Favoris : {0} sur {1} · Alertes actives : {2} sur {3}", "Favourites: {0} of {1} · Active alerts: {2} of {3}", (favCount ?: "…"), FreeLimits.FAVORITES, (alertCount ?: "…"), FreeLimits.ALERTS),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -117,8 +117,8 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
                         buildString {
                             append(tr("Conservés mais inactifs : ", "Kept but inactive: "))
                             val parts = mutableListOf<String>()
-                            if (over.first > 0) parts += tr("${over.first} favori(s)", "${over.first} favourite(s)")
-                            if (over.second > 0) parts += tr("${over.second} alerte(s)", "${over.second} alert(s)")
+                            if (over.first > 0) parts += tr("{0} favori(s)", "{0} favourite(s)", over.first)
+                            if (over.second > 0) parts += tr("{0} alerte(s)", "{0} alert(s)", over.second)
                             append(parts.joinToString(tr(" et ", " and ")))
                             append(tr(". Ils seront réactivés automatiquement avec Premium.", ". They will be reactivated automatically with Premium."))
                         },
@@ -129,7 +129,7 @@ fun SubscriptionStatusCard(onOpenPremium: (() -> Unit)? = null, onManageActive: 
                 onManageActive?.let { TextButton(onClick = it) { Text(tr("Choisir mes favoris et alertes actifs", "Choose my active favourites and alerts")) } }
             }
             e.lastVerifiedAt?.let {
-                Text(tr("Dernière vérification Google Play : ${FrenchDates.dateTime(it, Zones.PARIS)}", "Last Google Play check: ${FrenchDates.dateTime(it, Zones.PARIS)}"), style = MaterialTheme.typography.bodySmall, color = muted)
+                Text(tr("Dernière vérification Google Play : {0}", "Last Google Play check: {0}", (FrenchDates.dateTime(it, Zones.PARIS))), style = MaterialTheme.typography.bodySmall, color = muted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 if (onOpenPremium != null && !e.premium) {

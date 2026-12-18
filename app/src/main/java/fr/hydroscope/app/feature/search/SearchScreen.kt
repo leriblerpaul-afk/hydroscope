@@ -174,7 +174,7 @@ fun SearchScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit,
                 Column(Modifier.padding(Spacing.lg)) {
                     Text(
                         if (p == null) tr("Téléchargement du référentiel national des stations…", "Downloading the national station directory…")
-                        else tr("Téléchargement du référentiel national : ${p.first} stations", "Downloading the national directory: ${p.first} stations") + (p.second?.let { tr(" sur $it", " of $it") } ?: ""),
+                        else tr("Téléchargement du référentiel national : {0} stations", "Downloading the national directory: {0} stations", p.first) + (p.second?.let { tr(" sur {0}", " of {0}", it) } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.padding(Spacing.xs))
@@ -188,14 +188,14 @@ fun SearchScreen(onOpenStation: (String) -> Unit, onOpenPiezo: (String) -> Unit,
             state.syncError?.let { ErrorState(it, onRetry = { vm.ensureReferential(force = true) }) }
             if (!state.syncing && state.query.trim().length >= 2 && state.results.isEmpty()) {
                 Text(
-                    tr("Aucune station trouvée pour « ${state.query.trim()} ».", "No station found for “${state.query.trim()}”."),
+                    tr("Aucune station trouvée pour « {0} ».", "No station found for “{0}”.", (state.query.trim())),
                     modifier = Modifier.padding(Spacing.lg),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (state.query.isBlank() && !state.syncing && state.syncError == null) {
                 Text(
-                    state.referentialCount?.takeIf { it > 0 }?.let { tr("$it stations hydrométriques françaises disponibles (référentiel Hub'Eau).", "$it French hydrometric stations available (Hub'Eau directory).") } ?: "",
+                    state.referentialCount?.takeIf { it > 0 }?.let { tr("{0} stations hydrométriques françaises disponibles (référentiel Hub'Eau).", "{0} French hydrometric stations available (Hub'Eau directory).", it) } ?: "",
                     modifier = Modifier.padding(Spacing.lg),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -236,7 +236,7 @@ private fun PiezoSearch(state: SearchState, vm: SearchViewModel, onOpenPiezo: (S
     }
     state.piezoError?.let { ErrorState(it, onRetry = { vm.onQuery(state.query) }) }
     if (!state.piezoLoading && !state.piezoSearching && state.piezoError == null && state.query.trim().length >= 2 && state.piezoResults.isEmpty()) {
-        Text(tr("Aucun piézomètre trouvé pour « ${state.query.trim()} ».", "No piezometer found for “${state.query.trim()}”."), modifier = Modifier.padding(Spacing.lg), style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Aucun piézomètre trouvé pour « {0} ».", "No piezometer found for “{0}”.", (state.query.trim())), modifier = Modifier.padding(Spacing.lg), style = MaterialTheme.typography.bodyMedium)
     }
     if (state.query.isBlank()) {
         Text(
@@ -261,7 +261,7 @@ private fun PiezoSearch(state: SearchState, vm: SearchViewModel, onOpenPiezo: (S
                     Text(p.name + (p.departement?.let { " ($it)" } ?: ""), style = MaterialTheme.typography.titleSmall)
                     p.nappeShort?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Text(
-                        listOfNotNull(p.codeBss, p.lastDate?.let { tr("dernière mesure $it", "latest measurement $it") }).joinToString(" · "),
+                        listOfNotNull(p.codeBss, p.lastDate?.let { tr("dernière mesure {0}", "latest measurement {0}", it) }).joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -293,7 +293,7 @@ fun StationRow(s: Station, onClick: () -> Unit) {
                 s.communeLabel?.let { FrenchFormat.placeName(it) }?.let { c -> s.departmentCode?.let { "$c ($it)" } ?: c },
             ).joinToString(" · ")
             if (place.isNotBlank()) Text(place, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(tr("Code ${s.id.code}", "Code ${s.id.code}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Code {0}", "Code {0}", s.id.code), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (s.active == false) {
             Spacer(Modifier.width(Spacing.sm))

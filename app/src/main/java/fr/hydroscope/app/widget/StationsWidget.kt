@@ -77,8 +77,8 @@ object StationsWidget {
     const val PERIODIC = "widget-stations"
     private const val NOW = "widget-stations-now"
     private const val MAX_ROWS = 8
-    private val hm = DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "HH:mm" else "HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
-    private val dayHm = DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
+    private val hm = DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "HH:mm" else "HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
+    private val dayHm = DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
     private fun component(ctx: Context) = ComponentName(ctx, StationsWidgetProvider::class.java)
 
@@ -175,7 +175,7 @@ object StationsWidget {
                     value = if (m != null && latest != null) {
                         (m.trend?.main?.direction?.arrow?.let { "$it " } ?: "") + FrenchFormat.value(m.quantity, latest.value) + " " + m.quantity.unit.symbol
                     } else "—",
-                    detail = latest?.let { tr("mesure ${time(it.time, zone, now)}", "reading ${time(it.time, zone, now)}") } ?: tr("aucune mesure récente", "no recent measurement"),
+                    detail = latest?.let { tr("mesure {0}", "reading {0}", (time(it.time, zone, now))) } ?: tr("aucune mesure récente", "no recent measurement"),
                     stationId = s.id.toString(),
                 )
             }
@@ -187,7 +187,7 @@ object StationsWidget {
                 title = st?.coursEau ?: tr("Température de l'eau", "Water temperature"),
                 subtitle = st?.libelle?.let { FrenchFormat.placeName(it) } ?: f.code,
                 value = p?.let { "${FrenchFormat.number(it.celsius, 1)} °C" } ?: "—",
-                detail = p?.let { tr("publiée ${time(it.time, Zones.PARIS, now)}", "published ${time(it.time, Zones.PARIS, now)}") } ?: tr("aucune mesure", "no measurement"),
+                detail = p?.let { tr("publiée {0}", "published {0}", (time(it.time, Zones.PARIS, now))) } ?: tr("aucune mesure", "no measurement"),
                 stationId = null,
                 key = f.key,
             )
@@ -204,7 +204,7 @@ object StationsWidget {
             val minH = manager.getAppWidgetOptions(id)?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 110
             val capacity = ((minH - 36) / 46).coerceIn(1, MAX_ROWS)
             val views = RemoteViews(ctx.packageName, R.layout.widget_stations)
-            views.setTextViewText(R.id.widget_updated, updated?.let { tr("à jour ${time(it, Zones.PARIS, Instant.now())}", "updated ${time(it, Zones.PARIS, Instant.now())}") } ?: "")
+            views.setTextViewText(R.id.widget_updated, updated?.let { tr("à jour {0}", "updated {0}", (time(it, Zones.PARIS, Instant.now()))) } ?: "")
             views.setOnClickPendingIntent(R.id.widget_root, openApp(ctx, null, 0))
             views.removeAllViews(R.id.widget_rows)
             when {
@@ -229,7 +229,7 @@ object StationsWidget {
                     }
                     if (rows.size > capacity) {
                         views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                        views.setTextViewText(R.id.widget_empty, tr("+ ${rows.size - capacity} autre(s) : agrandissez le widget", "+ ${rows.size - capacity} more: enlarge the widget"))
+                        views.setTextViewText(R.id.widget_empty, tr("+ {0} autre(s) : agrandissez le widget", "+ {0} more: enlarge the widget", (rows.size - capacity)))
                     }
                 }
             }

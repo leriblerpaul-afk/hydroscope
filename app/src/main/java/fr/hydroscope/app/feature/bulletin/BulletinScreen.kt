@@ -191,7 +191,7 @@ private fun Summary(s: BulletinUiState, moves: List<BulletinMove>, ondeObs: List
             tr("Aucun tronçon surveillé par Vigicrues n'est en vigilance crues jaune, orange ou rouge.", "No section monitored by Vigicrues is under a yellow, orange or red flood warning.")
         } else {
             tr("Vigilance crues : ", "Flood warning: ") + listOf(VigilanceLevel.RED to tr("rouge", "red"), VigilanceLevel.ORANGE to "orange", VigilanceLevel.YELLOW to tr("jaune", "yellow"))
-                .mapNotNull { (l, n) -> byLevel[l]?.let { tr("$it tronçon${if (it > 1) "s" else ""} en $n", "$it section${if (it > 1) "s" else ""} on $n") } }.joinToString(", ") + tr(" (France entière).", " (all of France).")
+                .mapNotNull { (l, n) -> byLevel[l]?.let { tr("{0} tronçon{1} en {2}", "{0} section{1} on {2}", it, (if (it > 1) "s" else ""), n) } }.joinToString(", ") + tr(" (France entière).", " (all of France).")
         }
     }
     if (s.debits?.isSuccess == true) Bulletin.movesSentence(Bulletin.counts(moves.map { it.move }))?.let { lines += it }
@@ -199,8 +199,8 @@ private fun Summary(s: BulletinUiState, moves: List<BulletinMove>, ondeObs: List
         if (ondeObs.isNotEmpty()) {
             val dry = ondeObs.count { it.status == OndeStatus.ASSEC }
             val notVisible = ondeObs.count { it.status == OndeStatus.NON_VISIBLE }
-            lines += tr("Dernière campagne d'observation des assecs (${last.format(monthYear)}) : $dry station${if (dry > 1) "s" else ""} en assec et ", "Latest dry-bed observation campaign (${last.format(monthYear)}): $dry station${if (dry > 1) "s" else ""} dry and ") +
-                tr("$notVisible sans écoulement visible sur ${ondeObs.size} observée${if (ondeObs.size > 1) "s" else ""}.", "$notVisible without visible flow out of ${ondeObs.size} observed.")
+            lines += tr("Dernière campagne d'observation des assecs ({0}) : {1} station{2} en assec et ", "Latest dry-bed observation campaign ({0}): {1} station{2} dry and ", (last.format(monthYear)), dry, (if (dry > 1) "s" else "")) +
+                tr("{0} sans écoulement visible sur {1} observée{2}.", "{0} without visible flow out of {1} observed.", notVisible, ondeObs.size, (if (ondeObs.size > 1) "s" else ""))
         }
     }
     SectionCard(tr("En bref", "In brief"), subtitle = dept?.let { Departements.label(it) } ?: tr("France entière", "All of France")) {
@@ -217,7 +217,7 @@ private fun VigilanceSection(r: Result<VigilancePart>?) {
     SectionCard(tr("Crues", "Floods"), subtitle = tr("Vigilance Vigicrues, France entière", "Vigicrues warning, all of France")) {
         when {
             r == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            r.isFailure -> Text(tr("Vigilance indisponible pour le moment (${r.exceptionOrNull()?.shortCause()}).", "Warning unavailable for now (${r.exceptionOrNull()?.shortCause()})."), color = MaterialTheme.colorScheme.error)
+            r.isFailure -> Text(tr("Vigilance indisponible pour le moment ({0}).", "Warning unavailable for now ({0}).", (r.exceptionOrNull()?.shortCause())), color = MaterialTheme.colorScheme.error)
             else -> {
                 val v = r.getOrThrow()
                 if (v.active.isEmpty()) {
@@ -230,11 +230,11 @@ private fun VigilanceSection(r: Result<VigilancePart>?) {
                             Text(x.sectionLabel, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
-                    if (v.active.size > 12) Text(tr("… et ${v.active.size - 12} autres tronçons.", "… and ${v.active.size - 12} other sections."), style = MaterialTheme.typography.bodySmall)
+                    if (v.active.size > 12) Text(tr("… et {0} autres tronçons.", "… and {0} other sections.", (v.active.size - 12)), style = MaterialTheme.typography.bodySmall)
                 }
                 v.acquiredAt?.let {
                     Text(
-                        tr("Carte récupérée ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}.", "Map retrieved ${FrenchDates.relative(it, Instant.now(), Zones.PARIS)}."),
+                        tr("Carte récupérée {0}.", "Map retrieved {0}.", (FrenchDates.relative(it, Instant.now(), Zones.PARIS))),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
                     )
                 }
@@ -251,7 +251,7 @@ private fun DebitsSection(r: Result<DebitsPart>?, moves: List<BulletinMove>, dep
                 Text(tr("Comparaison des débits de toutes les stations de France (environ une minute)…", "Comparing the flows of all stations in France (about one minute)…"), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
             }
-            r.isFailure -> Text(tr("Débits indisponibles pour le moment (Hub'Eau : ${r.exceptionOrNull()?.shortCause()}).", "Flows unavailable for now (Hub'Eau: ${r.exceptionOrNull()?.shortCause()})."), color = MaterialTheme.colorScheme.error)
+            r.isFailure -> Text(tr("Débits indisponibles pour le moment (Hub'Eau : {0}).", "Flows unavailable for now (Hub'Eau: {0}).", (r.exceptionOrNull()?.shortCause())), color = MaterialTheme.colorScheme.error)
             moves.isEmpty() -> Text(
                 if (dept != null) tr("Aucune station de ce département n'a de mesure récente et de mesure d'il y a 24 h.", "No station in this département has both a recent measurement and one from 24 h ago.") else tr("Aucune station comparable pour le moment.", "No comparable station for now."),
                 style = MaterialTheme.typography.bodyMedium,
@@ -276,7 +276,7 @@ private fun DebitsSection(r: Result<DebitsPart>?, moves: List<BulletinMove>, dep
                     }
                 }
                 Text(
-                    tr("${counts.total} stations comparées · mesures récupérées ${FrenchDates.relative(r.getOrThrow().acquiredAt, Instant.now(), Zones.PARIS)}.", "${counts.total} stations compared · measurements retrieved ${FrenchDates.relative(r.getOrThrow().acquiredAt, Instant.now(), Zones.PARIS)}."),
+                    tr("{0} stations comparées · mesures récupérées {1}.", "{0} stations compared · measurements retrieved {1}.", counts.total, (FrenchDates.relative(r.getOrThrow().acquiredAt, Instant.now(), Zones.PARIS))),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
                 )
                 val rises = Bulletin.strongestRises(moves.map { it.move }).mapNotNull { m -> moves.firstOrNull { it.move === m } }
@@ -338,10 +338,10 @@ private fun MoveList(title: String, list: List<BulletinMove>, onOpenStation: (St
 @Composable
 private fun AssecsSection(r: Result<AssecsPart>?, obs: List<fr.hydroscope.app.env.OndeObs>, dept: String?) {
     val last = r?.getOrNull()?.lastDay
-    SectionCard(tr("Assecs", "Dry beds"), subtitle = last?.let { tr("Dernière campagne ONDE : ${it.format(monthYear)}", "Latest ONDE campaign: ${it.format(monthYear)}") } ?: tr("Réseau ONDE (OFB)", "ONDE network (OFB)")) {
+    SectionCard(tr("Assecs", "Dry beds"), subtitle = last?.let { tr("Dernière campagne ONDE : {0}", "Latest ONDE campaign: {0}", (it.format(monthYear))) } ?: tr("Réseau ONDE (OFB)", "ONDE network (OFB)")) {
         when {
             r == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            r.isFailure -> Text(tr("Observations ONDE indisponibles pour le moment (${r.exceptionOrNull()?.shortCause()}).", "ONDE observations unavailable for now (${r.exceptionOrNull()?.shortCause()})."), color = MaterialTheme.colorScheme.error)
+            r.isFailure -> Text(tr("Observations ONDE indisponibles pour le moment ({0}).", "ONDE observations unavailable for now ({0}).", (r.exceptionOrNull()?.shortCause())), color = MaterialTheme.colorScheme.error)
             obs.isEmpty() -> Text(
                 if (dept != null) tr("Pas d'observation ONDE dans ce département lors de la dernière campagne.", "No ONDE observation in this département during the latest campaign.") else tr("Pas d'observation ONDE récente.", "No recent ONDE observation."),
                 style = MaterialTheme.typography.bodyMedium,
@@ -357,7 +357,7 @@ private fun AssecsSection(r: Result<AssecsPart>?, obs: List<fr.hydroscope.app.en
                     }
                 }
                 val other = obs.count { it.status == null || it.status == OndeStatus.IMPOSSIBLE }
-                if (other > 0) Text(tr("$other observation${if (other > 1) "s" else ""} impossible${if (other > 1) "s" else ""} ou non renseignée${if (other > 1) "s" else ""}.", "$other observation${if (other > 1) "s" else ""} impossible or not provided."), style = MaterialTheme.typography.labelSmall)
+                if (other > 0) Text(tr("{0} observation{1} impossible{1} ou non renseignée{1}.", "{0} observation{1} impossible or not provided.", other, (if (other > 1) "s" else "")), style = MaterialTheme.typography.labelSmall)
                 Text(
                     tr("Les campagnes usuelles ONDE ont lieu de mai à septembre : en dehors de cette période, ce sont les dernières observations disponibles.", "Regular ONDE campaigns take place from May to September: outside this period, these are the latest available observations."),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),

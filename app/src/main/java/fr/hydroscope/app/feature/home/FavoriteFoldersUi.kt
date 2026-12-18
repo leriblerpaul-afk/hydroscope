@@ -46,7 +46,7 @@ internal fun MoveToFolderDialog(label: String, folders: Folders, current: String
     var newName by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr("Ranger « $label »", "Move “$label”")) },
+        title = { Text(tr("Ranger « {0} »", "Move “{0}”", label)) },
         text = {
             Column {
                 (listOf<String?>(null) + folders.names).forEach { n ->
@@ -87,7 +87,7 @@ internal fun ManageFoldersDialog(folders: Folders, onDismiss: () -> Unit, onCrea
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val count = folders.assign.values.count { it == n }
                         Text("$n ($count)", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { onDelete(n) }) { Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer le dossier $n (les stations restent en favoris)", "Delete folder $n (stations stay in favourites)")) }
+                        IconButton(onClick = { onDelete(n) }) { Icon(Icons.Outlined.Delete, contentDescription = tr("Supprimer le dossier {0} (les stations restent en favoris)", "Delete folder {0} (stations stay in favourites)", n)) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {

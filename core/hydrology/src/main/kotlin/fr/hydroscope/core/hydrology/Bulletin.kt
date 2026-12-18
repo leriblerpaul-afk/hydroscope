@@ -106,7 +106,7 @@ object Bulletin {
             pct(c.stable) >= 50 -> tr("Les débits sont majoritairement stables", "Flows are mostly stable")
             else -> tr("Les évolutions des débits sont contrastées", "Flow trends are mixed")
         }
-        return tr("$main sur 24 h : ${pct(c.rising)} % des stations en hausse, ${pct(c.stable)} % stables, ${pct(c.falling)} % en baisse ", "$main over 24 h: ${pct(c.rising)}% of stations rising, ${pct(c.stable)}% stable, ${pct(c.falling)}% falling ") +
-            tr("(${c.total} stations comparées).", "(${c.total} stations compared).")
+        return tr("{0} sur 24 h : {1} % des stations en hausse, {2} % stables, {3} % en baisse ", "{0} over 24 h: {1}% of stations rising, {2}% stable, {3}% falling ", main, (pct(c.rising)), (pct(c.stable)), (pct(c.falling))) +
+            tr("({0} stations comparées).", "({0} stations compared).", c.total)
     }
 }

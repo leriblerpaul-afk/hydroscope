@@ -117,7 +117,7 @@ fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
                         Text(
                             when {
                                 l == null -> tr("Aucune mesure enregistrée", "No measurement recorded")
-                                l.depth != null -> tr("${FrenchFormat.height(l.depth)} m sous le sol · ${FrenchFormat.height(l.level)} m NGF", "${FrenchFormat.height(l.depth)} m below ground · ${FrenchFormat.height(l.level)} m NGF")
+                                l.depth != null -> tr("{0} m sous le sol · {1} m NGF", "{0} m below ground · {1} m NGF", (FrenchFormat.height(l.depth)), (FrenchFormat.height(l.level)))
                                 else -> "${FrenchFormat.height(l.level)} m NGF"
                             },
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -126,8 +126,8 @@ fun MyNappes(onOpenPiezo: (String) -> Unit, emptyText: String? = null) {
                         )
                         l?.let {
                             Text(
-                                if (it.realtime) tr("Mesure ${FrenchDates.relative(it.time, now, Zones.PARIS)}", "Reading ${FrenchDates.relative(it.time, now, Zones.PARIS)}")
-                                else tr("Niveau journalier du ${FrenchDates.day(it.time.atZone(ZoneOffset.UTC).toLocalDate())}", "Daily level of ${FrenchDates.day(it.time.atZone(ZoneOffset.UTC).toLocalDate())}"),
+                                if (it.realtime) tr("Mesure {0}", "Reading {0}", (FrenchDates.relative(it.time, now, Zones.PARIS)))
+                                else tr("Niveau journalier du {0}", "Daily level of {0}", (FrenchDates.day(it.time.atZone(ZoneOffset.UTC).toLocalDate()))),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

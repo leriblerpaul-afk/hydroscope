@@ -31,7 +31,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val HOUR: DateTimeFormatter = DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "EEE HH:mm" else "EEE HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
+private val HOUR: DateTimeFormatter = DateTimeFormatter.ofPattern(if (!fr.hydroscope.core.model.i18n.Lang.isFrench) "EEE HH:mm" else "EEE HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
 /**
  * « Contrôle appli fermée » : état réel des réglages Android qui bloquent souvent les contrôles en
@@ -68,7 +68,7 @@ fun BackgroundCard() {
         } else {
             Text(tr("HydroScope n'est pas limité par l'optimisation de batterie.", "HydroScope is not limited by battery optimisation."), style = MaterialTheme.typography.bodyMedium)
         }
-        bucket?.let { Text(tr("Mise en veille Android : appli $it.", "Android standby: app $it."), style = MaterialTheme.typography.bodySmall) }
+        bucket?.let { Text(tr("Mise en veille Android : appli {0}.", "Android standby: app {0}.", it), style = MaterialTheme.typography.bodySmall) }
 
         if (!ok) {
             Button(onClick = { runCatching { ctx.startActivity(BackgroundCheck.appSettings(ctx)) } }, modifier = Modifier.padding(top = 8.dp)) {
@@ -113,7 +113,7 @@ fun BackgroundCard() {
                     tr("Sur plusieurs marques, fermer l'appli en la balayant dans les applis récentes arrête aussi ses contrôles : laissez-la dans la liste.", "On several brands, closing the app by swiping it away in recent apps also stops its checks: leave it in the list."),
                 ).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 4.dp)) }
                 if (Build.MANUFACTURER.isNotBlank()) {
-                    Text(tr("Votre téléphone : ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}", "Your phone: ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"), style = MaterialTheme.typography.labelSmall)
+                    Text(tr("Votre téléphone : {0} {1}", "Your phone: {0} {1}", (Build.MANUFACTURER.replaceFirstChar { it.uppercase() }), Build.MODEL), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

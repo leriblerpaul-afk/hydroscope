@@ -192,7 +192,7 @@ private fun StationHeader(
                 if (q != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr("Débit ${FrenchFormat.discharge(q.value)} mètres cubes par seconde", "Flow ${FrenchFormat.discharge(q.value)} cubic metres per second") },
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr("Débit {0} mètres cubes par seconde", "Flow {0} cubic metres per second", (FrenchFormat.discharge(q.value))) },
                     ) {
                         Text(rollingDischarge(q.value), style = BigNumberStyle, color = Color.White)
                         Spacer(Modifier.width(4.dp))
@@ -213,7 +213,7 @@ private fun StationHeader(
                 val trend = (state.discharge?.trend ?: state.height?.trend)?.main
                 if (trend != null) {
                     Column(horizontalAlignment = Alignment.End) {
-                        Icon(trendIcon(trend.direction), contentDescription = tr("Tendance ${trend.direction.label}", "Trend ${trend.direction.label}"), tint = Color.White, modifier = Modifier.padding(bottom = 2.dp))
+                        Icon(trendIcon(trend.direction), contentDescription = tr("Tendance {0}", "Trend {0}", trend.direction.label), tint = Color.White, modifier = Modifier.padding(bottom = 2.dp))
                         Text(trend.direction.label, style = MaterialTheme.typography.labelSmall, color = white85)
                     }
                 }
@@ -222,7 +222,7 @@ private fun StationHeader(
                 val t = (q ?: h)?.time
                 Text(
                     when {
-                        t != null -> tr("Mesure ${FrenchDates.relative(t, state.now, state.zone)} · temps réel brut", "Reading ${FrenchDates.relative(t, state.now, state.zone)} · raw real-time")
+                        t != null -> tr("Mesure {0} · temps réel brut", "Reading {0} · raw real-time", (FrenchDates.relative(t, state.now, state.zone)))
                         state.realtimeLoading -> tr("Recherche des mesures récentes…", "Looking for recent measurements…")
                         else -> tr("Aucune mesure récente sur 30 jours", "No recent measurement in 30 days")
                     },

@@ -361,7 +361,7 @@ fun TileMap(
         val tileError = tick.let { IgnTiles.recentError() }
         if (tileError != null) {
             Text(
-                tr("Fond de carte IGN injoignable ($tileError) · nouvel essai automatique", "IGN base map unreachable ($tileError) · retrying automatically"),
+                tr("Fond de carte IGN injoignable ({0}) · nouvel essai automatique", "IGN base map unreachable ({0}) · retrying automatically", tileError),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
                 modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
