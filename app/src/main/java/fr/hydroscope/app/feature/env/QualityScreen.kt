@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.env
 
+import fr.hydroscope.core.model.i18n.tr
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -178,7 +179,7 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
             _state.update {
                 it.copy(
                     results = HistoryWindow.apply(r.getOrNull().orEmpty(), from) { x -> x.day }, loading = false, freeFrom = from,
-                    error = r.exceptionOrNull()?.let { e -> "Analyses indisponibles pour le moment (Hub'Eau Qualité des cours d'eau : ${e.shortCause()})." },
+                    error = r.exceptionOrNull()?.let { e -> tr("Analyses indisponibles pour le moment (Hub'Eau Qualité des cours d'eau : ${e.shortCause()}).", "Analyses unavailable for now (Hub'Eau River water quality: ${e.shortCause()}).") },
                 )
             }
         }
@@ -193,8 +194,8 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
                     bio = HistoryWindow.apply(b.getOrNull().orEmpty(), bioFrom) { x -> x.day },
                     fish = HistoryWindow.apply(f.getOrNull().orEmpty(), fishFrom) { x -> x.day },
                     bioLoading = false, freeFrom = it.freeFrom ?: bioFrom,
-                    bioError = b.exceptionOrNull()?.let { e -> "Hydrobiologie indisponible pour le moment (${e.shortCause()})." },
-                    fishError = f.exceptionOrNull()?.let { e -> "Pêches indisponibles pour le moment (${e.shortCause()})." },
+                    bioError = b.exceptionOrNull()?.let { e -> tr("Hydrobiologie indisponible pour le moment (${e.shortCause()}).", "Hydrobiology unavailable for now (${e.shortCause()}).") },
+                    fishError = f.exceptionOrNull()?.let { e -> tr("Pêches indisponibles pour le moment (${e.shortCause()}).", "Fishing surveys unavailable for now (${e.shortCause()}).") },
                 )
             }
         }
@@ -202,7 +203,7 @@ class QualityViewModel(private val c: AppContainer, private val code: String) : 
 }
 
 /** Onglets de la fiche : chaque famille de données a sa page (demande du 11/12/2026). */
-private enum class QualityTab(val title: String) { PHYSICO("Physico-chimie"), MACROINV("Macroinvertébrés"), POISSONS("Poissons"), INFOS("Infos") }
+private enum class QualityTab(val title: String) { PHYSICO(tr("Physico-chimie", "Physico-chemistry")), MACROINV(tr("Macroinvertébrés", "Macroinvertebrates")), POISSONS(tr("Poissons", "Fish")), INFOS(tr("Infos", "Info")) }
 
 @Composable
 fun QualityScreen(code: String, readingMode: ReadingMode, onToggleReadingMode: () -> Unit, onBack: () -> Unit) {
@@ -221,25 +222,25 @@ fun QualityScreen(code: String, readingMode: ReadingMode, onToggleReadingMode: (
     Column(Modifier.fillMaxSize().background(bg)) {
         EnvHeader(
             title = title,
-            subtitle = listOfNotNull("Qualité de l'eau", st?.coursEau, st?.departement?.let { "($it)" }).joinToString(" · "),
+            subtitle = listOfNotNull(tr("Qualité de l'eau", "Water quality"), st?.coursEau, st?.departement?.let { "($it)" }).joinToString(" · "),
             bg = bg,
             onBack = onBack,
             favorite = favorite,
             onToggleFavorite = { vm.toggleFavorite() },
         ) {
             Text(
-                "Derniers résultats publiés",
+                tr("Derniers résultats publiés", "Latest published results"),
                 style = MaterialTheme.typography.titleSmall, color = Color.White,
             )
             val white85 = Color.White.copy(alpha = 0.85f)
-            fun line(label: String, d: LocalDate?, loading: Boolean) = "$label : " + when {
+            fun line(label: String, d: LocalDate?, loading: Boolean) = tr("$label : ", "$label: ") + when {
                 d != null -> FrenchDates.day(d)
-                loading -> "recherche…"
-                else -> "aucun"
+                loading -> tr("recherche…", "searching…")
+                else -> tr("aucun", "none")
             }
             Text(line("Physico-chimie", lastSample, s.loading), style = MaterialTheme.typography.bodySmall, color = white85)
-            Text(line("Macroinvertébrés et flore", lastBio, s.bioLoading), style = MaterialTheme.typography.bodySmall, color = white85)
-            Text(line("Poissons", lastFish, s.bioLoading), style = MaterialTheme.typography.bodySmall, color = white85)
+            Text(line(tr("Macroinvertébrés et flore", "Macroinvertebrates and flora"), lastBio, s.bioLoading), style = MaterialTheme.typography.bodySmall, color = white85)
+            Text(line(tr("Poissons", "Fish"), lastFish, s.bioLoading), style = MaterialTheme.typography.bodySmall, color = white85)
         }
         SwipeTabs(
             titles = QualityTab.entries.map { it.title },
@@ -272,7 +273,7 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
 
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.",
+            tr("Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) and the latest available result. Full history with Premium."),
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -281,8 +282,8 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
     if (lastSample != null) {
         val months = ChronoUnit.MONTHS.between(lastSample, today)
         Text(
-            "Dernier prélèvement publié : ${FrenchDates.day(lastSample)}" +
-                if (months >= 2) " (il y a $months mois : les analyses de laboratoire sont publiées avec plusieurs mois de retard)." else ".",
+            tr("Dernier prélèvement publié : ${FrenchDates.day(lastSample)}", "Latest published sample: ${FrenchDates.day(lastSample)}") +
+                if (months >= 2) tr(" (il y a $months mois : les analyses de laboratoire sont publiées avec plusieurs mois de retard).", " ($months months ago: laboratory analyses are published several months late).") else ".",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
         )
@@ -299,13 +300,13 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
     val param = paramName?.let { n -> QualityParam.entries.firstOrNull { it.name == n } } ?: withSeries.firstOrNull()
 
     if (latest.isNotEmpty()) {
-        SectionCard("Dernières analyses", subtitle = "Classe selon la grille « ${grid.short} » · toucher un paramètre pour son historique") {
+        SectionCard(tr("Dernières analyses", "Latest analyses"), subtitle = tr("Classe selon la grille « ${grid.short} » · toucher un paramètre pour son historique", "Class according to the “${grid.short}” grid · tap a parameter for its history")) {
             latest.forEachIndexed { i, r ->
                 if (i > 0) HorizontalDivider()
                 QualityRow(r, grid, showDate = r.day != lastSample, selected = r.param == param) { paramName = r.param.name }
             }
             Text(
-                "Une analyse isolée n'est pas un état officiel : voir les classes par année ci-dessous.",
+                tr("Une analyse isolée n'est pas un état officiel : voir les classes par année ci-dessous.", "A single analysis is not an official status: see the classes by year below."),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
             )
         }
@@ -317,7 +318,7 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
         val unit = series.lastOrNull()?.let { qualityUnit(it) } ?: param.unit
         val limits = grid.limits(param)
         val bandsOk = limits != null && series.all { it.classIn(grid) != null || it.belowLq }
-        SectionCard(param.label, subtitle = "${series.size} analyses depuis ${series.firstOrNull()?.day?.year ?: "—"}" + if (unit.isNotBlank()) " · $unit" else "") {
+        SectionCard(param.label, subtitle = tr("${series.size} analyses depuis ${series.firstOrNull()?.day?.year ?: "—"}", "${series.size} analyses since ${series.firstOrNull()?.day?.year ?: "—"}") + if (unit.isNotBlank()) " · $unit" else "") {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 withSeries.forEach { p -> FilterChip(selected = p == param, onClick = { paramName = p.name }, label = { Text(p.label) }) }
             }
@@ -330,21 +331,21 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
                 height = 240.dp,
                 showPoints = true,
                 bands = if (bandsOk && limits != null) bandsOf(limits, grid) else emptyList(),
-                description = "Historique des analyses : ${param.label}",
+                description = tr("Historique des analyses : ${param.label}", "Analysis history: ${param.label}"),
             )
             if (bandsOk && limits != null) {
                 ClassLegend(grid, param)
-                limits.note?.let { Text("Grille ${grid.short} : $it.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                limits.note?.let { Text(tr("Grille ${grid.short} : $it.", "${grid.short} grid: $it."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 Text(
-                    if (limits == null) "Pas de classes pour ce paramètre dans la grille « ${grid.short} »." else "Unité publiée différente de celle de la grille : pas de classes.",
+                    if (limits == null) tr("Pas de classes pour ce paramètre dans la grille « ${grid.short} ».", "No classes for this parameter in the “${grid.short}” grid.") else tr("Unité publiée différente de celle de la grille : pas de classes.", "Published unit differs from the grid's: no classes."),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(param.help, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             if (series.any { it.belowLq }) {
                 Text(
-                    "Les points « < » sont placés au seuil de quantification du laboratoire : la valeur réelle est plus basse.",
+                    tr("Les points « < » sont placés au seuil de quantification du laboratoire : la valeur réelle est plus basse.", "Points marked “<” are placed at the laboratory's quantification limit: the real value is lower."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
                 )
             }
@@ -352,30 +353,30 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
     } else if (!s.loading && s.error == null && latest.isEmpty()) {
         SectionCard(null) {
             Text(
-                "Aucune analyse des paramètres suivis (nitrates, phosphore, oxygène…) n'est publiée pour cette station depuis 10 ans.",
+                tr("Aucune analyse des paramètres suivis (nitrates, phosphore, oxygène…) n'est publiée pour cette station depuis 10 ans.", "No analysis of the monitored parameters (nitrates, phosphorus, oxygen…) has been published for this station in 10 years."),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
 
     if (latest.isNotEmpty()) {
-        SectionCard("Comprendre") {
+        SectionCard(tr("Comprendre", "Understand")) {
             Text(
-                "Analyses de laboratoire sur des prélèvements ponctuels (souvent une fois par mois ou moins), publiées par les agences de l'eau " +
-                    "et leurs partenaires plusieurs mois après le prélèvement.",
+                tr("Analyses de laboratoire sur des prélèvements ponctuels (souvent une fois par mois ou moins), publiées par les agences de l'eau ", "Laboratory analyses of spot samples (often once a month or less), published by the water agencies ") +
+                    tr("et leurs partenaires plusieurs mois après le prélèvement.", "and their partners several months after sampling."),
                 style = MaterialTheme.typography.bodySmall,
             )
-            Text("Grille « ${grid.short} » : ${grid.source}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Grille « ${grid.short} » : ${grid.source}", "“${grid.short}” grid: ${grid.source}"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             Text(grid.rule, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             Text(
-                "Les classes calculées ici sont indicatives : l'état officiel d'une masse d'eau est évalué par les agences de l'eau sur plusieurs années " +
-                    "et l'ensemble des paramètres. Ce n'est pas non plus la qualité de l'eau du robinet ni le classement officiel des sites de baignade (ARS).",
+                tr("Les classes calculées ici sont indicatives : l'état officiel d'une masse d'eau est évalué par les agences de l'eau sur plusieurs années ", "The classes calculated here are indicative: the official status of a water body is assessed by the water agencies over several years ") +
+                    tr("et l'ensemble des paramètres. Ce n'est pas non plus la qualité de l'eau du robinet ni le classement officiel des sites de baignade (ARS).", "and all parameters. Nor is it tap water quality or the official classification of bathing sites (ARS)."),
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp),
             )
             Row {
-                TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://naiades.eaufrance.fr".toUri())) } }) { Text("Site Naïades") }
+                TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://naiades.eaufrance.fr".toUri())) } }) { Text(tr("Site Naïades", "Naïades website")) }
                 if (grid == QualityGrid.BAIGNADE) {
-                    TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://baignades.sante.gouv.fr".toUri())) } }) { Text("Sites de baignade") }
+                    TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://baignades.sante.gouv.fr".toUri())) } }) { Text(tr("Sites de baignade", "Bathing sites")) }
                 }
             }
         }
@@ -386,24 +387,24 @@ private fun PhysicoTab(s: QualityUiState, lastSample: LocalDate?) {
 private fun InfoTab(code: String, st: QualityStation?, title: String) {
     val ctx = LocalContext.current
     if (st != null) {
-        SectionCard("La station") {
-            st.localisation?.takeIf { it.isNotBlank() }?.let { KeyValue("Localisation", it) }
-            st.commune?.let { KeyValue("Commune", FrenchFormat.placeName(it) + (st.departement?.let { d -> " ($d)" } ?: "")) }
-            st.coursEau?.let { KeyValue("Cours d'eau", it) }
-            st.masseEau?.let { KeyValue("Masse d'eau", it) }
+        SectionCard(tr("La station", "The station")) {
+            st.localisation?.takeIf { it.isNotBlank() }?.let { KeyValue(tr("Localisation", "Location"), it) }
+            st.commune?.let { KeyValue(tr("Commune", "Town"), FrenchFormat.placeName(it) + (st.departement?.let { d -> " ($d)" } ?: "")) }
+            st.coursEau?.let { KeyValue(tr("Cours d'eau", "River"), it) }
+            st.masseEau?.let { KeyValue(tr("Masse d'eau", "Water body"), it) }
             st.sousBassin?.let { KeyValue("Sous-bassin", it) }
-            st.altitude?.let { KeyValue("Altitude", "${FrenchFormat.number(it, 0)} m") }
-            KeyValue("Code", st.code)
+            st.altitude?.let { KeyValue(tr("Altitude", "Altitude"), "${FrenchFormat.number(it, 0)} m") }
+            KeyValue(tr("Code", "Code"), st.code)
             val lat = st.latitude
             val lon = st.longitude
             if (lat != null && lon != null) {
-                TextButton(onClick = { openMap(ctx, lat, lon, title) }) { Icon(Icons.Outlined.Map, null); Text("  Plans") }
+                TextButton(onClick = { openMap(ctx, lat, lon, title) }) { Icon(Icons.Outlined.Map, null); Text(tr("  Plans", "  Maps")) }
             }
         }
     }
     Text(
-        "Sources : Hub'Eau Qualité des cours d'eau (Naïades), Hydrobiologie et État piscicole (OFB), station $code. Valeurs publiées, non retouchées ; " +
-            "les valeurs qualifiées « incorrectes » par le producteur sont écartées.",
+        tr("Sources : Hub'Eau Qualité des cours d'eau (Naïades), Hydrobiologie et État piscicole (OFB), station $code. Valeurs publiées, non retouchées ; ", "Sources: Hub'Eau River water quality (Naïades), Hydrobiology and Fish status (OFB), station $code. Published values, unaltered; ") +
+            tr("les valeurs qualifiées « incorrectes » par le producteur sont écartées.", "values qualified as “incorrect” by the producer are excluded."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(20.dp),
     )
@@ -434,7 +435,7 @@ private fun QualityRow(r: QualityResult, grid: QualityGrid, showDate: Boolean, s
                 if (cls != null) ClassPill(grid.label(cls, r.param), grid.displayClass(cls))
                 if (showDate) {
                     Text(
-                        (if (cls != null) "  " else "") + "le ${FrenchDates.day(r.day)}",
+                        (if (cls != null) "  " else "") + tr("le ${FrenchDates.day(r.day)}", "on ${FrenchDates.day(r.day)}"),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -457,7 +458,7 @@ private fun YearTable(results: List<QualityResult>, grid: QualityGrid) {
     }
     if (rows.isEmpty()) return
     val years = rows.flatMap { r -> r.second.map { it.year } }.distinct().sorted().takeLast(6)
-    SectionCard("Classes par année", subtitle = "Grille ${grid.short}, d'après les analyses publiées") {
+    SectionCard(tr("Classes par année", "Classes by year"), subtitle = tr("Grille ${grid.short}, d'après les analyses publiées", "${grid.short} grid, based on published analyses")) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
             Spacer(Modifier.weight(1.6f))
             years.forEach { y -> Text("$y", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
@@ -472,7 +473,7 @@ private fun YearTable(results: List<QualityResult>, grid: QualityGrid) {
             }
         }
         Text(
-            grid.rule + " Case vide : pas d'analyse cette année-là. Classes indicatives calculées par HydroScope.",
+            grid.rule + tr(" Case vide : pas d'analyse cette année-là. Classes indicatives calculées par HydroScope.", " Empty cell: no analysis that year. Indicative classes calculated by HydroScope."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
         )
     }
@@ -480,12 +481,12 @@ private fun YearTable(results: List<QualityResult>, grid: QualityGrid) {
 
 @Composable
 private fun ExpertHint(onToggleReadingMode: () -> Unit) {
-    TextButton(onClick = onToggleReadingMode) { Text("Voir le détail en mode expert") }
+    TextButton(onClick = onToggleReadingMode) { Text(tr("Voir le détail en mode expert", "See details in expert mode")) }
 }
 
 @Composable
 private fun PublicHint(onToggleReadingMode: () -> Unit) {
-    TextButton(onClick = onToggleReadingMode, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Revenir au mode grand public") }
+    TextButton(onClick = onToggleReadingMode, modifier = Modifier.padding(horizontal = 8.dp)) { Text(tr("Revenir au mode grand public", "Back to general public mode")) }
 }
 
 /**
@@ -502,7 +503,7 @@ private fun BioClassPills(i: BioIndex, v: Double) {
             i.classes(v).forEach { (g, c) ->
                 Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     ClassPill(c.label, c)
-                    Text("  si ${g.name ?: ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("  si ${g.name ?: ""}", "  if ${g.name ?: ""}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -517,8 +518,8 @@ private fun BioLegend(i: BioIndex) {
             val n = g.limits.map { FrenchFormat.number(it, if (i == BioIndex.I2M2) 3 else if (it % 1.0 == 0.0) 0 else 1) }
             val ops = if (g.strict) ">" else "≥"
             Text(
-                (g.name?.let { "IBG, $it : " } ?: "") +
-                    "très bon $ops ${n[0]} · bon $ops ${n[1]} · moyen $ops ${n[2]} · médiocre $ops ${n[3]} · mauvais en dessous",
+                (g.name?.let { tr("IBG, $it : ", "IBG, $it: ") } ?: "") +
+                    tr("très bon $ops ${n[0]} · bon $ops ${n[1]} · moyen $ops ${n[2]} · médiocre $ops ${n[3]} · mauvais en dessous", "very good $ops ${n[0]} · good $ops ${n[1]} · moderate $ops ${n[2]} · poor $ops ${n[3]} · bad below"),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -529,7 +530,7 @@ private fun BioLegend(i: BioIndex) {
 private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.",
+            tr("Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) and the latest available result. Full history with Premium."),
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -537,12 +538,12 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
     s.bioError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
     if (s.bio.isEmpty()) {
         if (!s.bioLoading && s.bioError == null) {
-            SectionCard(null) { Text("Aucun indice biologique (I2M2, IBG, IBD, IBMR) publié pour cette station.", style = MaterialTheme.typography.bodyMedium) }
+            SectionCard(null) { Text(tr("Aucun indice biologique (I2M2, IBG, IBD, IBMR) publié pour cette station.", "No biological index (I2M2, IBG, IBD, IBMR) published for this station."), style = MaterialTheme.typography.bodyMedium) }
         }
         return
     }
     val shown = BioIndex.entries.filter { i -> s.bio.any { it.index == i } }
-    SectionCard("Derniers indices", subtitle = "Hub'Eau Hydrobiologie · ${s.bio.map { it.day }.distinct().size} prélèvements") {
+    SectionCard(tr("Derniers indices", "Latest indices"), subtitle = tr("Hub'Eau Hydrobiologie · ${s.bio.map { it.day }.distinct().size} prélèvements", "Hub'Eau Hydrobiology · ${s.bio.map { it.day }.distinct().size} samples")) {
         shown.forEachIndexed { n, i ->
             val last = s.bio.filter { it.index == i }.maxBy { it.day }
             if (n > 0) HorizontalDivider()
@@ -551,7 +552,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
                 Column(Modifier.weight(1f)) {
                     Text("${i.short} · ${i.group}", style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "${FrenchFormat.number(last.value, i.decimals)} le ${FrenchDates.day(last.day)}",
+                        tr("${FrenchFormat.number(last.value, i.decimals)} le ${FrenchDates.day(last.day)}", "${FrenchFormat.number(last.value, i.decimals)} on ${FrenchDates.day(last.day)}"),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -560,8 +561,8 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
             if (!single) Box(Modifier.padding(bottom = 8.dp)) { BioClassPills(i, last.value) }
         }
         Text(
-            "Plus la note est haute, meilleur est l'état. I2M2 : macroinvertébrés (insectes, mollusques…) ; IBG : ancien indice macroinvertébrés sur 20 ; " +
-                "IBD : algues diatomées ; IBMR : plantes aquatiques (niveau trophique).",
+            tr("Plus la note est haute, meilleur est l'état. I2M2 : macroinvertébrés (insectes, mollusques…) ; IBG : ancien indice macroinvertébrés sur 20 ; ", "The higher the score, the better the status. I2M2: macroinvertebrates (insects, molluscs…); IBG: former macroinvertebrate index out of 20; ") +
+                tr("IBD : algues diatomées ; IBMR : plantes aquatiques (niveau trophique).", "IBD: diatom algae; IBMR: aquatic plants (trophic level)."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
         )
     }
@@ -574,7 +575,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
     val series = s.bio.filter { it.index == index }.sortedBy { it.day }
     var gridIdx by rememberSaveable { mutableStateOf(0) }
     val grid = index.grids.getOrElse(gridIdx) { index.grids.first() }
-    SectionCard(index.label, subtitle = "${series.size} valeurs depuis ${series.firstOrNull()?.day?.year ?: "—"}") {
+    SectionCard(index.label, subtitle = tr("${series.size} valeurs depuis ${series.firstOrNull()?.day?.year ?: "—"}", "${series.size} values since ${series.firstOrNull()?.day?.year ?: "—"}")) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { i -> FilterChip(selected = i == index, onClick = { indexName = i.name }, label = { Text(i.short) }) }
         }
@@ -593,19 +594,19 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
                 height = 220.dp,
                 showPoints = true,
                 bands = bandsOf(GridLimits(grid.limits, "", decreasing = true), QualityGrid.DCE),
-                description = "Historique : ${index.label}",
+                description = tr("Historique : ${index.label}", "History: ${index.label}"),
                 modifier = Modifier.padding(top = 4.dp),
             )
         } else {
-            Text("Une seule valeur publiée : pas de graphique.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Une seule valeur publiée : pas de graphique.", "Only one published value: no chart."), style = MaterialTheme.typography.bodySmall)
         }
         BioLegend(index)
         Text(index.gridSource, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
     }
     val byDay = s.bio.groupBy { it.day }.toSortedMap(compareByDescending { it })
-    SectionCard("Indices par prélèvement", subtitle = "12 plus récents") {
+    SectionCard(tr("Indices par prélèvement", "Indices by sample"), subtitle = tr("12 plus récents", "12 most recent")) {
         Row(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
-            Text("Date", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1.3f))
+            Text(tr("Date", "Date"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1.3f))
             shown.forEach { Text(it.short, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End, modifier = Modifier.weight(1f)) }
         }
         HorizontalDivider()
@@ -625,7 +626,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
             }
         }
         Text(
-            "Valeur sans couleur : l'IBG change de classe selon la taille du cours d'eau (voir ci-dessus).",
+            tr("Valeur sans couleur : l'IBG change de classe selon la taille du cours d'eau (voir ci-dessus).", "Uncoloured value: the IBG class depends on the river size (see above)."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
         )
     }
@@ -636,7 +637,7 @@ private fun BiologyTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: 
 private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () -> Unit) {
     s.freeFrom?.let { ff ->
         fr.hydroscope.app.feature.premium.PremiumHint(
-            "Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.",
+            tr("Version gratuite : résultats depuis le ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) et dernier résultat disponible. Historique complet avec Premium.", "Free version: results since ${FrenchDates.day(ff)} (${fr.hydroscope.core.model.premium.FreeLimits.windowLabel(HistoryKind.WATER_QUALITY)}) and the latest available result. Full history with Premium."),
             fr.hydroscope.app.premium.LimitPrompt.HISTORY,
         )
     }
@@ -644,25 +645,25 @@ private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () 
     s.fishError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
     if (s.fish.isEmpty()) {
         if (!s.bioLoading && s.fishError == null) {
-            SectionCard(null) { Text("Aucune pêche électrique de l'OFB publiée pour cette station.", style = MaterialTheme.typography.bodyMedium) }
+            SectionCard(null) { Text(tr("Aucune pêche électrique de l'OFB publiée pour cette station.", "No OFB electrofishing survey published for this station."), style = MaterialTheme.typography.bodyMedium) }
         }
         return
     }
     val last = s.fish.last()
-    SectionCard("Indice poissons rivière (IPR)", subtitle = "Pêches électriques de l'OFB · ${s.fish.size} opérations") {
+    SectionCard(tr("Indice poissons rivière (IPR)", "River fish index (IPR)"), subtitle = tr("Pêches électriques de l'OFB · ${s.fish.size} opérations", "OFB electrofishing surveys · ${s.fish.size} operations")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Pêche du ${FrenchDates.day(last.day)}" + (last.ipr?.let { " : IPR ${FrenchFormat.number(it, 1)}  " } ?: "  "),
+                tr("Pêche du ${FrenchDates.day(last.day)}", "Survey of ${FrenchDates.day(last.day)}") + (last.ipr?.let { tr(" : IPR ${FrenchFormat.number(it, 1)}  ", ": IPR ${FrenchFormat.number(it, 1)}  ") } ?: "  "),
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
             )
             last.cls?.let { ClassPill(it.label, it) }
         }
         Text(
-            "Plus la note est basse, plus le peuplement de poissons est proche de celui attendu sans perturbation. Note et classe calculées et publiées par l'OFB.",
+            tr("Plus la note est basse, plus le peuplement de poissons est proche de celui attendu sans perturbation. Note et classe calculées et publiées par l'OFB.", "The lower the score, the closer the fish population is to what is expected without disturbance. Score and class calculated and published by the OFB."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
         )
         Text(
-            "Classes (arrêté du 27 juillet 2018, cas général) : très bon < 5 · bon < 16 · moyen < 25 · médiocre < 36 · mauvais au-delà ; " +
+            tr("Classes (arrêté du 27 juillet 2018, cas général) : très bon < 5 · bon < 16 · moyen < 25 · médiocre < 36 · mauvais au-delà ; ", "Classes (order of 27 July 2018, general case): very good < 5 · good < 16 · moderate < 25 · poor < 36 · bad above; ") +
                 "${FishResult.IPR_LIMITS.note}.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
         )
@@ -672,7 +673,7 @@ private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () 
         return
     }
     val withIpr = s.fish.mapNotNull { f -> f.ipr?.let { f to it } }
-    SectionCard("Historique de l'IPR", subtitle = "${withIpr.size} notes publiées") {
+    SectionCard(tr("Historique de l'IPR", "IPR history"), subtitle = tr("${withIpr.size} notes publiées", "${withIpr.size} published scores")) {
         if (withIpr.size >= 2) {
             LineChart(
                 points = withIpr.map { (f, v) -> XY(f.day.atStartOfDay(ZoneOffset.UTC).toEpochSecond().toDouble(), v) },
@@ -683,13 +684,13 @@ private fun FishTab(s: QualityUiState, expert: Boolean, onToggleReadingMode: () 
                 height = 220.dp,
                 showPoints = true,
                 bands = bandsOf(FishResult.IPR_LIMITS, QualityGrid.DCE),
-                description = "Historique de l'IPR",
+                description = tr("Historique de l'IPR", "IPR history"),
             )
         } else {
-            Text("Une seule note publiée : pas de graphique.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Une seule note publiée : pas de graphique.", "Only one published score: no chart."), style = MaterialTheme.typography.bodySmall)
         }
     }
-    SectionCard("Pêches", subtitle = "12 plus récentes") {
+    SectionCard(tr("Pêches", "Surveys"), subtitle = tr("12 plus récentes", "12 most recent")) {
         s.fish.reversed().take(12).forEach { f ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

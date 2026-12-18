@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.map
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
@@ -121,10 +122,10 @@ data class MapUiState(
 )
 
 /** Couches de la carte « Qualité », cumulables. */
-enum class QualityLayer(val label: String, val prefix: String) { PHYSICO("Physico-chimie", "pc"), MACROINV("Macroinvertébrés", "bio"), POISSONS("Poissons", "fish") }
+enum class QualityLayer(val label: String, val prefix: String) { PHYSICO(tr("Physico-chimie", "Physico-chemistry"), "pc"), MACROINV(tr("Macroinvertébrés", "Macroinvertebrates"), "bio"), POISSONS(tr("Poissons", "Fish"), "fish") }
 
 /** Données affichées sur la carte. */
-enum class MapData(val label: String) { RIVIERES("Rivières"), NAPPES("Nappes"), TEMPERATURE("Température"), ASSECS("Assecs"), QUALITE("Qualité") }
+enum class MapData(val label: String) { RIVIERES(tr("Rivières", "Rivers")), NAPPES(tr("Nappes", "Groundwater")), TEMPERATURE(tr("Température", "Temperature")), ASSECS(tr("Assecs", "Dry beds")), QUALITE(tr("Qualité", "Quality")) }
 
 /** Point générique de la carte : station hydrométrique ou piézomètre. */
 internal data class MapPoint(val key: String, val lon: Double, val lat: Double, val active: Boolean?, val color: Color? = null)
@@ -147,7 +148,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                 it.copy(
                     pins = pins,
                     loading = false,
-                    error = if (pins.isEmpty()) "Référentiel des stations indisponible (connexion ?). Réessayez plus tard." else null,
+                    error = if (pins.isEmpty()) tr("Référentiel des stations indisponible (connexion ?). Réessayez plus tard.", "Station directory unavailable (connection?). Try again later.") else null,
                 )
             }
         }
@@ -166,8 +167,8 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                 if (list.isNullOrEmpty()) {
                     it.copy(
                         vigilanceLoading = false,
-                        vigilanceError = "Vigilance Vigicrues indisponible pour le moment" +
-                            (r.exceptionOrNull()?.let { e -> " (${e.shortCause()})" } ?: "") + ". Réessayez plus tard.",
+                        vigilanceError = tr("Vigilance Vigicrues indisponible pour le moment", "Vigicrues warning unavailable for now") +
+                            (r.exceptionOrNull()?.let { e -> " (${e.shortCause()})" } ?: "") + tr(". Réessayez plus tard.", ". Try again later."),
                     )
                 } else {
                     it.copy(vigilance = list, vigilanceAt = java.time.Instant.now(), vigilanceLoading = false)
@@ -187,8 +188,8 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                 it.copy(
                     onde = list, ondeLoading = false,
                     ondeError = if (list.isEmpty()) {
-                        "Observations ONDE indisponibles pour le moment (Hub'Eau" +
-                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
+                        tr("Observations ONDE indisponibles pour le moment (Hub'Eau", "ONDE observations unavailable for now (Hub'Eau") +
+                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + tr("). Réessayez plus tard.", "). Try again later.")
                     } else null,
                 )
             }
@@ -206,8 +207,8 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                 it.copy(
                     qualities = list, qualityLoading = false,
                     qualityError = if (list.isEmpty()) {
-                        "Stations de qualité de l'eau indisponibles pour le moment (Hub'Eau" +
-                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
+                        tr("Stations de qualité de l'eau indisponibles pour le moment (Hub'Eau", "Water quality stations unavailable for now (Hub'Eau") +
+                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + tr("). Réessayez plus tard.", "). Try again later.")
                     } else null,
                 )
             }
@@ -224,7 +225,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
             _state.update {
                 it.copy(
                     bioSites = list, bioLoading = false,
-                    bioError = if (list.isEmpty()) "Stations macroinvertébrés indisponibles pour le moment (Hub'Eau" +
+                    bioError = if (list.isEmpty()) tr("Stations macroinvertébrés indisponibles pour le moment (Hub'Eau", "Macroinvertebrate stations unavailable for now (Hub'Eau") +
                         (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + ")." else null,
                 )
             }
@@ -241,7 +242,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
             _state.update {
                 it.copy(
                     fishSites = list, fishLoading = false,
-                    fishError = if (list.isEmpty()) "Stations de pêche indisponibles pour le moment (Hub'Eau" +
+                    fishError = if (list.isEmpty()) tr("Stations de pêche indisponibles pour le moment (Hub'Eau", "Fishing stations unavailable for now (Hub'Eau") +
                         (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + ")." else null,
                 )
             }
@@ -257,7 +258,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
             val all = r.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null }
             // Seules les stations ayant publié des mesures depuis un an sont affichées.
             val act = if (all.isEmpty()) null else c.temperature.active { n, t ->
-                _state.update { it.copy(tempProgress = "Recherche des stations en service ($n / $t)…") }
+                _state.update { it.copy(tempProgress = tr("Recherche des stations en service ($n / $t)…", "Looking for active stations ($n / $t)…")) }
             }
             val last = act?.getOrNull()?.associate { a -> a.code to a.lastDay }
             val shown = if (last != null) all.filter { st -> st.code in last } else all
@@ -265,10 +266,10 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                 it.copy(
                     temps = shown, tempLast = last, tempTotal = all.size, tempLoading = false, tempProgress = null,
                     tempError = when {
-                        all.isEmpty() -> "Stations de température indisponibles pour le moment (Hub'Eau" +
-                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + "). Réessayez plus tard."
-                        last == null -> "Impossible de vérifier quelles stations sont en service (" +
-                            (act?.exceptionOrNull()?.shortCause() ?: "Hub'Eau") + ") : toutes sont affichées, beaucoup n'ont plus de mesures."
+                        all.isEmpty() -> tr("Stations de température indisponibles pour le moment (Hub'Eau", "Temperature stations unavailable for now (Hub'Eau") +
+                            (r.exceptionOrNull()?.let { e -> " : ${e.shortCause()}" } ?: "") + tr("). Réessayez plus tard.", "). Try again later.")
+                        last == null -> tr("Impossible de vérifier quelles stations sont en service (", "Unable to check which stations are active (") +
+                            (act?.exceptionOrNull()?.shortCause() ?: "Hub'Eau") + tr(") : toutes sont affichées, beaucoup n'ont plus de mesures.", "): all are shown, many no longer have measurements.")
                         else -> null
                     },
                 )
@@ -283,7 +284,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val today = java.time.LocalDate.now()
             val res = c.piezo.referential { n, total ->
-                _state.update { it.copy(piezoProgress = "Téléchargement des piézomètres : $n" + (total?.let { t -> " / $t" } ?: "")) }
+                _state.update { it.copy(piezoProgress = tr("Téléchargement des piézomètres : $n", "Downloading piezometers: $n") + (total?.let { t -> " / $t" } ?: "")) }
             }
             val list = res.getOrNull().orEmpty().filter { it.latitude != null && it.longitude != null && it.isActive(today) }
             _state.update {
@@ -291,7 +292,7 @@ class MapViewModel(private val c: AppContainer) : ViewModel() {
                     piezos = list,
                     piezoLoading = false,
                     piezoProgress = null,
-                    piezoError = if (list.isEmpty()) "Piézomètres indisponibles pour le moment (Hub'Eau). Réessayez plus tard." else null,
+                    piezoError = if (list.isEmpty()) tr("Piézomètres indisponibles pour le moment (Hub'Eau). Réessayez plus tard.", "Piezometers unavailable for now (Hub'Eau). Try again later.") else null,
                 )
             }
         }
@@ -439,7 +440,7 @@ fun MapScreen(
         MapData.QUALITE -> QUALITY_COLOR
         else -> Palette.Marine
     }
-    val ignLabel = if (layer == BaseLayer.PHOTO) "Photographies aériennes" else "Plan IGN"
+    val ignLabel = if (layer == BaseLayer.PHOTO) tr("Photographies aériennes", "Aerial photographs") else tr("Plan IGN", "IGN map")
     val layerLoading = when (data) {
         MapData.RIVIERES -> ui.loading
         MapData.NAPPES -> ui.piezoLoading
@@ -473,12 +474,12 @@ fun MapScreen(
             base = layer,
             modifier = Modifier.fillMaxSize(),
             tileOverlay = if (showRivers) HYDROGRAPHY else null,
-            attribution = (if (showVigilance) "Vigilance : Vigicrues · " else "") + when (data) {
-                MapData.NAPPES -> "© IGN – $ignLabel · Piézomètres : ADES / Hub'Eau"
-                MapData.ASSECS -> "© IGN – $ignLabel · Observations : OFB ONDE / Hub'Eau"
-                MapData.TEMPERATURE -> "© IGN – $ignLabel · Température : Hub'Eau"
-                MapData.QUALITE -> "© IGN – $ignLabel · Qualité : Naïades, OFB / Hub'Eau"
-                MapData.RIVIERES -> "© IGN – $ignLabel · Stations : Hub'Eau"
+            attribution = (if (showVigilance) tr("Vigilance : Vigicrues · ", "Warning: Vigicrues · ") else "") + when (data) {
+                MapData.NAPPES -> tr("© IGN – $ignLabel · Piézomètres : ADES / Hub'Eau", "© IGN – $ignLabel · Piezometers: ADES / Hub'Eau")
+                MapData.ASSECS -> tr("© IGN – $ignLabel · Observations : OFB ONDE / Hub'Eau", "© IGN – $ignLabel · Observations: OFB ONDE / Hub'Eau")
+                MapData.TEMPERATURE -> tr("© IGN – $ignLabel · Température : Hub'Eau", "© IGN – $ignLabel · Temperature: Hub'Eau")
+                MapData.QUALITE -> tr("© IGN – $ignLabel · Qualité : Naïades, OFB / Hub'Eau", "© IGN – $ignLabel · Quality: Naïades, OFB / Hub'Eau")
+                MapData.RIVIERES -> tr("© IGN – $ignLabel · Stations : Hub'Eau", "© IGN – $ignLabel · Stations: Hub'Eau")
             },
             onTap = { lon, lat ->
                 val p = mapState.projector()
@@ -536,7 +537,7 @@ fun MapScreen(
                             drawCircle(clusterColor, r, o)
                         }
                         drawCircle(Color.White, r, o, style = Stroke(stroke))
-                        val t = measurer.measure(if (n >= 1000) "${n / 1000},${(n % 1000) / 100} k" else "$n", countStyle)
+                        val t = measurer.measure(if (n >= 1000) tr("${n / 1000},${(n % 1000) / 100} k", "${n / 1000}.${(n % 1000) / 100} k") else "$n", countStyle)
                         drawText(t, topLeft = Offset(o.x - t.size.width / 2f, o.y - t.size.height / 2f))
                     }
                 }
@@ -557,22 +558,22 @@ fun MapScreen(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         when {
-                            data == MapData.NAPPES && ui.piezoLoading -> ui.piezoProgress ?: "Chargement des piézomètres…"
-                            data == MapData.NAPPES && ui.piezos.isEmpty() -> "Piézomètres indisponibles · rechercher"
-                            data == MapData.NAPPES -> "${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} piézomètres actifs · rechercher"
-                            data == MapData.ASSECS && ui.ondeLoading -> "Chargement des observations ONDE…"
-                            data == MapData.ASSECS && ui.onde.isEmpty() -> "Observations ONDE indisponibles"
-                            data == MapData.ASSECS -> "${FrenchFormat.number(ui.onde.size.toDouble(), 0)} sites ONDE · dernière observation"
-                            data == MapData.TEMPERATURE && ui.tempLoading -> ui.tempProgress ?: "Chargement des stations de température…"
-                            data == MapData.TEMPERATURE && ui.temps.isEmpty() -> "Stations de température indisponibles"
-                            data == MapData.TEMPERATURE && ui.tempLast != null -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température en service"
-                            data == MapData.TEMPERATURE -> "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau"
-                            data == MapData.QUALITE && (ui.qualityLoading || ui.bioLoading || ui.fishLoading) -> "Chargement des stations de qualité de l'eau…"
-                            data == MapData.QUALITE && qualityLayers.isEmpty() -> "Choisissez au moins une couche ci-dessous"
-                            data == MapData.QUALITE && points.isEmpty() -> "Stations de qualité de l'eau indisponibles"
-                            data == MapData.QUALITE -> "${FrenchFormat.number(points.size.toDouble(), 0)} stations · " + qualityLayers.sortedBy { it.ordinal }.joinToString(", ") { it.label.lowercase() }
-                            ui.loading -> "Chargement des stations…"
-                            else -> "Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations"
+                            data == MapData.NAPPES && ui.piezoLoading -> ui.piezoProgress ?: tr("Chargement des piézomètres…", "Loading piezometers…")
+                            data == MapData.NAPPES && ui.piezos.isEmpty() -> tr("Piézomètres indisponibles · rechercher", "Piezometers unavailable · search")
+                            data == MapData.NAPPES -> tr("${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} piézomètres actifs · rechercher", "${FrenchFormat.number(ui.piezos.size.toDouble(), 0)} active piezometers · search")
+                            data == MapData.ASSECS && ui.ondeLoading -> tr("Chargement des observations ONDE…", "Loading ONDE observations…")
+                            data == MapData.ASSECS && ui.onde.isEmpty() -> tr("Observations ONDE indisponibles", "ONDE observations unavailable")
+                            data == MapData.ASSECS -> tr("${FrenchFormat.number(ui.onde.size.toDouble(), 0)} sites ONDE · dernière observation", "${FrenchFormat.number(ui.onde.size.toDouble(), 0)} ONDE sites · latest observation")
+                            data == MapData.TEMPERATURE && ui.tempLoading -> ui.tempProgress ?: tr("Chargement des stations de température…", "Loading temperature stations…")
+                            data == MapData.TEMPERATURE && ui.temps.isEmpty() -> tr("Stations de température indisponibles", "Temperature stations unavailable")
+                            data == MapData.TEMPERATURE && ui.tempLast != null -> tr("${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température en service", "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} active temperature stations")
+                            data == MapData.TEMPERATURE -> tr("${FrenchFormat.number(ui.temps.size.toDouble(), 0)} stations de température de l'eau", "${FrenchFormat.number(ui.temps.size.toDouble(), 0)} water temperature stations")
+                            data == MapData.QUALITE && (ui.qualityLoading || ui.bioLoading || ui.fishLoading) -> tr("Chargement des stations de qualité de l'eau…", "Loading water quality stations…")
+                            data == MapData.QUALITE && qualityLayers.isEmpty() -> tr("Choisissez au moins une couche ci-dessous", "Choose at least one layer below")
+                            data == MapData.QUALITE && points.isEmpty() -> tr("Stations de qualité de l'eau indisponibles", "Water quality stations unavailable")
+                            data == MapData.QUALITE -> tr("${FrenchFormat.number(points.size.toDouble(), 0)} stations · ", "${FrenchFormat.number(points.size.toDouble(), 0)} stations · ") + qualityLayers.sortedBy { it.ordinal }.joinToString(", ") { it.label.lowercase() }
+                            ui.loading -> tr("Chargement des stations…", "Loading stations…")
+                            else -> tr("Rechercher parmi ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations", "Search among ${FrenchFormat.number(ui.pins.size.toDouble(), 0)} stations")
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -642,7 +643,7 @@ fun MapScreen(
                     Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                         OndeLegend()
                         Text(
-                            "Dernière observation de chaque site (campagnes de mai à septembre surtout)",
+                            tr("Dernière observation de chaque site (campagnes de mai à septembre surtout)", "Latest observation at each site (mainly May to September campaigns)"),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -677,29 +678,29 @@ fun MapScreen(
                 onClick = { layersSheet = true },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
             ) {
-                Icon(androidx.compose.material.icons.Icons.Outlined.Layers, contentDescription = "Fond de carte et calques")
+                Icon(androidx.compose.material.icons.Icons.Outlined.Layers, contentDescription = tr("Fond de carte et calques", "Base map and layers"))
             }
             SmallFloatingActionButton(onClick = { mapState.zoom = (mapState.zoom + 1).coerceAtMost(layer.maxZoom.toDouble()) }) {
-                Icon(Icons.Outlined.Add, contentDescription = "Zoomer")
+                Icon(Icons.Outlined.Add, contentDescription = tr("Zoomer", "Zoom in"))
             }
             SmallFloatingActionButton(onClick = { mapState.zoom = (mapState.zoom - 1).coerceAtLeast(MIN_ZOOM) }) {
-                Icon(Icons.Outlined.Remove, contentDescription = "Dézoomer")
+                Icon(Icons.Outlined.Remove, contentDescription = tr("Dézoomer", "Zoom out"))
             }
             SmallFloatingActionButton(onClick = { mapState.fit(FRANCE[0], FRANCE[1], FRANCE[2], FRANCE[3]) }) {
-                Icon(Icons.Outlined.ZoomOutMap, contentDescription = "Toute la France")
+                Icon(Icons.Outlined.ZoomOutMap, contentDescription = tr("Toute la France", "All of France"))
             }
         }
 
         if (selectedSection != null && selectedId == null) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             SelectionCard(
-                title = "Tronçon : ${selectedSection.sectionLabel.ifBlank { selectedSection.sectionCode }}",
+                title = tr("Tronçon : ${selectedSection.sectionLabel.ifBlank { selectedSection.sectionCode }}", "Section: ${selectedSection.sectionLabel.ifBlank { selectedSection.sectionCode }}"),
                 lines = listOf(
-                    "Vigilance ${selectedSection.level.label.lowercase()} : ${selectedSection.level.meaning}",
-                    "Vigilance officielle Vigicrues · récupérée ${ui.vigilanceAt?.let { FrenchDates.relative(it, java.time.Instant.now(), fr.hydroscope.core.common.Zones.PARIS) } ?: ""}",
+                    tr("Vigilance ${selectedSection.level.label.lowercase()} : ${selectedSection.level.meaning}", "${selectedSection.level.label} warning: ${selectedSection.level.meaning}"),
+                    tr("Vigilance officielle Vigicrues · récupérée ${ui.vigilanceAt?.let { FrenchDates.relative(it, java.time.Instant.now(), fr.hydroscope.core.common.Zones.PARIS) } ?: ""}", "Official Vigicrues warning · retrieved ${ui.vigilanceAt?.let { FrenchDates.relative(it, java.time.Instant.now(), fr.hydroscope.core.common.Zones.PARIS) } ?: ""}"),
                 ),
                 dot = fr.hydroscope.core.designsystem.VigilanceColors.of(selectedSection.level).background,
-                button = "Voir sur Vigicrues",
+                button = tr("Voir sur Vigicrues", "View on Vigicrues"),
                 onClose = { sectionCode = null },
                 onOpen = {
                     runCatching {
@@ -716,11 +717,11 @@ fun MapScreen(
             SelectionCard(
                 title = selectedOnde.libelle ?: selectedOnde.code.trim(),
                 lines = listOf(
-                    "${selectedOnde.statusLabel ?: "Non renseigné"} · observé le ${selectedOnde.day?.let { FrenchDates.day(it) } ?: selectedOnde.date}",
+                    tr("${selectedOnde.statusLabel ?: "Non renseigné"} · observé le ${selectedOnde.day?.let { FrenchDates.day(it) } ?: selectedOnde.date}", "${selectedOnde.statusLabel ?: "Not provided"} · observed ${selectedOnde.day?.let { FrenchDates.day(it) } ?: selectedOnde.date}"),
                     listOfNotNull(selectedOnde.commune?.let { FrenchFormat.placeName(it) }, selectedOnde.departement?.let { "($it)" }).joinToString(" "),
                 ),
                 dot = OndeColors.of(selectedOnde.status),
-                button = "Ouvrir l'historique ONDE",
+                button = tr("Ouvrir l'historique ONDE", "Open ONDE history"),
                 onClose = { selectedId = null },
                 onOpen = { onOpenOnde(selectedOnde.code) },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -731,10 +732,10 @@ fun MapScreen(
                 title = selectedQuality.libelle?.let { FrenchFormat.placeName(it) } ?: selectedQuality.code,
                 lines = listOf(
                     listOfNotNull(selectedQuality.coursEau, selectedQuality.commune?.let { FrenchFormat.placeName(it) }, selectedQuality.departement?.let { "($it)" }).joinToString(" · "),
-                    "Qualité de l'eau · au moins un prélèvement depuis un an",
+                    tr("Qualité de l'eau · au moins un prélèvement depuis un an", "Water quality · at least one sample in the past year"),
                 ),
                 dot = QUALITY_COLOR,
-                button = "Ouvrir les analyses",
+                button = tr("Ouvrir les analyses", "Open analyses"),
                 onClose = { selectedId = null },
                 onOpen = { onOpenQuality(selectedQuality.code) },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -745,11 +746,11 @@ fun MapScreen(
                 title = selectedBio.libelle?.let { FrenchFormat.placeName(it) } ?: selectedBio.code,
                 lines = listOf(
                     listOfNotNull(selectedBio.coursEau, selectedBio.commune?.let { FrenchFormat.placeName(it) }, selectedBio.departement?.let { "($it)" }).joinToString(" · "),
-                    "Macroinvertébrés · I2M2 " + (selectedBio.lastValue?.let { FrenchFormat.number(it, 3) } ?: "—") +
-                        (selectedBio.lastDay?.let { d -> " le " + runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d) } ?: ""),
+                    tr("Macroinvertébrés · I2M2 ", "Macroinvertebrates · I2M2 ") + (selectedBio.lastValue?.let { FrenchFormat.number(it, 3) } ?: "—") +
+                        (selectedBio.lastDay?.let { d -> tr(" le ", " on ") + runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d) } ?: ""),
                 ),
                 dot = BIO_COLOR,
-                button = "Ouvrir la fiche",
+                button = tr("Ouvrir la fiche", "Open the record"),
                 onClose = { selectedId = null },
                 onOpen = { onOpenQuality(selectedBio.code) },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -761,11 +762,11 @@ fun MapScreen(
                 title = selectedFish.libelle?.let { FrenchFormat.placeName(it) } ?: selectedFish.code,
                 lines = listOf(
                     listOfNotNull(selectedFish.coursEau, selectedFish.commune?.let { FrenchFormat.placeName(it) }, selectedFish.departement?.let { "($it)" }).joinToString(" · "),
-                    "Poissons · IPR " + (selectedFish.lastValue?.let { FrenchFormat.number(it, 1) } ?: "—") + (cls?.let { " (${it.label.lowercase()})" } ?: "") +
-                        (selectedFish.lastDay?.let { d -> " le " + runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d) } ?: ""),
+                    tr("Poissons · IPR ", "Fish · IPR ") + (selectedFish.lastValue?.let { FrenchFormat.number(it, 1) } ?: "—") + (cls?.let { " (${it.label.lowercase()})" } ?: "") +
+                        (selectedFish.lastDay?.let { d -> tr(" le ", " on ") + runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d) } ?: ""),
                 ),
                 dot = FISH_COLOR,
-                button = "Ouvrir la fiche",
+                button = tr("Ouvrir la fiche", "Open the record"),
                 onClose = { selectedId = null },
                 onOpen = { onOpenQuality(selectedFish.code) },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -777,11 +778,11 @@ fun MapScreen(
                 lines = listOf(
                     listOfNotNull(selectedTemp.coursEau, selectedTemp.commune?.let { FrenchFormat.placeName(it) }, selectedTemp.departement?.let { "($it)" }).joinToString(" · "),
                     ui.tempLast?.get(selectedTemp.code)?.let { d ->
-                        "Mesures publiées au moins jusqu'au ${runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d)}"
-                    } ?: "Température de l'eau · station ${selectedTemp.code}",
+                        tr("Mesures publiées au moins jusqu'au ${runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d)}", "Measurements published at least until ${runCatching { FrenchDates.day(java.time.LocalDate.parse(d)) }.getOrDefault(d)}")
+                    } ?: tr("Température de l'eau · station ${selectedTemp.code}", "Water temperature · station ${selectedTemp.code}"),
                 ),
                 dot = TEMP_COLOR,
-                button = "Ouvrir la fiche température",
+                button = tr("Ouvrir la fiche température", "Open the temperature record"),
                 onClose = { selectedId = null },
                 onOpen = { onOpenTemperature(selectedTemp.code) },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -800,7 +801,7 @@ fun MapScreen(
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "Nappe · ${selectedPiezo.name}" + (selectedPiezo.departement?.let { " ($it)" } ?: ""),
+                                tr("Nappe · ${selectedPiezo.name}", "Groundwater · ${selectedPiezo.name}") + (selectedPiezo.departement?.let { " ($it)" } ?: ""),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
@@ -808,16 +809,16 @@ fun MapScreen(
                             )
                             selectedPiezo.nappeShort?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                             Text(
-                                listOfNotNull(selectedPiezo.codeBss, selectedPiezo.lastDate?.let { "dernière mesure $it" }).joinToString(" · "),
+                                listOfNotNull(selectedPiezo.codeBss, selectedPiezo.lastDate?.let { tr("dernière mesure $it", "latest measurement $it") }).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(onClick = { selectedId = null }) { Icon(Icons.Outlined.Close, contentDescription = "Fermer") }
+                        IconButton(onClick = { selectedId = null }) { Icon(Icons.Outlined.Close, contentDescription = tr("Fermer", "Close")) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { onOpenPiezo(selectedPiezo.bssId) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ouvrir la fiche du piézomètre")
+                        Text(tr("Ouvrir la fiche du piézomètre", "Open the piezometer record"))
                     }
                 }
             }
@@ -848,16 +849,16 @@ fun MapScreen(
                             ).joinToString(" ")
                             Text(
                                 listOf(place, selected.id.code).filter { it.isNotBlank() }.joinToString(" · ") +
-                                    if (selected.active == false) " · station fermée" else "",
+                                    if (selected.active == false) tr(" · station fermée", " · station closed") else "",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(onClick = { selectedId = null }) { Icon(Icons.Outlined.Close, contentDescription = "Fermer") }
+                        IconButton(onClick = { selectedId = null }) { Icon(Icons.Outlined.Close, contentDescription = tr("Fermer", "Close")) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { onOpenStation(selected.id.toString()) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ouvrir la fiche de la station")
+                        Text(tr("Ouvrir la fiche de la station", "Open the station record"))
                     }
                 }
             }
@@ -896,7 +897,7 @@ private fun SelectionCard(
                         )
                     }
                 }
-                IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Fermer") }
+                IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = tr("Fermer", "Close")) }
             }
             Spacer(Modifier.height(8.dp))
             Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text(button) }
