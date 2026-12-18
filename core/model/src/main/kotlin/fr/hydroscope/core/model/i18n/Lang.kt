@@ -13,13 +13,16 @@ enum class AppLanguage(val code: String, val flag: String, val label: String) {
 
 /**
  * Langue courante de l'interface. Fixée au démarrage à partir des réglages, puis à chaque
- * changement (l'interface est alors entièrement recomposée).
+ * changement (l'application redémarre pour que tous les textes changent de langue).
  */
 object Lang {
     @Volatile
     var current: AppLanguage = AppLanguage.FR
 
     val isEnglish: Boolean get() = current == AppLanguage.EN
+
+    /** Locale des dates et nombres affichés (noms de mois et de jours). */
+    val locale: java.util.Locale get() = if (isEnglish) java.util.Locale.UK else java.util.Locale.FRANCE
 }
 
 /** Texte selon la langue courante : français d'abord, anglais ensuite. */
