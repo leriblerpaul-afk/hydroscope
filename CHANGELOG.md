@@ -2,9 +2,20 @@
 
 ## 1.1.0 (en préparation)
 
-- Application traduite en anglais. Choix de la langue dans Réglages (🇫🇷 Français par défaut,
-  🇬🇧 English), appliqué immédiatement aux écrans, notifications, widget et textes légaux.
-- Fenêtre « Nouveautés » affichée une fois après chaque mise à jour, en français ou en anglais.
+- Application disponible en 12 langues : français, anglais, allemand, espagnol, italien, portugais,
+  néerlandais, polonais, coréen, japonais, chinois simplifié et arabe (écriture de droite à gauche,
+  chiffres occidentaux). Écrans, notifications, widget, textes légaux (la version française fait foi)
+  et fenêtre « Nouveautés » sont traduits ; une phrase absente d'une traduction s'affiche en anglais.
+- Choix de la langue dans Explorer › Réglages : liste déroulante avec drapeaux, puis confirmation
+  avant le changement (l'appli redémarre).
+- Première installation : la langue du téléphone est reprise si elle est proposée, sinon anglais.
+- Mise à jour depuis 1.0 : l'appli reste en français et propose une seule fois, dans la langue du
+  téléphone, de passer à cette langue (ou à l'anglais si elle n'est pas proposée).
+- Android 13 et plus : la langue de l'appli se règle aussi dans les paramètres système
+  (« Langues des applis »).
+- Les traductions ne sont chargées que pour la langue choisie : pas de ralentissement ; l'appli
+  grossit d'environ 0,4 Mo.
+- Fenêtre « Nouveautés » affichée une fois après chaque mise à jour.
 - Comprend la relecture juridique 1.0.1 ci-dessous.
 
 ## 1.0.1 (intégrée à 1.1.0)
