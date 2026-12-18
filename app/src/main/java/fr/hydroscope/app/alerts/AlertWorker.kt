@@ -159,8 +159,7 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val seuil = "${r.label.ifBlank { "seuil" }} (${r.directionEnum.symbol} ${v(r.threshold)})"
         val zone = Zones.PARIS
         val when_ = at?.let { tr(" le ${FrenchDates.dateTime(it, zone)}", " on ${FrenchDates.dateTime(it, zone)}") }.orEmpty()
-        val footer = tr("\nAlerte personnelle HydroScope, pas une vigilance officielle.", "
-HydroScope personal alert, not an official warning.")
+        val footer = tr("\nAlerte personnelle HydroScope, pas une vigilance officielle.", "\nHydroScope personal alert, not an official warning.")
         when {
             e.notifyStart && latest != null -> Notifier.show(
                 ctx, "rule-${r.id}",
@@ -182,8 +181,7 @@ HydroScope personal alert, not an official warning.")
                     tr("Prévision Vigicrues : ${r.stationName} dépasserait $seuil", "Vigicrues forecast: ${r.stationName} would exceed $seuil"),
                     tr("Vigicrues prévoit ${v(hit.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone)}", "Vigicrues forecasts ${v(hit.mean)} on ${FrenchDates.dateTime(Instant.ofEpochSecond(hit.epochSec), zone)}") +
                         (peak?.let { tr(", jusqu'à ${v(it.mean)} le ${FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone)}.", ", up to ${v(it.mean)} on ${FrenchDates.dateTime(Instant.ofEpochSecond(it.epochSec), zone)}.") } ?: ".") +
-                        tr("\nPrévision officielle Vigicrues ; alerte personnelle HydroScope.", "
-Official Vigicrues forecast; HydroScope personal alert."),
+                        tr("\nPrévision officielle Vigicrues ; alerte personnelle HydroScope.", "\nOfficial Vigicrues forecast; HydroScope personal alert."),
                     r.stationId,
                 )
             }
