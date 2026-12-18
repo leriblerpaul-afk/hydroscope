@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.model.Quantity
 import fr.hydroscope.core.model.TimePoint
 import java.time.Duration
@@ -100,12 +101,12 @@ object Bulletin {
         if (c.total == 0) return null
         fun pct(n: Int) = Math.round(100.0 * n / c.total).toInt()
         val main = when {
-            pct(c.rising) >= 50 -> "Les débits sont majoritairement en hausse"
-            pct(c.falling) >= 50 -> "Les débits sont majoritairement en baisse"
-            pct(c.stable) >= 50 -> "Les débits sont majoritairement stables"
-            else -> "Les évolutions des débits sont contrastées"
+            pct(c.rising) >= 50 -> tr("Les débits sont majoritairement en hausse", "Flows are mostly rising")
+            pct(c.falling) >= 50 -> tr("Les débits sont majoritairement en baisse", "Flows are mostly falling")
+            pct(c.stable) >= 50 -> tr("Les débits sont majoritairement stables", "Flows are mostly stable")
+            else -> tr("Les évolutions des débits sont contrastées", "Flow trends are mixed")
         }
-        return "$main sur 24 h : ${pct(c.rising)} % des stations en hausse, ${pct(c.stable)} % stables, ${pct(c.falling)} % en baisse " +
-            "(${c.total} stations comparées)."
+        return tr("$main sur 24 h : ${pct(c.rising)} % des stations en hausse, ${pct(c.stable)} % stables, ${pct(c.falling)} % en baisse ", "$main over 24 h: ${pct(c.rising)}% of stations rising, ${pct(c.stable)}% stable, ${pct(c.falling)}% falling ") +
+            tr("(${c.total} stations comparées).", "(${c.total} stations compared).")
     }
 }

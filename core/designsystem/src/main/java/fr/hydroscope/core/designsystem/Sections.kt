@@ -1,5 +1,6 @@
 package fr.hydroscope.core.designsystem
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,7 +108,7 @@ fun FlowStatePill(state: FlowState, modifier: Modifier = Modifier, background: C
         modifier
             .background(background ?: c.copy(alpha = 0.16f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "État calculé : ${state.label}" },
+            .semantics(mergeDescendants = true) { contentDescription = tr("État calculé : ${state.label}", "Computed state: ${state.label}") },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(8.dp).background(c, CircleShape))

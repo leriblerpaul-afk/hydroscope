@@ -1,5 +1,6 @@
 package fr.hydroscope.app.ui
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
@@ -68,10 +69,10 @@ val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppConta
 private data class TopLevel(val route: Any, val label: String, val icon: ImageVector)
 
 private val topLevels = listOf(
-    TopLevel(HomeRoute, "Accueil", Icons.Outlined.Home),
-    TopLevel(MapRoute, "Carte", Icons.Outlined.Map),
-    TopLevel(AlertsRoute, "Alertes", Icons.Outlined.NotificationsNone),
-    TopLevel(ExploreRoute, "Explorer", Icons.Outlined.Explore),
+    TopLevel(HomeRoute, tr("Accueil", "Home"), Icons.Outlined.Home),
+    TopLevel(MapRoute, tr("Carte", "Map"), Icons.Outlined.Map),
+    TopLevel(AlertsRoute, tr("Alertes", "Alerts"), Icons.Outlined.NotificationsNone),
+    TopLevel(ExploreRoute, tr("Explorer", "Explore"), Icons.Outlined.Explore),
 )
 
 @Composable
@@ -145,16 +146,16 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
             title = { Text(p.title) },
             text = { Text(p.message) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(PremiumRoute) }) { Text("Découvrir Premium") }
+                androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(PremiumRoute) }) { Text(tr("Découvrir Premium", "Discover Premium")) }
             },
             dismissButton = {
                 androidx.compose.foundation.layout.Row {
                     if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES || p == fr.hydroscope.app.premium.LimitPrompt.ALERTS) {
                         androidx.compose.material3.TextButton(onClick = { prompt = null; nav.navigate(ManageActiveRoute) }) {
-                            Text(if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES) "Gérer mes favoris" else "Gérer mes alertes")
+                            Text(if (p == fr.hydroscope.app.premium.LimitPrompt.FAVORITES) tr("Gérer mes favoris", "Manage my favourites") else tr("Gérer mes alertes", "Manage my alerts"))
                         }
                     }
-                    androidx.compose.material3.TextButton(onClick = { prompt = null }) { Text("Fermer") }
+                    androidx.compose.material3.TextButton(onClick = { prompt = null }) { Text(tr("Fermer", "Close")) }
                 }
             },
         )

@@ -321,13 +321,25 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
 @Composable
 private fun LanguageCard(look: fr.hydroscope.app.AppLook) {
     val current by look.language.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
     HydroCard {
         Text("Langue / Language", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.selectableGroup()) {
             fr.hydroscope.core.model.i18n.AppLanguage.entries.forEach { lang ->
-                ChoiceRow("${lang.flag}  ${lang.label}", null, current == lang) { look.setLanguage(lang) }
+                ChoiceRow("${lang.flag}  ${lang.label}", null, current == lang) {
+                    if (lang != current) {
+                        look.setLanguage(lang)
+                        // Redémarrage : tous les textes (écrans, notifications, widget) passent dans la nouvelle langue.
+                        fr.hydroscope.app.util.AppRestart.restart(context)
+                    }
+                }
             }
         }
+        Text(
+            "L'application redémarre pour changer de langue. / The app restarts to change language.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

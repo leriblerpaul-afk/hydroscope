@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 /**
  * Logique pure des alertes personnelles (reprise de Débits Doubs-Loue, étendue aux seuils bas).
  * Elle décide seulement QUAND notifier ; elle ne fabrique aucune valeur.
@@ -12,8 +13,8 @@ object AlertLogic {
     const val MAX_AGE_SECONDS = 6 * 3600L
 
     enum class Direction(val verb: String, val symbol: String) {
-        ABOVE("dépasse", "≥"),
-        BELOW("descend sous", "≤"),
+        ABOVE(tr("dépasse", "exceeds"), "≥"),
+        BELOW(tr("descend sous", "drops below"), "≤"),
     }
 
     /** Point de prévision officielle (instant epoch s, valeur moyenne). */

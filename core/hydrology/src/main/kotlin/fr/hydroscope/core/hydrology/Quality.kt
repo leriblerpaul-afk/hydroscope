@@ -1,15 +1,16 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import java.time.LocalDate
 import kotlin.math.ceil
 
 /** Cinq classes de qualité, couleurs normalisées (bleu, vert, jaune, orange, rouge), comme Débits Doubs-Loue. */
 enum class QualityClass(val label: String, val argb: Long, val darkText: Boolean) {
-    TRES_BON("Très bon", 0xFF0070C0, false),
-    BON("Bon", 0xFF00B050, false),
-    MOYEN("Moyen", 0xFFFFE000, true),
-    MEDIOCRE("Médiocre", 0xFFFFA000, true),
-    MAUVAIS("Mauvais", 0xFFE53935, false),
+    TRES_BON(tr("Très bon", "Very good"), 0xFF0070C0, false),
+    BON(tr("Bon", "Good"), 0xFF00B050, false),
+    MOYEN(tr("Moyen", "Moderate"), 0xFFFFE000, true),
+    MEDIOCRE(tr("Médiocre", "Poor"), 0xFFFFA000, true),
+    MAUVAIS(tr("Mauvais", "Bad"), 0xFFE53935, false),
     ;
 
     companion object {
@@ -58,19 +59,19 @@ data class GridLimits(
  */
 enum class QualityGrid(val label: String, val short: String, val source: String, val rule: String) {
     DCE(
-        "État écologique (DCE)", "DCE",
-        "Arrêté du 27 juillet 2018 relatif à l'évaluation de l'état des eaux de surface, annexe 3, tableau 38 (cours d'eau, cas général).",
-        "Classe d'une année : 90e percentile des analyses (10e pour l'oxygène et le pH minimum) ; une valeur sous le seuil de quantification compte pour la moitié de ce seuil.",
+        tr("État écologique (DCE)", "Ecological status (WFD)"), "DCE",
+        tr("Arrêté du 27 juillet 2018 relatif à l'évaluation de l'état des eaux de surface, annexe 3, tableau 38 (cours d'eau, cas général).", "French order of 27 July 2018 on surface water status assessment, annex 3, table 38 (rivers, general case)."),
+        tr("Classe d'une année : 90e percentile des analyses (10e pour l'oxygène et le pH minimum) ; une valeur sous le seuil de quantification compte pour la moitié de ce seuil.", "Class for one year: 90th percentile of analyses (10th for oxygen and minimum pH); a value below the quantification limit counts as half of that limit."),
     ),
     SEQ_EAU(
         "SEQ-Eau", "SEQ-Eau",
-        "Grilles d'évaluation SEQ-Eau version 2 (ministère de l'Écologie et agences de l'eau, 21 mars 2003), classes de qualité par altération.",
-        "Classe d'une année : 90e percentile des analyses (10e pour l'oxygène) dès 10 analyses, sinon la valeur la plus défavorable.",
+        tr("Grilles d'évaluation SEQ-Eau version 2 (ministère de l'Écologie et agences de l'eau, 21 mars 2003), classes de qualité par altération.", "SEQ-Eau assessment grids version 2 (French Ministry of Ecology and water agencies, 21 March 2003), quality classes by alteration."),
+        tr("Classe d'une année : 90e percentile des analyses (10e pour l'oxygène) dès 10 analyses, sinon la valeur la plus défavorable.", "Class for one year: 90th percentile of analyses (10th for oxygen) from 10 analyses, otherwise the least favourable value."),
     ),
     BAIGNADE(
-        "Baignade", "Baignade",
-        "Directive 2006/7/CE, annexe I, eaux intérieures : excellente 500 E. coli et 200 entérocoques /100 ml, bonne 1 000 et 400 (95e percentile).",
-        "Repère seulement : le classement officiel d'un site de baignade porte sur quatre saisons de contrôles sanitaires (ARS), pas sur ces analyses de rivière.",
+        tr("Baignade", "Bathing"), tr("Baignade", "Bathing"),
+        tr("Directive 2006/7/CE, annexe I, eaux intérieures : excellente 500 E. coli et 200 entérocoques /100 ml, bonne 1 000 et 400 (95e percentile).", "Directive 2006/7/EC, annex I, inland waters: excellent 500 E. coli and 200 enterococci /100 ml, good 1,000 and 400 (95th percentile)."),
+        tr("Repère seulement : le classement officiel d'un site de baignade porte sur quatre saisons de contrôles sanitaires (ARS), pas sur ces analyses de rivière.", "Guide only: the official classification of a bathing site is based on four seasons of health checks (ARS), not on these river analyses."),
     ),
     ;
 
@@ -79,13 +80,13 @@ enum class QualityGrid(val label: String, val short: String, val source: String,
             QualityParam.OXYGENE -> GridLimits(listOf(8.0, 6.0, 4.0, 3.0), "mg(O2)/L", decreasing = true)
             QualityParam.SATURATION -> GridLimits(listOf(90.0, 70.0, 50.0, 30.0), "%", decreasing = true)
             QualityParam.DBO5 -> GridLimits(listOf(3.0, 6.0, 10.0, 25.0), "mg(O2)/L")
-            QualityParam.CARBONE -> GridLimits(listOf(5.0, 7.0, 10.0, 15.0), "mg(C)/L", note = "carbone organique dissous")
+            QualityParam.CARBONE -> GridLimits(listOf(5.0, 7.0, 10.0, 15.0), "mg(C)/L", note = tr("carbone organique dissous", "dissolved organic carbon"))
             QualityParam.ORTHOPHOSPHATES -> GridLimits(listOf(0.1, 0.5, 1.0, 2.0), "mg(PO4)/L")
             QualityParam.PHOSPHORE -> GridLimits(listOf(0.05, 0.2, 0.5, 1.0), "mg(P)/L")
             QualityParam.AMMONIUM -> GridLimits(listOf(0.1, 0.5, 2.0, 5.0), "mg(NH4)/L")
             QualityParam.NITRITES -> GridLimits(listOf(0.1, 0.3, 0.5, 1.0), "mg(NO2)/L")
-            QualityParam.NITRATES -> GridLimits(listOf(10.0, 50.0), "mg(NO3)/L", note = "au-delà de 50 mg/l, l'arrêté ne fixe pas de limite plus fine : « moins que bon »")
-            QualityParam.PH -> GridLimits(listOf(8.2, 9.0, 9.5, 10.0), "unité pH", lowSide = listOf(6.5, 6.0, 5.5, 4.5))
+            QualityParam.NITRATES -> GridLimits(listOf(10.0, 50.0), "mg(NO3)/L", note = tr("au-delà de 50 mg/l, l'arrêté ne fixe pas de limite plus fine : « moins que bon »", "above 50 mg/l, the order sets no finer limit: “less than good”"))
+            QualityParam.PH -> GridLimits(listOf(8.2, 9.0, 9.5, 10.0), tr("unité pH", "pH unit"), lowSide = listOf(6.5, 6.0, 5.5, 4.5))
             else -> null
         }
         SEQ_EAU -> when (p) {
@@ -101,22 +102,22 @@ enum class QualityGrid(val label: String, val short: String, val source: String,
             QualityParam.ORTHOPHOSPHATES -> GridLimits(listOf(0.1, 0.5, 1.0, 2.0), "mg(PO4)/L")
             QualityParam.PHOSPHORE -> GridLimits(listOf(0.05, 0.2, 0.5, 1.0), "mg(P)/L")
             QualityParam.CHLOROPHYLLE -> GridLimits(listOf(10.0, 60.0, 120.0, 240.0), "µg/L")
-            QualityParam.TEMPERATURE -> GridLimits(listOf(20.0, 21.5, 25.0, 28.0), "°C", note = "limites des cours d'eau de 1re catégorie piscicole")
-            QualityParam.PH -> GridLimits(listOf(8.2, 9.0, 9.5, 10.0), "unité pH", lowSide = listOf(6.5, 6.0, 5.5, 4.5))
+            QualityParam.TEMPERATURE -> GridLimits(listOf(20.0, 21.5, 25.0, 28.0), "°C", note = tr("limites des cours d'eau de 1re catégorie piscicole", "limits for salmonid (1st category) rivers"))
+            QualityParam.PH -> GridLimits(listOf(8.2, 9.0, 9.5, 10.0), tr("unité pH", "pH unit"), lowSide = listOf(6.5, 6.0, 5.5, 4.5))
             else -> null
         }
         // Trois niveaux de la directive : excellente (bleu), bonne (vert), au-delà (rouge).
         BAIGNADE -> when (p) {
-            QualityParam.E_COLI -> GridLimits(listOf(500.0, 1000.0), "n/(100mL)", note = "excellente ≤ 500, bonne ≤ 1 000 (95e percentile)")
-            QualityParam.ENTEROCOQUES -> GridLimits(listOf(200.0, 400.0), "n/(100mL)", note = "excellente ≤ 200, bonne ≤ 400 (95e percentile)")
+            QualityParam.E_COLI -> GridLimits(listOf(500.0, 1000.0), "n/(100mL)", note = tr("excellente ≤ 500, bonne ≤ 1 000 (95e percentile)", "excellent ≤ 500, good ≤ 1,000 (95th percentile)"))
+            QualityParam.ENTEROCOQUES -> GridLimits(listOf(200.0, 400.0), "n/(100mL)", note = tr("excellente ≤ 200, bonne ≤ 400 (95e percentile)", "excellent ≤ 200, good ≤ 400 (95th percentile)"))
             else -> null
         }
     }
 
     /** Libellé d'une classe dans cette grille (la baignade a ses propres mots). */
     fun label(c: QualityClass, p: QualityParam): String = when {
-        this == BAIGNADE -> when (c) { QualityClass.TRES_BON -> "Excellente"; QualityClass.BON -> "Bonne"; else -> "Au-delà de « bonne »" }
-        this == DCE && p == QualityParam.NITRATES && c == QualityClass.MOYEN -> "Moins que bon"
+        this == BAIGNADE -> when (c) { QualityClass.TRES_BON -> tr("Excellente", "Excellent"); QualityClass.BON -> tr("Bonne", "Good"); else -> tr("Au-delà de « bonne »", "Worse than “good”") }
+        this == DCE && p == QualityParam.NITRATES && c == QualityClass.MOYEN -> tr("Moins que bon", "Less than good")
         else -> c.label
     }
 
@@ -131,24 +132,24 @@ enum class QualityGrid(val label: String, val short: String, val source: String,
  * celle publiée avec l'analyse, qui fait foi.
  */
 enum class QualityParam(val code: String, val label: String, val unit: String, val decimals: Int, val help: String) {
-    NITRATES("1340", "Nitrates", "mg/l", 1, "Surtout d'origine agricole (engrais) ; favorisent les algues."),
-    ORTHOPHOSPHATES("1433", "Orthophosphates", "mg/l", 2, "Phosphore dissous, issu des rejets domestiques et agricoles."),
-    PHOSPHORE("1350", "Phosphore total", "mg/l", 2, "Tout le phosphore de l'eau ; en excès, il fait proliférer les algues."),
-    AMMONIUM("1335", "Ammonium", "mg/l", 2, "Signe de rejets organiques récents (assainissement, élevage)."),
-    NITRITES("1339", "Nitrites", "mg/l", 2, "Forme intermédiaire de l'azote, toxique pour les poissons."),
-    NKJ("1319", "Azote Kjeldahl", "mg/l", 1, "Azote organique et ammoniacal."),
-    OXYGENE("1311", "Oxygène dissous", "mg/l", 1, "Indispensable à la vie aquatique ; baisse quand l'eau est chaude ou polluée."),
-    SATURATION("1312", "Saturation en oxygène", "%", 0, "Part de l'oxygène dissous par rapport au maximum possible à cette température."),
-    DBO5("1313", "DBO5", "mg/l", 1, "Matière organique consommant l'oxygène (demande biochimique en 5 jours)."),
-    DCO("1314", "DCO", "mg/l", 0, "Demande chimique en oxygène : matières oxydables."),
-    CARBONE("1841", "Carbone organique", "mg/l", 1, "Matière organique dissoute."),
-    CHLOROPHYLLE("1439", "Chlorophylle a", "µg/l", 1, "Algues en suspension dans l'eau."),
-    PH("1302", "pH", "", 1, "Acidité de l'eau (7 = neutre)."),
-    CONDUCTIVITE("1303", "Conductivité", "µS/cm", 0, "Quantité de sels dissous ; dépend beaucoup de la géologie."),
-    MES("1305", "Matières en suspension", "mg/l", 1, "Particules transportées (terre, limons) ; augmentent après les pluies."),
-    TEMPERATURE("1301", "Température de l'eau", "°C", 1, "Mesurée au moment du prélèvement."),
-    E_COLI("1449", "Escherichia coli", "n/100 ml", 0, "Bactérie d'origine fécale (rejets, élevage) : indicateur sanitaire pour la baignade."),
-    ENTEROCOQUES("6455", "Entérocoques", "n/100 ml", 0, "Bactéries d'origine fécale : indicateur sanitaire pour la baignade."),
+    NITRATES("1340", tr("Nitrates", "Nitrates"), "mg/l", 1, tr("Surtout d'origine agricole (engrais) ; favorisent les algues.", "Mostly from agriculture (fertilisers); they feed algae.")),
+    ORTHOPHOSPHATES("1433", tr("Orthophosphates", "Orthophosphates"), "mg/l", 2, tr("Phosphore dissous, issu des rejets domestiques et agricoles.", "Dissolved phosphorus, from domestic and farm discharges.")),
+    PHOSPHORE("1350", tr("Phosphore total", "Total phosphorus"), "mg/l", 2, tr("Tout le phosphore de l'eau ; en excès, il fait proliférer les algues.", "All the phosphorus in the water; in excess, it makes algae proliferate.")),
+    AMMONIUM("1335", tr("Ammonium", "Ammonium"), "mg/l", 2, tr("Signe de rejets organiques récents (assainissement, élevage).", "Sign of recent organic discharges (sewage, livestock).")),
+    NITRITES("1339", tr("Nitrites", "Nitrites"), "mg/l", 2, tr("Forme intermédiaire de l'azote, toxique pour les poissons.", "Intermediate form of nitrogen, toxic to fish.")),
+    NKJ("1319", tr("Azote Kjeldahl", "Kjeldahl nitrogen"), "mg/l", 1, tr("Azote organique et ammoniacal.", "Organic and ammoniacal nitrogen.")),
+    OXYGENE("1311", tr("Oxygène dissous", "Dissolved oxygen"), "mg/l", 1, tr("Indispensable à la vie aquatique ; baisse quand l'eau est chaude ou polluée.", "Essential for aquatic life; drops when water is warm or polluted.")),
+    SATURATION("1312", tr("Saturation en oxygène", "Oxygen saturation"), "%", 0, tr("Part de l'oxygène dissous par rapport au maximum possible à cette température.", "Dissolved oxygen as a share of the maximum possible at this temperature.")),
+    DBO5("1313", "DBO5", "mg/l", 1, tr("Matière organique consommant l'oxygène (demande biochimique en 5 jours).", "Organic matter consuming oxygen (5-day biochemical oxygen demand).")),
+    DCO("1314", "DCO", "mg/l", 0, tr("Demande chimique en oxygène : matières oxydables.", "Chemical oxygen demand: oxidisable matter.")),
+    CARBONE("1841", tr("Carbone organique", "Organic carbon"), "mg/l", 1, tr("Matière organique dissoute.", "Dissolved organic matter.")),
+    CHLOROPHYLLE("1439", tr("Chlorophylle a", "Chlorophyll a"), "µg/l", 1, tr("Algues en suspension dans l'eau.", "Algae suspended in the water.")),
+    PH("1302", "pH", "", 1, tr("Acidité de l'eau (7 = neutre).", "Acidity of the water (7 = neutral).")),
+    CONDUCTIVITE("1303", tr("Conductivité", "Conductivity"), "µS/cm", 0, tr("Quantité de sels dissous ; dépend beaucoup de la géologie.", "Amount of dissolved salts; depends a lot on geology.")),
+    MES("1305", tr("Matières en suspension", "Suspended solids"), "mg/l", 1, tr("Particules transportées (terre, limons) ; augmentent après les pluies.", "Transported particles (soil, silt); increase after rain.")),
+    TEMPERATURE("1301", tr("Température de l'eau", "Water temperature"), "°C", 1, tr("Mesurée au moment du prélèvement.", "Measured at sampling time.")),
+    E_COLI("1449", "Escherichia coli", "n/100 ml", 0, tr("Bactérie d'origine fécale (rejets, élevage) : indicateur sanitaire pour la baignade.", "Faecal bacterium (discharges, livestock): health indicator for bathing.")),
+    ENTEROCOQUES("6455", tr("Entérocoques", "Enterococci"), "n/100 ml", 0, tr("Bactéries d'origine fécale : indicateur sanitaire pour la baignade.", "Faecal bacteria: health indicator for bathing.")),
     ;
 
     companion object {
@@ -254,10 +255,10 @@ object QualityStats {
  * sans classe.
  */
 enum class BioIndex(val code: String, val short: String, val label: String, val group: String, val decimals: Int) {
-    I2M2("7613", "I2M2", "Indice invertébrés multimétrique", "Macroinvertébrés", 3),
-    IBGN("5910", "IBG", "Indice biologique global (équivalent IBGN, sur 20)", "Macroinvertébrés", 0),
-    IBD("5856", "IBD", "Indice biologique diatomées (sur 20)", "Diatomées", 1),
-    IBMR("2928", "IBMR", "Indice biologique macrophytique en rivière", "Plantes aquatiques", 1),
+    I2M2("7613", "I2M2", tr("Indice invertébrés multimétrique", "Multimetric invertebrate index"), tr("Macroinvertébrés", "Macroinvertebrates"), 3),
+    IBGN("5910", "IBG", tr("Indice biologique global (équivalent IBGN, sur 20)", "Global biological index (IBGN equivalent, out of 20)"), tr("Macroinvertébrés", "Macroinvertebrates"), 0),
+    IBD("5856", "IBD", tr("Indice biologique diatomées (sur 20)", "Biological diatom index (out of 20)"), tr("Diatomées", "Diatoms"), 1),
+    IBMR("2928", "IBMR", tr("Indice biologique macrophytique en rivière", "Macrophyte biological index for rivers"), tr("Plantes aquatiques", "Aquatic plants"), 1),
     ;
 
     /**
@@ -270,8 +271,8 @@ enum class BioIndex(val code: String, val short: String, val label: String, val 
     val grids: List<BioGrid> get() = when (this) {
         I2M2 -> listOf(BioGrid(null, listOf(0.665, 0.443, 0.295, 0.148)))
         IBGN -> listOf(
-            BioGrid("grand ou moyen cours d'eau", listOf(14.0, 12.0, 9.0, 5.0)),
-            BioGrid("petit ou très petit cours d'eau", listOf(16.0, 14.0, 10.0, 6.0)),
+            BioGrid(tr("grand ou moyen cours d'eau", "large or medium river"), listOf(14.0, 12.0, 9.0, 5.0)),
+            BioGrid(tr("petit ou très petit cours d'eau", "small or very small river"), listOf(16.0, 14.0, 10.0, 6.0)),
         )
         IBD -> listOf(BioGrid(null, listOf(17.0, 14.5, 10.5, 6.0)))
         // « 20 à 14,1 / 14 à 12,1 / 12 à 10,1 / 10 à 8,1 / 8 à 0 » : la limite appartient à la classe inférieure.
@@ -280,9 +281,9 @@ enum class BioIndex(val code: String, val short: String, val label: String, val 
 
     /** D'où viennent les limites (affiché sous les classes). */
     val gridSource: String get() = when (this) {
-        I2M2 -> "Arrêté du 27 juillet 2018 (tableau 16, cas le plus courant ; les limites varient selon le type de cours d'eau)."
-        else -> "Grille indicative en note sur 20 (DRIEAT Île-de-France, d'après l'arrêté du 25 janvier 2010). " +
-            "L'évaluation officielle actuelle de l'état écologique utilise des grilles propres à chaque type de cours d'eau."
+        I2M2 -> tr("Arrêté du 27 juillet 2018 (tableau 16, cas le plus courant ; les limites varient selon le type de cours d'eau).", "French order of 27 July 2018 (table 16, most common case; limits vary with river type).")
+        else -> tr("Grille indicative en note sur 20 (DRIEAT Île-de-France, d'après l'arrêté du 25 janvier 2010). ", "Indicative grid scored out of 20 (DRIEAT Île-de-France, based on the order of 25 January 2010). ") +
+            tr("L'évaluation officielle actuelle de l'état écologique utilise des grilles propres à chaque type de cours d'eau.", "The current official ecological status assessment uses grids specific to each river type.")
     }
 
     /** Classe selon chaque grille. */
@@ -319,6 +320,6 @@ data class FishResult(val operation: String, val day: LocalDate, val ipr: Double
          * tableau 34, cas général (16 devient 14,5 au-dessus de 500 m d'altitude). Servent aux bandes
          * du graphique ; la classe affichée reste celle publiée par l'OFB.
          */
-        val IPR_LIMITS = GridLimits(listOf(5.0, 16.0, 25.0, 36.0), "", note = "au-dessus de 500 m d'altitude, la limite bon/moyen est 14,5")
+        val IPR_LIMITS = GridLimits(listOf(5.0, 16.0, 25.0, 36.0), "", note = tr("au-dessus de 500 m d'altitude, la limite bon/moyen est 14,5", "above 500 m altitude, the good/moderate limit is 14.5"))
     }
 }

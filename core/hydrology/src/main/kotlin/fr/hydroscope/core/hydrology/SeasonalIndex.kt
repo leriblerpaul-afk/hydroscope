@@ -1,5 +1,6 @@
 package fr.hydroscope.core.hydrology
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.common.FrenchDates
 import fr.hydroscope.core.model.Aggregation
 import fr.hydroscope.core.model.DailyValue
@@ -13,13 +14,13 @@ import java.time.temporal.ChronoUnit
  * Bornes : P < 5 ; 5 ≤ P < 20 ; 20 ≤ P < 35 ; 35 ≤ P ≤ 65 ; 65 < P ≤ 80 ; 80 < P ≤ 95 ; P > 95.
  */
 enum class SeasonalClass(val label: String, val shortLabel: String) {
-    EXCEPTIONALLY_LOW("Exceptionnellement basse", "Exc. basse"),
-    VERY_LOW("Très basse", "Très basse"),
-    LOW("Basse", "Basse"),
-    NORMAL("Habituelle", "Habituelle"),
-    HIGH("Élevée", "Élevée"),
-    VERY_HIGH("Très élevée", "Très élevée"),
-    EXCEPTIONALLY_HIGH("Exceptionnellement élevée", "Exc. élevée"),
+    EXCEPTIONALLY_LOW(tr("Exceptionnellement basse", "Exceptionally low"), tr("Exc. basse", "Exc. low")),
+    VERY_LOW(tr("Très basse", "Very low"), tr("Très basse", "Very low")),
+    LOW(tr("Basse", "Low"), tr("Basse", "Low")),
+    NORMAL(tr("Habituelle", "Usual"), tr("Habituelle", "Usual")),
+    HIGH(tr("Élevée", "High"), tr("Élevée", "High")),
+    VERY_HIGH(tr("Très élevée", "Very high"), tr("Très élevée", "Very high")),
+    EXCEPTIONALLY_HIGH(tr("Exceptionnellement élevée", "Exceptionally high"), tr("Exc. élevée", "Exc. high")),
     ;
 
     companion object {
@@ -37,9 +38,9 @@ enum class SeasonalClass(val label: String, val shortLabel: String) {
 
 /** Robustesse statistique, selon le nombre d'années de référence. */
 enum class Robustness(val label: String) {
-    LOW("Faible (10 à 19 ans de référence)"),
-    MEDIUM("Moyenne (20 à 29 ans de référence)"),
-    HIGH("Bonne (30 ans ou plus de référence)"),
+    LOW(tr("Faible (10 à 19 ans de référence)", "Low (10 to 19 reference years)")),
+    MEDIUM(tr("Moyenne (20 à 29 ans de référence)", "Medium (20 to 29 reference years)")),
+    HIGH(tr("Bonne (30 ans ou plus de référence)", "Good (30 or more reference years)")),
 }
 
 data class SeasonalConfig(
@@ -81,9 +82,9 @@ sealed interface SeasonalAssessment {
 
     data class Unavailable(val reason: Reason, val yearCount: Int = 0) : SeasonalAssessment {
         enum class Reason(val message: String) {
-            NO_CURRENT_VALUE("Aucune mesure actuelle exploitable."),
-            INSUFFICIENT_HISTORY("Chronique trop courte pour situer la valeur par rapport à la saison."),
-            UNSUPPORTED_QUANTITY("Indicateur calculé uniquement sur les débits."),
+            NO_CURRENT_VALUE(tr("Aucune mesure actuelle exploitable.", "No usable current measurement.")),
+            INSUFFICIENT_HISTORY(tr("Chronique trop courte pour situer la valeur par rapport à la saison.", "Record too short to place the value against the season.")),
+            UNSUPPORTED_QUANTITY(tr("Indicateur calculé uniquement sur les débits.", "Indicator computed on discharge only.")),
         }
     }
 }
@@ -187,26 +188,26 @@ object SeasonalIndex {
     fun publicSentence(a: SeasonalAssessment.Available, month: Int): String {
         val ofMonth = FrenchDates.ofMonth(month)
         return when (a.seasonalClass) {
-            SeasonalClass.EXCEPTIONALLY_LOW -> "La rivière est exceptionnellement basse pour un mois $ofMonth."
-            SeasonalClass.VERY_LOW -> "La rivière est particulièrement basse pour un mois $ofMonth."
-            SeasonalClass.LOW -> "Le débit est un peu bas pour cette période de l'année."
-            SeasonalClass.NORMAL -> "Le débit est habituel pour cette période de l'année."
-            SeasonalClass.HIGH -> "Le débit est un peu élevé pour cette période de l'année."
-            SeasonalClass.VERY_HIGH -> "Le débit est élevé pour la saison : il dépasse la grande majorité des débits habituellement observés à cette période."
-            SeasonalClass.EXCEPTIONALLY_HIGH -> "Le débit est exceptionnellement élevé pour un mois $ofMonth."
+            SeasonalClass.EXCEPTIONALLY_LOW -> tr("La rivière est exceptionnellement basse pour un mois $ofMonth.", "The river is exceptionally low for the month $ofMonth.")
+            SeasonalClass.VERY_LOW -> tr("La rivière est particulièrement basse pour un mois $ofMonth.", "The river is particularly low for the month $ofMonth.")
+            SeasonalClass.LOW -> tr("Le débit est un peu bas pour cette période de l'année.", "The flow is a little low for this time of year.")
+            SeasonalClass.NORMAL -> tr("Le débit est habituel pour cette période de l'année.", "The flow is usual for this time of year.")
+            SeasonalClass.HIGH -> tr("Le débit est un peu élevé pour cette période de l'année.", "The flow is a little high for this time of year.")
+            SeasonalClass.VERY_HIGH -> tr("Le débit est élevé pour la saison : il dépasse la grande majorité des débits habituellement observés à cette période.", "The flow is high for the season: it exceeds the vast majority of flows usually observed at this time.")
+            SeasonalClass.EXCEPTIONALLY_HIGH -> tr("Le débit est exceptionnellement élevé pour un mois $ofMonth.", "The flow is exceptionally high for the month $ofMonth.")
         }
     }
 
     /** Explication de la méthode, affichée en mode expert. */
     fun methodSummary(a: SeasonalAssessment.Available): String = buildString {
-        append("Comparaison avec ${a.valueCount} débits moyens journaliers observés entre ")
-        append("${a.referenceFirstYear} et ${a.referenceLastYear} (${a.yearCount} années), ")
-        append("dans une fenêtre de ± ${a.windowHalfDays} jours autour de la même date. ")
-        append("Rang percentile calculé par la méthode du rang moyen (ex æquo, dont débits nuls, au rang moyen). ")
+        append(tr("Comparaison avec ${a.valueCount} débits moyens journaliers observés entre ", "Compared with ${a.valueCount} daily mean flows observed between "))
+        append(tr("${a.referenceFirstYear} et ${a.referenceLastYear} (${a.yearCount} années), ", "${a.referenceFirstYear} and ${a.referenceLastYear} (${a.yearCount} years), "))
+        append(tr("dans une fenêtre de ± ${a.windowHalfDays} jours autour de la même date. ", "within ± ${a.windowHalfDays} days of the same date. "))
+        append(tr("Rang percentile calculé par la méthode du rang moyen (ex æquo, dont débits nuls, au rang moyen). ", "Percentile rank computed by the mean-rank method (ties, including zero flows, at the mean rank). "))
         if (a.approximateComparison) {
-            append("La valeur actuelle est une ${a.currentAggregation.label.lowercase()} et non une moyenne journalière validée : la comparaison est approchée. ")
+            append(tr("La valeur actuelle est une ${a.currentAggregation.label.lowercase()} et non une moyenne journalière validée : la comparaison est approchée. ", "The current value is a ${a.currentAggregation.label.lowercase()}, not a validated daily mean: the comparison is approximate. "))
         }
-        append("Indicateur HydroScope, distinct de toute vigilance officielle.")
+        append(tr("Indicateur HydroScope, distinct de toute vigilance officielle.", "HydroScope indicator, separate from any official warning."))
     }
 
     /** Nombre de jours entre deux dates (utilitaire de test et d'affichage). */

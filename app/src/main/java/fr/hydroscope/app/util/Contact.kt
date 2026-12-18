@@ -1,5 +1,6 @@
 package fr.hydroscope.app.util
 
+import fr.hydroscope.core.model.i18n.tr
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -30,7 +31,7 @@ object Contact {
      * l'utilisateur appuie sur « Envoyer » dans sa messagerie. Sans application de messagerie,
      * l'adresse est copiée dans le presse-papiers.
      */
-    fun openMail(context: Context, subject: String = "HydroScope : mon retour", body: String = technicalFooter()) {
+    fun openMail(context: Context, subject: String = tr("HydroScope : mon retour", "HydroScope: my feedback"), body: String = technicalFooter()) {
         val intent = Intent(Intent.ACTION_SENDTO, mailtoUri(subject, body)).apply {
             putExtra(Intent.EXTRA_EMAIL, arrayOf(EMAIL))
             putExtra(Intent.EXTRA_SUBJECT, subject)
@@ -52,6 +53,6 @@ object Contact {
             val cm = context.getSystemService(ClipboardManager::class.java)
             cm?.setPrimaryClip(ClipData.newPlainText("Adresse de contact HydroScope", EMAIL))
         }
-        Toast.makeText(context, "Aucune messagerie trouvée : adresse $EMAIL copiée", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, tr("Aucune messagerie trouvée : adresse $EMAIL copiée", "No e-mail app found: address $EMAIL copied"), Toast.LENGTH_LONG).show()
     }
 }

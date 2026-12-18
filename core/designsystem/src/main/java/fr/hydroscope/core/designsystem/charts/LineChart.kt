@@ -1,5 +1,6 @@
 package fr.hydroscope.core.designsystem.charts
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.core.designsystem.revealOnAppear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -94,7 +95,7 @@ fun LineChart(
     logY: Boolean = false,
     zoomable: Boolean = true,
     height: Dp = 260.dp,
-    description: String = "Graphique",
+    description: String = tr("Graphique", "Chart"),
     forecast: ForecastSeries? = null,
     /** Écart (en unités de x) au-delà duquel deux mesures ne sont pas reliées (interruption). */
     gapThreshold: Double? = null,
@@ -201,7 +202,7 @@ fun LineChart(
         if (zoomed) {
             AssistChip(
                 onClick = { viewMin = domainMin; viewMax = domainMax; selection = null },
-                label = { Text("Vue complète") },
+                label = { Text(tr("Vue complète", "Full view")) },
                 leadingIcon = { Icon(Icons.Outlined.ZoomOutMap, null, Modifier.height(16.dp)) },
                 colors = AssistChipDefaults.assistChipColors(containerColor = surface.copy(alpha = 0.92f)),
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp),
@@ -243,7 +244,7 @@ private fun DrawScope.drawChart(
     if (w <= 0 || h <= 0) return
 
     if (data.isEmpty() && fc == null) {
-        val t = measurer.measure("Aucune donnée sur cette période", labelStyle)
+        val t = measurer.measure(tr("Aucune donnée sur cette période", "No data for this period"), labelStyle)
         drawText(t, topLeft = Offset((size.width - t.size.width) / 2, (size.height - t.size.height) / 2))
         return
     }
@@ -400,7 +401,7 @@ private fun DrawScope.drawChart(
             drawPath(line, f.color, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f))))
             val x0 = px(f.mean.first().x)
             drawLine(f.color.copy(alpha = 0.5f), Offset(x0, top), Offset(x0, top + h), 1.dp.toPx())
-            val t = measurer.measure("prévision", labelStyle.copy(color = f.color, fontWeight = FontWeight.Bold))
+            val t = measurer.measure(tr("prévision", "forecast"), labelStyle.copy(color = f.color, fontWeight = FontWeight.Bold))
             drawText(t, topLeft = Offset(x0 + 3.dp.toPx(), top))
         }
     }
@@ -424,7 +425,7 @@ private fun DrawScope.drawChart(
         drawLine(fc.color.copy(alpha = 0.6f), Offset(xp, top), Offset(xp, top + h), 1.dp.toPx())
         drawCircle(surface, 6.dp.toPx(), Offset(xp, yp)); drawCircle(fc.color, 4.dp.toPx(), Offset(xp, yp))
         val range = if (fc.low != null && fc.high != null) " (${yFormatter(fc.low[i])} – ${yFormatter(fc.high[i])})" else ""
-        val t1 = measurer.measure("prévu ${yFormatter(p.y)} $unit$range", tipBold)
+        val t1 = measurer.measure(tr("prévu ${yFormatter(p.y)} $unit$range", "forecast ${yFormatter(p.y)} $unit$range"), tipBold)
         val t2 = measurer.measure(xAxis.tooltip(p.x), tipStyle)
         val bw = max(t1.size.width, t2.size.width) + 16.dp.toPx()
         val bh = t1.size.height + t2.size.height + 10.dp.toPx()

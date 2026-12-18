@@ -1,5 +1,6 @@
 package fr.hydroscope.core.model.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -31,7 +32,7 @@ object FreeLimits {
     }
 
     /** Durée de la fenêtre gratuite en toutes lettres (« 1 an », « 2 ans »), pour les écrans. */
-    fun windowLabel(kind: HistoryKind): String? = window(kind)?.years?.let { y -> if (y <= 1) "1 an" else "$y ans" }
+    fun windowLabel(kind: HistoryKind): String? = window(kind)?.years?.let { y -> if (y <= 1) tr("1 an", "1 year") else tr("$y ans", "$y years") }
 }
 
 /** Prix de référence (affichage de secours uniquement : les prix affichés viennent de Google Play). */
@@ -45,34 +46,34 @@ object PremiumOffer {
 }
 
 enum class HistoryKind(val label: String) {
-    INSTANT("mesures instantanées"),
-    HYDRO_DAILY("débits et hauteurs journaliers"),
-    PIEZOMETRY("niveaux de nappe"),
-    TEMPERATURE("températures de l'eau"),
-    WATER_QUALITY("analyses physico-chimiques"),
-    BIOLOGY("indices biologiques"),
-    FISH("pêches électriques"),
-    ONDE("observations d'écoulement"),
+    INSTANT(tr("mesures instantanées", "instantaneous measurements")),
+    HYDRO_DAILY(tr("débits et hauteurs journaliers", "daily flows and levels")),
+    PIEZOMETRY(tr("niveaux de nappe", "groundwater levels")),
+    TEMPERATURE(tr("températures de l'eau", "water temperatures")),
+    WATER_QUALITY(tr("analyses physico-chimiques", "physico-chemical analyses")),
+    BIOLOGY(tr("indices biologiques", "biological indices")),
+    FISH(tr("pêches électriques", "electrofishing surveys")),
+    ONDE(tr("observations d'écoulement", "flow observations")),
 }
 
 /** Fonctionnalités réservées au Premium (§ 29). */
 enum class PremiumFeature(val title: String) {
-    UNLIMITED_FAVORITES("Favoris sans limite commerciale"),
-    EXTENDED_ALERTS("Alertes sans limite commerciale"),
-    LONG_HYDROLOGICAL_HISTORY("Historique hydrologique complet"),
-    LONG_PIEZOMETRIC_HISTORY("Historique piézométrique complet"),
-    LONG_TEMPERATURE_HISTORY("Historique de température complet"),
-    LONG_WATER_QUALITY_HISTORY("Historique physico-chimique complet"),
-    LONG_BIOLOGICAL_HISTORY("Historique hydrobiologique complet"),
-    LONG_ONDE_HISTORY("Historique ONDE complet"),
-    ADVANCED_HYDRO_STATS("Statistiques hydrologiques avancées"),
-    ADVANCED_GROUNDWATER_STATS("Statistiques piézométriques avancées"),
-    ADVANCED_TEMPERATURE_STATS("Statistiques thermiques avancées"),
-    ADVANCED_INTERANNUAL_ANALYSIS("Comparaisons interannuelles avancées"),
+    UNLIMITED_FAVORITES(tr("Favoris sans limite commerciale", "Favourites with no commercial limit")),
+    EXTENDED_ALERTS(tr("Alertes sans limite commerciale", "Alerts with no commercial limit")),
+    LONG_HYDROLOGICAL_HISTORY(tr("Historique hydrologique complet", "Full hydrological history")),
+    LONG_PIEZOMETRIC_HISTORY(tr("Historique piézométrique complet", "Full groundwater history")),
+    LONG_TEMPERATURE_HISTORY(tr("Historique de température complet", "Full temperature history")),
+    LONG_WATER_QUALITY_HISTORY(tr("Historique physico-chimique complet", "Full physico-chemical history")),
+    LONG_BIOLOGICAL_HISTORY(tr("Historique hydrobiologique complet", "Full hydrobiological history")),
+    LONG_ONDE_HISTORY(tr("Historique ONDE complet", "Full ONDE history")),
+    ADVANCED_HYDRO_STATS(tr("Statistiques hydrologiques avancées", "Advanced hydrological statistics")),
+    ADVANCED_GROUNDWATER_STATS(tr("Statistiques piézométriques avancées", "Advanced groundwater statistics")),
+    ADVANCED_TEMPERATURE_STATS(tr("Statistiques thermiques avancées", "Advanced temperature statistics")),
+    ADVANCED_INTERANNUAL_ANALYSIS(tr("Comparaisons interannuelles avancées", "Advanced year-on-year comparisons")),
     /** Onglet Analyses : comparaison interannuelle, seuils et épisodes, calendrier, comparateur multistation. */
-    ANALYSIS_TOOLS("Outils d'analyse"),
-    CSV_EXPORT("Export CSV"),
-    MULTIPLE_WIDGET_STATIONS("Widget à plusieurs stations"),
+    ANALYSIS_TOOLS(tr("Outils d'analyse", "Analysis tools")),
+    CSV_EXPORT(tr("Export CSV", "CSV export")),
+    MULTIPLE_WIDGET_STATIONS(tr("Widget à plusieurs stations", "Multi-station widget")),
     ;
 
     companion object {

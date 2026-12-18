@@ -24,7 +24,8 @@ class AppLook(private val context: Context) {
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
     fun setLanguage(lang: AppLanguage) {
-        prefs.edit().putString(KEY_LANG, lang.code).apply()
+        // commit() : la valeur doit être écrite avant le redémarrage de l'appli.
+        prefs.edit().putString(KEY_LANG, lang.code).commit()
         Lang.current = lang
         _language.value = lang
     }

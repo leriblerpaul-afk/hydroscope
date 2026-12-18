@@ -1,12 +1,13 @@
 package fr.hydroscope.core.model
 
+import fr.hydroscope.core.model.i18n.tr
 import java.time.Instant
 import java.time.LocalDate
 
 /** Grandeur physique, avec son unité normalisée dans HydroScope. */
 enum class Quantity(val symbol: String, val unit: MeasureUnit, val label: String) {
-    DISCHARGE("Q", MeasureUnit.CUBIC_METERS_PER_SECOND, "Débit"),
-    HEIGHT("H", MeasureUnit.METERS, "Hauteur"),
+    DISCHARGE("Q", MeasureUnit.CUBIC_METERS_PER_SECOND, tr("Débit", "Flow")),
+    HEIGHT("H", MeasureUnit.METERS, tr("Hauteur", "Level")),
 }
 
 enum class MeasureUnit(val symbol: String) {
@@ -18,14 +19,14 @@ enum class MeasureUnit(val symbol: String) {
 
 /** Nature temporelle d'une valeur : on ne compare jamais deux natures différentes sans le signaler. */
 enum class Aggregation(val label: String) {
-    INSTANTANEOUS("Valeur instantanée"),
-    ROLLING_24H_MEAN("Moyenne glissante sur 24 h"),
-    DAILY_MEAN("Moyenne journalière"),
-    MONTHLY_MEAN("Moyenne mensuelle"),
-    DAILY_MAX_INSTANT("Maximum instantané journalier"),
-    DAILY_MIN_INSTANT("Minimum instantané journalier"),
-    MONTHLY_MAX_INSTANT("Maximum instantané mensuel"),
-    MONTHLY_MIN_INSTANT("Minimum instantané mensuel"),
+    INSTANTANEOUS(tr("Valeur instantanée", "Instantaneous value")),
+    ROLLING_24H_MEAN(tr("Moyenne glissante sur 24 h", "24-hour rolling mean")),
+    DAILY_MEAN(tr("Moyenne journalière", "Daily mean")),
+    MONTHLY_MEAN(tr("Moyenne mensuelle", "Monthly mean")),
+    DAILY_MAX_INSTANT(tr("Maximum instantané journalier", "Daily instantaneous maximum")),
+    DAILY_MIN_INSTANT(tr("Minimum instantané journalier", "Daily instantaneous minimum")),
+    MONTHLY_MAX_INSTANT(tr("Maximum instantané mensuel", "Monthly instantaneous maximum")),
+    MONTHLY_MIN_INSTANT(tr("Minimum instantané mensuel", "Monthly instantaneous minimum")),
 }
 
 /** Code d'une nomenclature (Sandre) avec le libellé fourni par le producteur. */

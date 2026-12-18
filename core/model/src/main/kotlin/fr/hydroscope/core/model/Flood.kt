@@ -1,13 +1,14 @@
 package fr.hydroscope.core.model
 
+import fr.hydroscope.core.model.i18n.tr
 import java.time.Instant
 
 /** Niveaux de vigilance crues officiels. Jamais déduits d'un débit ou d'un percentile. */
 enum class VigilanceLevel(val code: Int, val label: String, val meaning: String) {
-    GREEN(1, "Vert", "Pas de vigilance particulière requise."),
-    YELLOW(2, "Jaune", "Risque de crue génératrice de débordements et de dommages localisés."),
-    ORANGE(3, "Orange", "Risque de crue génératrice de débordements importants."),
-    RED(4, "Rouge", "Risque de crue majeure."),
+    GREEN(1, tr("Vert", "Green"), tr("Pas de vigilance particulière requise.", "No particular vigilance required.")),
+    YELLOW(2, tr("Jaune", "Yellow"), tr("Risque de crue génératrice de débordements et de dommages localisés.", "Risk of a flood causing overflows and localised damage.")),
+    ORANGE(3, tr("Orange", "Orange"), tr("Risque de crue génératrice de débordements importants.", "Risk of a flood causing significant overflows.")),
+    RED(4, tr("Rouge", "Red"), tr("Risque de crue majeure.", "Risk of a major flood.")),
     ;
 
     companion object {
