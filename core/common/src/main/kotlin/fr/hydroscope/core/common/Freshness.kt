@@ -37,7 +37,8 @@ object FrenchDates {
     private val fr = Locale.FRANCE
     val dayFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", fr)
     val dayShortFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", fr)
-    val hourFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("HH'h'mm", fr)
+    val hourFmt: DateTimeFormatter get() = if (Lang.isEnglish) hourEnFmt else hourFrFmt
+    private val hourFrFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("HH'h'mm", fr)
     val dateTimeFmt: DateTimeFormatter get() =
         if (Lang.isEnglish) DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", Locale.UK) else DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH'h'mm", fr)
     val monthYearFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMMM yyyy", if (Lang.isEnglish) Locale.UK else fr)

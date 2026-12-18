@@ -63,7 +63,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val monthLabel = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRANCE)
+private val monthLabel = DateTimeFormatter.ofPattern("MMMM yyyy", fr.hydroscope.core.model.i18n.Lang.locale)
 
 @Composable
 internal fun HistoryTab(vm: StationViewModel, station: StationUiState) {

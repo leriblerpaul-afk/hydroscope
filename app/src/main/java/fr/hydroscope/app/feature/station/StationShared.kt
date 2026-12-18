@@ -104,7 +104,7 @@ internal fun RecentChart(
     )
 }
 
-private val tileTime = java.time.format.DateTimeFormatter.ofPattern("dd/MM HH'h'mm", java.util.Locale.FRANCE)
+private val tileTime = java.time.format.DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
 /** Trois chiffres clés de la période, en tuiles. */
 @Composable

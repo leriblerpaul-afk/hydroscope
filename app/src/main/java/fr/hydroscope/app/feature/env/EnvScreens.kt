@@ -111,8 +111,8 @@ object OndeColors {
 /** Couleur des stations de température sur la carte. */
 val TEMP_COLOR = Color(0xFFC2185B)
 
-private val longDate = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRANCE)
-private val shortDate = DateTimeFormatter.ofPattern("dd/MM", Locale.FRANCE)
+private val longDate = DateTimeFormatter.ofPattern("d MMMM yyyy", fr.hydroscope.core.model.i18n.Lang.locale)
+private val shortDate = DateTimeFormatter.ofPattern("dd/MM", fr.hydroscope.core.model.i18n.Lang.locale)
 
 @Composable
 fun OndePill(o: OndeObs, modifier: Modifier = Modifier) {

@@ -55,7 +55,7 @@ import kotlin.math.min
 data class YearCurve(val year: Int, val points: List<DayPoint>, val color: Color, val emphasized: Boolean = false)
 
 private val MONTHS = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
-private val tipDate = DateTimeFormatter.ofPattern("d MMMM", Locale.FRANCE)
+private val tipDate = DateTimeFormatter.ofPattern("d MMMM", fr.hydroscope.core.model.i18n.Lang.locale)
 
 /**
  * Repris de Débits Doubs-Loue. Graphique de situation : enveloppe des années passées colorée par classe (très bas → très haut),

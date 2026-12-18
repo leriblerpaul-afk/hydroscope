@@ -379,7 +379,7 @@ internal fun groupFavoritesByRiver(favs: List<FavoriteSummary>): List<Pair<Strin
         .map { (river, list) -> river to list.sortedBy { it.station.id.code } }
         .sortedWith(compareBy<Pair<String, List<FavoriteSummary>>> { it.first == "Cours d'eau non renseigné" }.thenBy { it.first.lowercase() })
 
-private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
+private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM", fr.hydroscope.core.model.i18n.Lang.locale)
 
 @Composable
 private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefresh: () -> Unit, onOpenBulletin: () -> Unit) {

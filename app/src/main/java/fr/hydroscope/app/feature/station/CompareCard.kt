@@ -76,7 +76,7 @@ private val SERIES_COLORS = listOf(
     Color(0xFF1565C0), Color(0xFFC2185B), Color(0xFF2E7D32), Color(0xFFEF6C00), Color(0xFF7B1FA2),
     Color(0xFF00897B), Color(0xFF6D4C41), Color(0xFF546E7A), Color(0xFFAD1457),
 )
-private val tipFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRANCE)
+private val tipFmt = DateTimeFormatter.ofPattern("d MMM yyyy", fr.hydroscope.core.model.i18n.Lang.locale)
 
 private data class Series(val label: String, val color: Color, val points: List<DailyValue>, val emphasized: Boolean)
 
@@ -287,7 +287,7 @@ private fun MultiSeriesChart(series: List<Series>, logY: Boolean, unit: String) 
                 val x = px(m.toEpochDay().toDouble())
                 drawLine(scheme.outline.copy(alpha = 0.25f), Offset(x, top), Offset(x, top + h), 1f)
                 if (i % 2 == 0) {
-                    val t = measurer.measure(m.format(DateTimeFormatter.ofPattern("MMM yy", Locale.FRANCE)), labelStyle)
+                    val t = measurer.measure(m.format(DateTimeFormatter.ofPattern("MMM yy", fr.hydroscope.core.model.i18n.Lang.locale)), labelStyle)
                     drawText(t, topLeft = Offset(x - t.size.width / 2, top + h + 3.dp.toPx()))
                 }
                 m = m.plusMonths(1); i++

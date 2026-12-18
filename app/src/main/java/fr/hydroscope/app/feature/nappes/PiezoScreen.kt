@@ -98,9 +98,9 @@ private val PUBLIC_TABS = listOf("Situation", "Évolution", "Infos")
 /** Couleurs des années superposées (distinctes de la palette des classes). */
 private val YEAR_COLORS = listOf(Color(0xFF7B1FA2), Color(0xFFC2185B), Color(0xFF6D4C41), Color(0xFF00897B), Color(0xFF546E7A), Color(0xFFEF6C00))
 
-private val monthFmt = DateTimeFormatter.ofPattern("MMMM", Locale.FRANCE)
-private val dayMonthFmt = DateTimeFormatter.ofPattern("d MMMM", Locale.FRANCE)
-private val shortDay = DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRANCE)
+private val monthFmt = DateTimeFormatter.ofPattern("MMMM", fr.hydroscope.core.model.i18n.Lang.locale)
+private val dayMonthFmt = DateTimeFormatter.ofPattern("d MMMM", fr.hydroscope.core.model.i18n.Lang.locale)
+private val shortDay = DateTimeFormatter.ofPattern("dd/MM/yy", fr.hydroscope.core.model.i18n.Lang.locale)
 
 private fun h(v: Double) = FrenchFormat.height(v)
 
@@ -480,7 +480,7 @@ private fun PiezoStatsTab(s: PiezoUiState) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                m.month.format(DateTimeFormatter.ofPattern("MMMMM", Locale.FRANCE)).uppercase(),
+                                m.month.format(DateTimeFormatter.ofPattern("MMMMM", fr.hydroscope.core.model.i18n.Lang.locale)).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (c == null || c == NappeClass.MOD_BAS || c == NappeClass.NORMAL || c == NappeClass.MOD_HAUT) Color.Black.copy(alpha = 0.7f) else Color.White,
                             )

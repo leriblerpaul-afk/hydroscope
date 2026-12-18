@@ -76,8 +76,8 @@ object StationsWidget {
     const val PERIODIC = "widget-stations"
     private const val NOW = "widget-stations-now"
     private const val MAX_ROWS = 8
-    private val hm = DateTimeFormatter.ofPattern("HH'h'mm", Locale.FRANCE)
-    private val dayHm = DateTimeFormatter.ofPattern("dd/MM HH'h'mm", Locale.FRANCE)
+    private val hm = DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "HH:mm" else "HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
+    private val dayHm = DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "dd/MM HH:mm" else "dd/MM HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
     private fun component(ctx: Context) = ComponentName(ctx, StationsWidgetProvider::class.java)
 

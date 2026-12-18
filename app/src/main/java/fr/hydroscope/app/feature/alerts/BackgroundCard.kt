@@ -30,7 +30,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val HOUR: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE HH'h'mm", Locale.FRANCE)
+private val HOUR: DateTimeFormatter = DateTimeFormatter.ofPattern(if (fr.hydroscope.core.model.i18n.Lang.isEnglish) "EEE HH:mm" else "EEE HH'h'mm", fr.hydroscope.core.model.i18n.Lang.locale)
 
 /**
  * « Contrôle appli fermée » : état réel des réglages Android qui bloquent souvent les contrôles en

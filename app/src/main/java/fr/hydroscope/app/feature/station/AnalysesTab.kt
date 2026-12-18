@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.geometry.CornerRadius
@@ -72,18 +73,18 @@ private val YEAR_COLORS = listOf(
 @Composable
 private fun AnalysesLocked() {
     val c = fr.hydroscope.app.ui.LocalAppContainer.current
-    SectionCard("Outils d'analyse", subtitle = "Réservés à HydroScope Premium") {
+    SectionCard(tr("Outils d'analyse", "Analysis tools"), subtitle = tr("Réservés à HydroScope Premium", "Reserved for HydroScope Premium")) {
         listOf(
-            "Comparaison interannuelle" to "L'année en cours face aux années passées, aux années les plus sèches et les plus humides.",
-            "Seuils et épisodes" to "Jours au-dessus ou en dessous d'un débit, épisodes, déficit d'étiage, saisons et période au choix.",
-            "Calendrier hydrologique" to "Chaque jour ou chaque mois coloré selon sa position par rapport aux autres années.",
-            "Comparateur multistation" to "Jusqu'à 10 stations superposées, module, débit spécifique et décalage temporel.",
+            tr("Comparaison interannuelle", "Year-on-year comparison") to tr("L'année en cours face aux années passées, aux années les plus sèches et les plus humides.", "The current year against past years, the driest and the wettest years."),
+            tr("Seuils et épisodes", "Thresholds and episodes") to tr("Jours au-dessus ou en dessous d'un débit, épisodes, déficit d'étiage, saisons et période au choix.", "Days above or below a flow, episodes, low-flow deficit, seasons and period of your choice."),
+            tr("Calendrier hydrologique", "Hydrological calendar") to tr("Chaque jour ou chaque mois coloré selon sa position par rapport aux autres années.", "Each day or month coloured according to its position relative to other years."),
+            tr("Comparateur multistation", "Multi-station comparator") to tr("Jusqu'à 10 stations superposées, module, débit spécifique et décalage temporel.", "Up to 10 stations overlaid, mean flow, specific flow and time lag."),
         ).forEach { (t, d) ->
             Text(t, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
             Text(d, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Button(onClick = { c.premium.prompt(fr.hydroscope.app.premium.LimitPrompt.ANALYSES) }, modifier = Modifier.padding(top = 10.dp)) {
-            Text("Découvrir Premium")
+            Text(tr("Découvrir Premium", "Discover Premium"))
         }
     }
 }
@@ -109,12 +110,12 @@ internal fun AnalysesTab(vm: StationViewModel) {
         a.error?.let {
             Column(Modifier.padding(16.dp)) {
                 Text(it, color = EtatColors.Critique.readable(), style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = vm::retryAnalyses, modifier = Modifier.padding(top = 8.dp)) { Text("Réessayer") }
+                Button(onClick = vm::retryAnalyses, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Réessayer", "Retry")) }
             }
         }
         if (a.noDischarge) {
-            SectionCard("Analyses") {
-                Text("Cette station ne publie pas de débits journaliers : pas d'analyse possible.", style = MaterialTheme.typography.bodyMedium)
+            SectionCard(tr("Analyses", "Analyses")) {
+                Text(tr("Cette station ne publie pas de débits journaliers : pas d'analyse possible.", "This station does not publish daily flows: no analysis possible."), style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (a.inter != null) InterannualCard(a, vm::toggleAnalysisYear)
@@ -130,12 +131,12 @@ private fun InterannualCard(a: AnalysesState, onToggle: (Int) -> Unit) {
     val inter = a.inter ?: return
     var log by rememberSaveable { mutableStateOf(true) }
     SectionCard(
-        "Comparaison interannuelle",
-        subtitle = "Débits moyens journaliers, année civile · enveloppe des années passées",
+        tr("Comparaison interannuelle", "Year-on-year comparison"),
+        subtitle = tr("Débits moyens journaliers, année civile · enveloppe des années passées", "Daily mean flows, calendar year · envelope of past years"),
     ) {
         if (!inter.hasEnvelope) {
             Text(
-                HydroStats.INSUFFICIENT + " : il faut au moins ${PiezoStats.MIN_YEARS} années de mesures pour dessiner l'enveloppe. Les années choisies restent affichées.",
+                HydroStats.INSUFFICIENT + tr(" : il faut au moins ${PiezoStats.MIN_YEARS} années de mesures pour dessiner l'enveloppe. Les années choisies restent affichées.", ": at least ${PiezoStats.MIN_YEARS} years of measurements are needed to draw the envelope. The chosen years remain displayed."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -155,29 +156,29 @@ private fun InterannualCard(a: AnalysesState, onToggle: (Int) -> Unit) {
             todayKey = PiezoStats.dayKey(today),
             valueText = { FrenchFormat.discharge(it) + " m³/s" },
             logY = log,
-            description = "Débits de l'année comparés aux années passées",
+            description = tr("Débits de l'année comparés aux années passées", "Flows this year compared with past years"),
         )
-        Text("Toucher ou glisser : débit de chaque année à cette date.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-        Text("Couleurs : position par rapport aux années passées à la même date (percentiles), pas une vigilance officielle.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(tr("Toucher ou glisser : débit de chaque année à cette date.", "Tap or drag: each year's flow on that date."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(tr("Couleurs : position par rapport aux années passées à la même date (percentiles), pas une vigilance officielle.", "Colours: position relative to past years on the same date (percentiles), not an official warning."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         NappeLegend(Modifier.padding(top = 6.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            Text("Échelle logarithmique", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(tr("Échelle logarithmique", "Logarithmic scale"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Switch(checked = log, onCheckedChange = { log = it })
         }
 
         val colorOf = curves.associate { it.year to it.color }
-        Text("Années remarquables", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        Text(tr("Années remarquables", "Notable years"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         val dry = inter.driest
         val wet = inter.wettest
         if (dry == null || wet == null) {
             Text(
-                HydroStats.INSUFFICIENT + " (moins de ${HydroStats.MIN_YEARS} années complètes).",
+                HydroStats.INSUFFICIENT + tr(" (moins de ${HydroStats.MIN_YEARS} années complètes).", " (fewer than ${HydroStats.MIN_YEARS} complete years)."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Plus sèche" to dry, "Plus humide" to wet).forEach { (label, ry) ->
+                listOf(tr("Plus sèche", "Driest") to dry, tr("Plus humide", "Wettest") to wet).forEach { (label, ry) ->
                     FilterChip(
                         selected = ry.year in a.selectedYears,
                         onClick = { onToggle(ry.year) },
@@ -186,14 +187,14 @@ private fun InterannualCard(a: AnalysesState, onToggle: (Int) -> Unit) {
                 }
             }
             Text(
-                "Classement sur la moyenne annuelle des ${inter.completeYears.years} années complètes (${inter.completeYears.firstYear}–${inter.completeYears.lastYear}). " +
-                    "Plus sèche : ${FrenchFormat.discharge(dry.annualMean)} m³/s · plus humide : ${FrenchFormat.discharge(wet.annualMean)} m³/s.",
+                tr("Classement sur la moyenne annuelle des ${inter.completeYears.years} années complètes (${inter.completeYears.firstYear}–${inter.completeYears.lastYear}). ", "Ranking by annual mean of the ${inter.completeYears.years} complete years (${inter.completeYears.firstYear}–${inter.completeYears.lastYear}). ") +
+                    tr("Plus sèche : ${FrenchFormat.discharge(dry.annualMean)} m³/s · plus humide : ${FrenchFormat.discharge(wet.annualMean)} m³/s.", "Driest: ${FrenchFormat.discharge(dry.annualMean)} m³/s · wettest: ${FrenchFormat.discharge(wet.annualMean)} m³/s."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        Text("Années affichées (${a.selectedYears.size}/$MAX_YEARS_SHOWN)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        Text(tr("Années affichées (${a.selectedYears.size}/$MAX_YEARS_SHOWN)", "Years shown (${a.selectedYears.size}/$MAX_YEARS_SHOWN)"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             inter.years.forEach { y ->
                 FilterChip(
@@ -204,7 +205,7 @@ private fun InterannualCard(a: AnalysesState, onToggle: (Int) -> Unit) {
             }
         }
         Text(
-            "Valeurs de qualification « incorrecte » exclues ; les jours sans mesure ne sont pas tracés.",
+            tr("Valeurs de qualification « incorrecte » exclues ; les jours sans mesure ne sont pas tracés.", "Values qualified as “incorrect” are excluded; days without measurement are not plotted."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(top = 6.dp),
@@ -212,15 +213,15 @@ private fun InterannualCard(a: AnalysesState, onToggle: (Int) -> Unit) {
     }
 }
 
-private val dayFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRANCE)
+private val dayFmt = DateTimeFormatter.ofPattern("d MMM yyyy", fr.hydroscope.core.model.i18n.Lang.locale)
 private val MONTH_LETTERS = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
-private fun pct(x: Double?) = x?.let { "%.1f %%".format(Locale.FRANCE, it * 100) } ?: FrenchFormat.MISSING
+private fun pct(x: Double?) = x?.let { "%.1f %%".format(fr.hydroscope.core.model.i18n.Lang.locale, it * 100) } ?: FrenchFormat.MISSING
 private fun m3s(v: Double) = FrenchFormat.discharge(v) + " m³/s"
 
 /** Volume lisible : m³, milliers ou millions de m³. */
 private fun volume(m3: Double): String = when {
-    m3 >= 1e6 -> FrenchFormat.number(m3 / 1e6, 2) + " million(s) de m³"
-    m3 >= 1e3 -> FrenchFormat.number(m3 / 1e3, 1) + " millier(s) de m³"
+    m3 >= 1e6 -> FrenchFormat.number(m3 / 1e6, 2) + tr(" million(s) de m³", " million m³")
+    m3 >= 1e3 -> FrenchFormat.number(m3 / 1e3, 1) + tr(" millier(s) de m³", " thousand m³")
     else -> FrenchFormat.number(m3, 0) + " m³"
 }
 
@@ -234,30 +235,30 @@ private fun ThresholdCard(a: AnalysesState, onQuery: (ThresholdQuery) -> Unit) {
     fun parsed() = text.replace(" ", "").replace("\u00A0", "").replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 }
 
     SectionCard(
-        "Seuils et épisodes",
-        subtitle = "Jours au-dessus ou en dessous d'un débit, épisodes, saisons, évolution d'une année à l'autre",
+        tr("Seuils et épisodes", "Thresholds and episodes"),
+        subtitle = tr("Jours au-dessus ou en dessous d'un débit, épisodes, saisons, évolution d'une année à l'autre", "Days above or below a flow, episodes, seasons, year-to-year change"),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(selected = q.above, onClick = { submit(q.copy(above = true)) }, label = { Text("Au-dessus (connexion, crue)") })
-            FilterChip(selected = !q.above, onClick = { submit(q.copy(above = false)) }, label = { Text("En dessous (étiage)") })
+            FilterChip(selected = q.above, onClick = { submit(q.copy(above = true)) }, label = { Text(tr("Au-dessus (connexion, crue)", "Above (connection, flood)")) })
+            FilterChip(selected = !q.above, onClick = { submit(q.copy(above = false)) }, label = { Text(tr("En dessous (étiage)", "Below (low flow)")) })
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                label = { Text("Seuil (m³/s)") },
+                label = { Text(tr("Seuil (m³/s)", "Threshold (m³/s)")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = { submit(q.copy(value = parsed())) }, enabled = parsed() != null) { Text("Calculer") }
+            Button(onClick = { submit(q.copy(value = parsed())) }, enabled = parsed() != null) { Text(tr("Calculer", "Calculate")) }
         }
-        Text("Ou partir d'une valeur de la chronique :", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(tr("Ou partir d'une valeur de la chronique :", "Or start from a value in the record:"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                "Dépassé 10 % du temps" to Distributions.quantileSorted(sorted, 0.90),
-                "Médiane" to Distributions.quantileSorted(sorted, 0.50),
-                "Dépassé 90 % du temps" to Distributions.quantileSorted(sorted, 0.10),
+                tr("Dépassé 10 % du temps", "Exceeded 10% of the time") to Distributions.quantileSorted(sorted, 0.90),
+                tr("Médiane", "Median") to Distributions.quantileSorted(sorted, 0.50),
+                tr("Dépassé 90 % du temps", "Exceeded 90% of the time") to Distributions.quantileSorted(sorted, 0.10),
             ).forEach { (label, v) ->
                 FilterChip(
                     selected = q.value == v,
@@ -269,18 +270,18 @@ private fun ThresholdCard(a: AnalysesState, onQuery: (ThresholdQuery) -> Unit) {
         val first = remember(a.daily) { Interannual.usable(a.daily).firstOrNull()?.day }
         val last = remember(a.daily) { Interannual.usable(a.daily).lastOrNull()?.day }
         var picking by remember { mutableStateOf(false) }
-        Text("Période", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Période", "Period"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Du ${(q.from ?: first)?.format(dayFmt) ?: "début"} au ${(q.to ?: last)?.format(dayFmt) ?: "dernier jour mesuré"}",
+                tr("Du ${(q.from ?: first)?.format(dayFmt) ?: "début"} au ${(q.to ?: last)?.format(dayFmt) ?: "dernier jour mesuré"}", "From ${(q.from ?: first)?.format(dayFmt) ?: "start"} to ${(q.to ?: last)?.format(dayFmt) ?: "last measured day"}"),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
-            androidx.compose.material3.OutlinedButton(onClick = { picking = true }) { Text("Choisir les dates") }
+            androidx.compose.material3.OutlinedButton(onClick = { picking = true }) { Text(tr("Choisir les dates", "Choose dates")) }
         }
         val maxY = last?.year ?: a.currentYear
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf<Pair<Int?, String>>(null to "Toute la chronique", maxY - 29 to "30 dernières années", maxY - 9 to "10 dernières années").forEach { (y, label) ->
+            listOf<Pair<Int?, String>>(null to tr("Toute la chronique", "Whole record"), maxY - 29 to tr("30 dernières années", "Last 30 years"), maxY - 9 to tr("10 dernières années", "Last 10 years")).forEach { (y, label) ->
                 val f = y?.let { LocalDate.of(it, 1, 1) }?.takeIf { first == null || it.isAfter(first) }
                 FilterChip(selected = q.from == f && q.to == null, onClick = { submit(q.copy(from = f, to = null)) }, label = { Text(label) })
             }
@@ -298,9 +299,9 @@ private fun ThresholdCard(a: AnalysesState, onQuery: (ThresholdQuery) -> Unit) {
                 },
             )
         }
-        Text("Saison (mois retenus)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Saison (mois retenus)", "Season (months included)"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilterChip(selected = q.months == null, onClick = { submit(q.copy(months = null)) }, label = { Text("Toute l'année") })
+            FilterChip(selected = q.months == null, onClick = { submit(q.copy(months = null)) }, label = { Text(tr("Toute l'année", "Whole year")) })
             (1..12).forEach { m ->
                 val on = q.months?.contains(m) == true
                 FilterChip(
@@ -316,8 +317,8 @@ private fun ThresholdCard(a: AnalysesState, onQuery: (ThresholdQuery) -> Unit) {
         }
         a.threshold?.takeIf { it.threshold == q.value }?.let { ThresholdResult(it) }
         Text(
-            "Le dépassement d'un seuil à la station ne prouve pas à lui seul une connexion hydraulique réelle : elle dépend de la topographie, " +
-                "des conditions hydrauliques locales et de la représentativité de la station. Seuls les jours mesurés comptent ; un jour manquant coupe un épisode.",
+            tr("Le dépassement d'un seuil à la station ne prouve pas à lui seul une connexion hydraulique réelle : elle dépend de la topographie, ", "Exceeding a threshold at the station does not by itself prove a real hydraulic connection: it depends on topography, ") +
+                tr("des conditions hydrauliques locales et de la représentativité de la station. Seuls les jours mesurés comptent ; un jour manquant coupe un épisode.", "local hydraulic conditions and how representative the station is. Only measured days count; a missing day breaks an episode."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(top = 8.dp),
@@ -327,45 +328,45 @@ private fun ThresholdCard(a: AnalysesState, onQuery: (ThresholdQuery) -> Unit) {
 
 @Composable
 private fun ThresholdResult(t: ThresholdAnalysis) {
-    val word = if (t.above) "au-dessus" else "en dessous"
+    val word = if (t.above) tr("au-dessus", "above") else tr("en dessous", "below")
     HorizontalDivider(Modifier.padding(vertical = 8.dp))
     if (t.daysMeasured == 0) {
-        Text("Aucun jour mesuré sur cette période et cette saison.", style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Aucun jour mesuré sur cette période et cette saison.", "No measured day in this period and season."), style = MaterialTheme.typography.bodyMedium)
         return
     }
-    KeyValue("Période analysée", "${t.firstDay?.format(dayFmt)} → ${t.lastDay?.format(dayFmt)}")
-    KeyValue("Jours mesurés", FrenchFormat.number(t.daysMeasured.toDouble(), 0))
-    KeyValue("Jours $word de ${m3s(t.threshold)}", "${FrenchFormat.number(t.daysMatching.toDouble(), 0)} (${pct(t.share)})")
-    KeyValue("Nombre d'épisodes", FrenchFormat.number(t.episodes.size.toDouble(), 0))
-    t.meanEpisodeDays?.let { KeyValue("Durée moyenne d'un épisode", FrenchFormat.number(it, 1) + " j") }
-    t.longest?.let { KeyValue("Épisode le plus long", "${it.days} j, du ${it.start.format(dayFmt)} au ${it.end.format(dayFmt)}") }
+    KeyValue(tr("Période analysée", "Period analysed"), "${t.firstDay?.format(dayFmt)} → ${t.lastDay?.format(dayFmt)}")
+    KeyValue(tr("Jours mesurés", "Days measured"), FrenchFormat.number(t.daysMeasured.toDouble(), 0))
+    KeyValue(tr("Jours $word de ${m3s(t.threshold)}", "Days $word ${m3s(t.threshold)}"), "${FrenchFormat.number(t.daysMatching.toDouble(), 0)} (${pct(t.share)})")
+    KeyValue(tr("Nombre d'épisodes", "Number of episodes"), FrenchFormat.number(t.episodes.size.toDouble(), 0))
+    t.meanEpisodeDays?.let { KeyValue(tr("Durée moyenne d'un épisode", "Average episode length"), FrenchFormat.number(it, 1) + tr(" j", " d")) }
+    t.longest?.let { KeyValue(tr("Épisode le plus long", "Longest episode"), tr("${it.days} j, du ${it.start.format(dayFmt)} au ${it.end.format(dayFmt)}", "${it.days} d, from ${it.start.format(dayFmt)} to ${it.end.format(dayFmt)}")) }
     t.totalDeficitM3?.takeIf { it > 0 }?.let { tot ->
         val years = t.byYear.count { it.daysMeasured > 0 }
-        KeyValue("Déficit total sous le seuil", volume(tot))
-        if (years > 0) KeyValue("Déficit moyen par an", volume(tot / years))
+        KeyValue(tr("Déficit total sous le seuil", "Total deficit below the threshold"), volume(tot))
+        if (years > 0) KeyValue(tr("Déficit moyen par an", "Average deficit per year"), volume(tot / years))
     }
 
-    Text("Part du temps $word du seuil, par mois", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
+    Text(tr("Part du temps $word du seuil, par mois", "Share of time $word the threshold, by month"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
     BarChart(
         values = t.byMonth.map { it?.times(100) },
         labels = MONTH_LETTERS,
         valueFormatter = { FrenchFormat.number(it, 0) },
         height = 160.dp,
-        description = "Part du temps $word du seuil, mois par mois, en pourcentage",
+        description = tr("Part du temps $word du seuil, mois par mois, en pourcentage", "Share of time $word the threshold, month by month, as a percentage"),
     )
 
     val recent = t.byYear.takeLast(30)
     if (recent.size >= 2) {
-        Text("Jours $word du seuil, par année", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
+        Text(tr("Jours $word du seuil, par année", "Days $word the threshold, by year"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
         BarChart(
             values = recent.map { it.daysMatching.toDouble() },
             labels = recent.map { if (recent.size > 12) "’" + (it.year % 100).toString().padStart(2, '0') else it.year.toString() },
             valueFormatter = { FrenchFormat.number(it, 0) },
             height = 180.dp,
-            description = "Nombre de jours $word du seuil pour chacune des ${recent.size} dernières années",
+            description = tr("Nombre de jours $word du seuil pour chacune des ${recent.size} dernières années", "Number of days $word the threshold for each of the last ${recent.size} years"),
         )
         Text(
-            "Une année incomplète (année en cours, lacunes de mesure) compte moins de jours mesurés : comparer avec prudence.",
+            tr("Une année incomplète (année en cours, lacunes de mesure) compte moins de jours mesurés : comparer avec prudence.", "An incomplete year (current year, gaps in measurements) has fewer measured days: compare with care."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -375,18 +376,19 @@ private fun ThresholdResult(t: ThresholdAnalysis) {
         val ranked = if (t.above) t.episodes.sortedWith(compareByDescending<fr.hydroscope.core.hydrology.ThresholdEpisode> { it.days }.thenByDescending { it.extreme })
         else t.episodes.sortedWith(compareByDescending<fr.hydroscope.core.hydrology.ThresholdEpisode> { it.deficitM3 ?: 0.0 })
         Text(
-            if (t.above) "Épisodes les plus longs" else "Étiages les plus marqués (déficit)",
+            if (t.above) tr("Épisodes les plus longs", "Longest episodes") else tr("Étiages les plus marqués (déficit)", "Most severe low flows (deficit)"),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(top = 10.dp),
         )
-        TableRow(listOf("Début", "Durée", if (t.above) "Pic" else "Minimum"), header = true, weights = listOf(1.4f, 0.8f, 1.2f))
+        TableRow(listOf(tr("Début", "Start"), tr("Durée", "Duration"), if (t.above) tr("Pic", "Peak") else tr("Minimum", "Minimum")), header = true, weights = listOf(1.4f, 0.8f, 1.2f))
         ranked.take(10).forEach { e ->
-            TableRow(listOf(e.start.format(dayFmt), "${e.days} j", m3s(e.extreme)), weights = listOf(1.4f, 0.8f, 1.2f))
+            TableRow(listOf(e.start.format(dayFmt), tr("${e.days} j", "${e.days} d"), m3s(e.extreme)), weights = listOf(1.4f, 0.8f, 1.2f))
         }
     }
 }
 
-private val MONTH_SHORT = listOf("janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc")
+private val MONTH_SHORT = if (fr.hydroscope.core.model.i18n.Lang.isEnglish) listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    else listOf("janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc")
 
 @Composable
 private fun CalendarCard(a: AnalysesState) {
@@ -396,12 +398,12 @@ private fun CalendarCard(a: AnalysesState) {
     var allYears by rememberSaveable { mutableStateOf(false) }
     val t = a.threshold?.takeIf { it.threshold == a.query.value }
     SectionCard(
-        "Calendrier hydrologique",
-        subtitle = "Chaque case colorée selon le débit comparé aux autres années à la même période",
+        tr("Calendrier hydrologique", "Hydrological calendar"),
+        subtitle = tr("Chaque case colorée selon le débit comparé aux autres années à la même période", "Each cell coloured by flow compared with other years at the same time"),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(selected = !multi, onClick = { multi = false }, label = { Text("Une année, jour par jour") })
-            FilterChip(selected = multi, onClick = { multi = true }, label = { Text("Toutes les années, par mois") })
+            FilterChip(selected = !multi, onClick = { multi = false }, label = { Text(tr("Une année, jour par jour", "One year, day by day")) })
+            FilterChip(selected = multi, onClick = { multi = true }, label = { Text(tr("Toutes les années, par mois", "All years, by month")) })
         }
         if (!multi) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -411,7 +413,7 @@ private fun CalendarCard(a: AnalysesState) {
             DayCalendar(days, t)
             if (t != null) {
                 Text(
-                    "Point : jour ${if (t.above) "au-dessus" else "en dessous"} du seuil de ${FrenchFormat.discharge(t.threshold)} m³/s choisi plus haut.",
+                    tr("Point : jour ${if (t.above) "au-dessus" else "en dessous"} du seuil de ${FrenchFormat.discharge(t.threshold)} m³/s choisi plus haut.", "Dot: day ${if (t.above) "above" else "below"} the ${FrenchFormat.discharge(t.threshold)} m³/s threshold chosen above."),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
@@ -422,19 +424,19 @@ private fun CalendarCard(a: AnalysesState) {
             MonthGrid(years.associateWith { grid.getValue(it) })
             if (grid.size > 40) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Afficher les ${grid.size} années", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(tr("Afficher les ${grid.size} années", "Show all ${grid.size} years"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Switch(checked = allYears, onCheckedChange = { allYears = it })
                 }
             }
             Text(
-                "Mois classé selon le rang de son débit moyen parmi le même mois des autres années (au moins ${HydroStats.MIN_YEARS} années, mois mesuré à 80 % au moins).",
+                tr("Mois classé selon le rang de son débit moyen parmi le même mois des autres années (au moins ${HydroStats.MIN_YEARS} années, mois mesuré à 80 % au moins).", "Month ranked by its mean flow among the same month in other years (at least ${HydroStats.MIN_YEARS} years, month at least 80% measured)."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
             )
         }
         NappeLegend(Modifier.padding(top = 6.dp))
         Text(
-            "Case vide : pas de mesure, ou pas assez d'années pour comparer. Ce n'est pas une vigilance officielle.",
+            tr("Case vide : pas de mesure, ou pas assez d'années pour comparer. Ce n'est pas une vigilance officielle.", "Empty cell: no measurement, or not enough years to compare. This is not an official warning."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -450,7 +452,7 @@ private fun DayCalendar(days: List<fr.hydroscope.core.hydrology.CalendarDay>, t:
     fun hit(v: Double?) = t != null && v != null && (if (t.above) v > t.threshold else v < t.threshold)
     Canvas(
         Modifier.fillMaxWidth().height((12 * 15 + 4).dp)
-            .semantics { contentDescription = "Calendrier jour par jour, coloré selon le débit comparé aux autres années" },
+            .semantics { contentDescription = tr("Calendrier jour par jour, coloré selon le débit comparé aux autres années", "Day-by-day calendar, coloured by flow compared with other years") },
     ) {
         val left = 30.dp.toPx()
         val cell = (size.width - left) / 31f
@@ -477,7 +479,7 @@ private fun MonthGrid(rows: Map<Int, List<fr.hydroscope.core.hydrology.NappeClas
     val years = rows.keys.toList()
     Canvas(
         Modifier.fillMaxWidth().height((years.size * 12 + 16).dp)
-            .semantics { contentDescription = "Calendrier pluriannuel : une ligne par année, une case par mois" },
+            .semantics { contentDescription = tr("Calendrier pluriannuel : une ligne par année, une case par mois", "Multi-year calendar: one row per year, one cell per month") },
     ) {
         val left = 34.dp.toPx()
         val top = 14.dp.toPx()
@@ -525,13 +527,13 @@ private fun PeriodPickerDialog(
             androidx.compose.material3.TextButton(
                 onClick = { onPicked(toDate(state.selectedStartDateMillis), toDate(state.selectedEndDateMillis ?: state.selectedStartDateMillis)) },
                 enabled = state.selectedStartDateMillis != null,
-            ) { Text("Valider") }
+            ) { Text(tr("Valider", "OK")) }
         },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Annuler", "Cancel")) } },
     ) {
         androidx.compose.material3.DateRangePicker(
             state = state,
-            title = { Text("Période analysée", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
+            title = { Text(tr("Période analysée", "Period analysed"), modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
             modifier = Modifier.weight(1f),
         )
     }

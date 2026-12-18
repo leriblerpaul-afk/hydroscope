@@ -52,7 +52,7 @@ import java.util.Locale
 /** Valeur réservée : jamais une fausse valeur, seulement la mention de l'accès Premium. */
 private const val LOCKED = "🔒 Premium"
 
-private fun pct(x: Double) = "%.0f %%".format(Locale.FRANCE, x * 100)
+private fun pct(x: Double) = "%.0f %%".format(fr.hydroscope.core.model.i18n.Lang.locale, x * 100)
 private fun q(v: Double?) = v?.let { FrenchFormat.discharge(it) } ?: FrenchFormat.MISSING
 
 /** Valeur statistique non produite faute de chronique suffisante (§ 19). */
@@ -148,7 +148,7 @@ private fun DischargeContent(d: DischargeStats, s: StatsState, current: Double?,
                 }
                 sit.ratioToModule?.let {
                     Text(
-                        "Soit ${"%.2f".format(Locale.FRANCE, it).trimEnd('0').trimEnd(',')} × le module.",
+                        "Soit ${"%.2f".format(fr.hydroscope.core.model.i18n.Lang.locale, it).trimEnd('0').trimEnd(',')} × le module.",
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }

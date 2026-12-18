@@ -98,8 +98,8 @@ class BulletinViewModel(private val c: AppContainer) : ViewModel() {
     }
 }
 
-private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRANCE)
-private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRANCE)
+private val longDay = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", fr.hydroscope.core.model.i18n.Lang.locale)
+private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", fr.hydroscope.core.model.i18n.Lang.locale)
 
 /** Ordre d'affichage des sens de variation (de la hausse rapide à la baisse rapide). */
 private val DIRECTIONS = listOf(
