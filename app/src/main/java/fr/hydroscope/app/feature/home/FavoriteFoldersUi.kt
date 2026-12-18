@@ -54,7 +54,7 @@ internal fun MoveToFolderDialog(label: String, folders: Folders, current: String
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = choice == n && newName.isBlank(), onClick = { choice = n; newName = "" })
-                        Text(n ?: "Sans dossier", style = MaterialTheme.typography.bodyLarge)
+                        Text(n ?: fr.hydroscope.core.model.i18n.tr("Sans dossier", "No folder"), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 OutlinedTextField(

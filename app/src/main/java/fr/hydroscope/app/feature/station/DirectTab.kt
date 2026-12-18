@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,7 +82,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 available.forEachIndexed { i, q ->
                     SegmentedButton(selected = q == quantity, onClick = { quantityName = q.name }, shape = SegmentedButtonDefaults.itemShape(i, available.size)) {
-                        Text(if (q == Quantity.DISCHARGE) "Débit" else "Hauteur")
+                        Text(if (q == Quantity.DISCHARGE) tr("Débit", "Flow") else tr("Hauteur", "Level"))
                     }
                 }
             }
@@ -94,7 +95,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
 
         if (available.isEmpty() && !state.realtimeLoading) {
             Text(
-                state.realtimeError ?: "Aucune mesure temps réel publiée sur les 30 derniers jours.",
+                state.realtimeError ?: tr("Aucune mesure temps réel publiée sur les 30 derniers jours.", "No real-time measurement published over the last 30 days."),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             )
@@ -109,7 +110,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             height = 280.dp,
         )
         Text(
-            "Toucher ou glisser un doigt : valeur · deux doigts : zoom",
+            tr("Toucher ou glisser un doigt : valeur · deux doigts : zoom", "Tap or drag one finger: value · two fingers: zoom"),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -126,7 +127,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             }
         } else if (isQ) {
             Text(
-                "Lignes de référence disponibles après le calcul des statistiques (onglet Statistiques).",
+                tr("Lignes de référence disponibles après le calcul des statistiques (onglet Statistiques).", "Reference lines available once statistics are calculated (Statistics tab)."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
@@ -140,12 +141,12 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             val min = points.minBy { it.value }
             val max = points.maxBy { it.value }
             val last = points.last()
-            SectionCard("Sur la période") {
-                KeyValue("Dernière valeur", "${fmt(last.value)} $unit · ${FrenchDates.dateTime(last.time, state.zone)}")
-                KeyValue("Minimum", "${fmt(min.value)} $unit · ${FrenchDates.dateTime(min.time, state.zone)}")
-                KeyValue("Maximum", "${fmt(max.value)} $unit · ${FrenchDates.dateTime(max.time, state.zone)}")
-                KeyValue("Moyenne", "${fmt(points.map { it.value }.average())} $unit")
-                KeyValue("Nombre de mesures", "${points.size}")
+            SectionCard(tr("Sur la période", "Over the period")) {
+                KeyValue(tr("Dernière valeur", "Latest value"), "${fmt(last.value)} $unit · ${FrenchDates.dateTime(last.time, state.zone)}")
+                KeyValue(tr("Minimum", "Minimum"), "${fmt(min.value)} $unit · ${FrenchDates.dateTime(min.time, state.zone)}")
+                KeyValue(tr("Maximum", "Maximum"), "${fmt(max.value)} $unit · ${FrenchDates.dateTime(max.time, state.zone)}")
+                KeyValue(tr("Moyenne", "Mean"), "${fmt(points.map { it.value }.average())} $unit")
+                KeyValue(tr("Nombre de mesures", "Number of measurements"), "${points.size}")
             }
         }
         TrendCard(state, quantity)
@@ -154,7 +155,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
         StationAlerts(state, ref)
         NeighborsCard(state, onOpenStation)
         Text(
-            "Hub'Eau ne conserve qu'environ 30 jours de temps réel : au-delà, consultez l'onglet Historique (valeurs élaborées).",
+            tr("Hub'Eau ne conserve qu'environ 30 jours de temps réel : au-delà, consultez l'onglet Historique (valeurs élaborées).", "Hub'Eau keeps only about 30 days of real-time data: beyond that, see the History tab (processed values)."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -168,8 +169,8 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
                         context,
                         colors,
                         title = chartTitle(state),
-                        subtitle = "${if (isQ) "Débit (m³/s)" else "Hauteur (m)"} · ${range.label} · mesures temps réel brutes",
-                        source = chartSource(state, "temps réel brutes, non validées"),
+                        subtitle = tr("${if (isQ) "Débit (m³/s)" else "Hauteur (m)"} · ${range.label} · mesures temps réel brutes", "${if (isQ) "Flow (m³/s)" else "Level (m)"} · ${range.label} · raw real-time measurements"),
+                        source = chartSource(state, tr("temps réel brutes, non validées", "raw real-time, not validated")),
                         fileName = "${st.id.code}_${quantity.symbol}_${range.name}.png",
                     )
                 }
@@ -177,7 +178,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             enabled = points.isNotEmpty(),
         ) {
             Icon(Icons.Outlined.Image, null)
-            Text("  Partager l'image")
+            Text(tr("  Partager l'image", "  Share image"))
         }
         OutlinedButton(
             onClick = {
@@ -196,7 +197,7 @@ internal fun DirectTab(vm: StationViewModel, state: StationUiState, ref: RefValu
             enabled = points.isNotEmpty(),
         ) {
             Icon(Icons.Outlined.FileDownload, null)
-            Text("  Exporter en CSV")
+            Text(tr("  Exporter en CSV", "  Export as CSV"))
             fr.hydroscope.app.feature.premium.PremiumLabel()
         }
         }
@@ -210,26 +211,26 @@ private fun TrendCard(state: StationUiState, quantity: Quantity) {
     val q = (if (quantity == Quantity.DISCHARGE) state.discharge else state.height) ?: return
     val trend = q.trend ?: return
     val main = trend.main
-    SectionCard("Tendance", subtitle = "Calculée sur les mesures temps réel brutes") {
+    SectionCard(tr("Tendance", "Trend"), subtitle = tr("Calculée sur les mesures temps réel brutes", "Calculated on raw real-time measurements")) {
         if (main != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TrendLabel(main.direction)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "${FrenchFormat.signedValueWithUnit(quantity, main.absolute)}" + (main.relative?.let { " (${FrenchFormat.signedPercent(it)})" } ?: "") +
-                        " en ${FrenchDates.duration(main.horizon)}",
+                        tr(" en ${FrenchDates.duration(main.horizon)}", " in ${FrenchDates.duration(main.horizon)}"),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
         trend.changes.values.sortedBy { it.horizon }.forEach { ch ->
             KeyValue(
-                "Sur ${FrenchDates.duration(ch.horizon)}",
+                tr("Sur ${FrenchDates.duration(ch.horizon)}", "Over ${FrenchDates.duration(ch.horizon)}"),
                 FrenchFormat.signedValueWithUnit(quantity, ch.absolute) + (ch.relative?.let { " · ${FrenchFormat.signedPercent(it)}" } ?: "") + " · ${ch.direction.label}",
             )
         }
         Text(
-            "Bruit de mesure estimé : ${FrenchFormat.valueWithUnit(quantity, trend.noise)} (médiane des écarts successifs sur 24 h).",
+            tr("Bruit de mesure estimé : ${FrenchFormat.valueWithUnit(quantity, trend.noise)} (médiane des écarts successifs sur 24 h).", "Estimated measurement noise: ${FrenchFormat.valueWithUnit(quantity, trend.noise)} (median of successive differences over 24 h)."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -240,9 +241,9 @@ private fun TrendCard(state: StationUiState, quantity: Quantity) {
 private fun SeasonalCard(state: StationUiState) {
     val q = state.discharge ?: return
     val a = q.seasonal
-    SectionCard("Situation saisonnière", subtitle = "Indicateur HydroScope, pas une vigilance officielle") {
+    SectionCard(tr("Situation saisonnière", "Seasonal situation"), subtitle = tr("Indicateur HydroScope, pas une vigilance officielle", "HydroScope indicator, not an official warning")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TermWithDefinition("Percentile saisonnier", Glossary.terms.getValue(fr.hydroscope.core.model.i18n.tr("Situation saisonnière", "Seasonal situation")), Modifier.weight(1f))
+            TermWithDefinition(tr("Percentile saisonnier", "Seasonal percentile"), Glossary.terms.getValue(fr.hydroscope.core.model.i18n.tr("Situation saisonnière", "Seasonal situation")), Modifier.weight(1f))
             SeasonalPill((a as? SeasonalAssessment.Available)?.seasonalClass)
         }
         when (a) {
@@ -250,30 +251,30 @@ private fun SeasonalCard(state: StationUiState) {
                 val v = FrenchFormat::discharge
                 val month = q.latest?.time?.atZone(state.zone)?.monthValue ?: 1
                 Text(SeasonalIndex.publicSentence(a, month), style = MaterialTheme.typography.bodyMedium)
-                KeyValue("Percentile", "${FrenchFormat.number(a.percentile, 1)} (${a.seasonalClass.label})")
-                KeyValue("Valeur comparée", "${v(a.currentValue)} m³/s (${a.currentAggregation.label.lowercase()})")
-                KeyValue("Médiane saisonnière", "${v(a.median)} m³/s")
+                KeyValue(tr("Percentile", "Percentile"), "${FrenchFormat.number(a.percentile, 1)} (${a.seasonalClass.label})")
+                KeyValue(tr("Valeur comparée", "Compared value"), "${v(a.currentValue)} m³/s (${a.currentAggregation.label.lowercase()})")
+                KeyValue(tr("Médiane saisonnière", "Seasonal median"), "${v(a.median)} m³/s")
                 KeyValue(
-                    "Écart à la médiane",
+                    tr("Écart à la médiane", "Difference from median"),
                     FrenchFormat.signedValueWithUnit(Quantity.DISCHARGE, a.deviationFromMedian) + (a.relativeDeviationFromMedian?.let { " (${FrenchFormat.signedPercent(it)})" } ?: ""),
                 )
-                KeyValue("Quantiles", a.quantiles.entries.sortedBy { it.key }.joinToString(" · ") { (p, x) -> "P${(p * 100).toInt()} ${v(x)}" })
-                KeyValue("Min – max de la fenêtre", "${v(a.min)} – ${v(a.max)} m³/s")
-                KeyValue("Valeurs journalières", "${a.valueCount}")
-                KeyValue("Robustesse", a.robustness.label)
-                a.validatedShare?.let { KeyValue("Données validées", "${FrenchFormat.number(it * 100, 0)} %") }
+                KeyValue(tr("Quantiles", "Quantiles"), a.quantiles.entries.sortedBy { it.key }.joinToString(" · ") { (p, x) -> "P${(p * 100).toInt()} ${v(x)}" })
+                KeyValue(tr("Min – max de la fenêtre", "Window min – max"), "${v(a.min)} – ${v(a.max)} m³/s")
+                KeyValue(tr("Valeurs journalières", "Daily values"), "${a.valueCount}")
+                KeyValue(tr("Robustesse", "Robustness"), a.robustness.label)
+                a.validatedShare?.let { KeyValue(tr("Données validées", "Validated data"), "${FrenchFormat.number(it * 100, 0)} %") }
                 Text(SeasonalIndex.methodSummary(a), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             is SeasonalAssessment.Unavailable -> Text(
-                a.reason.message + if (a.reason == SeasonalAssessment.Unavailable.Reason.INSUFFICIENT_HISTORY) " (${a.yearCount} années exploitables, 10 requises)" else "",
+                a.reason.message + if (a.reason == SeasonalAssessment.Unavailable.Reason.INSUFFICIENT_HISTORY) tr(" (${a.yearCount} années exploitables, 10 requises)", " (${a.yearCount} usable years, 10 required)") else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             null -> Text(
                 when {
-                    state.dailyLoading && state.daily.isEmpty() -> "Chargement de l'historique pour situer le débit dans la saison…"
-                    state.daily.isEmpty() -> "Pas d'historique de débits journaliers disponible pour cette station."
-                    else -> "Calcul impossible sans mesure récente."
+                    state.dailyLoading && state.daily.isEmpty() -> tr("Chargement de l'historique pour situer le débit dans la saison…", "Loading the history to place the flow in the season…")
+                    state.daily.isEmpty() -> tr("Pas d'historique de débits journaliers disponible pour cette station.", "No daily flow history available for this station.")
+                    else -> tr("Calcul impossible sans mesure récente.", "Calculation impossible without a recent measurement.")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

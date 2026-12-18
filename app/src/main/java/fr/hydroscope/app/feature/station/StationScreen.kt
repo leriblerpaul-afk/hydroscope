@@ -249,9 +249,9 @@ private fun StationHeader(
 
 /** Lignes de référence proposées sur les graphiques de débit (valeurs calculées par HydroScope). */
 internal fun refCandidates(ref: RefValues): List<fr.hydroscope.core.designsystem.charts.RefLine> = listOfNotNull(
-    ref.module?.let { fr.hydroscope.core.designsystem.charts.RefLine("Module", it, fr.hydroscope.core.designsystem.Palette.Vert) },
+    ref.module?.let { fr.hydroscope.core.designsystem.charts.RefLine(fr.hydroscope.core.model.i18n.tr("Module", "Mean annual flow"), it, fr.hydroscope.core.designsystem.Palette.Vert) },
     ref.qmna5?.let { fr.hydroscope.core.designsystem.charts.RefLine("QMNA5", it, fr.hydroscope.core.designsystem.EtatColors.Critique) },
-    ref.q2?.let { fr.hydroscope.core.designsystem.charts.RefLine("Crue 2 ans", it, fr.hydroscope.core.designsystem.Palette.Canard) },
+    ref.q2?.let { fr.hydroscope.core.designsystem.charts.RefLine(fr.hydroscope.core.model.i18n.tr("Crue 2 ans", "2-year flood"), it, fr.hydroscope.core.designsystem.Palette.Canard) },
     ref.q5?.let { fr.hydroscope.core.designsystem.charts.RefLine("Crue 5 ans", it, fr.hydroscope.core.designsystem.EtatColors.Crue) },
     ref.q10?.let { fr.hydroscope.core.designsystem.charts.RefLine("Crue 10 ans", it, fr.hydroscope.core.designsystem.Palette.Marine) },
 )

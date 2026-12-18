@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.env
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.app.feature.restrictions.RestrictionsCard
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -123,7 +124,7 @@ fun OndePill(o: OndeObs, modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.size(9.dp).background(c, CircleShape))
         Spacer(Modifier.width(6.dp))
-        Text(o.statusLabel ?: "Non renseigné", style = MaterialTheme.typography.labelMedium, color = Color(0xFF1B1F24))
+        Text(o.statusLabel ?: tr("Non renseigné", "Not provided"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF1B1F24))
     }
 }
 
@@ -154,7 +155,7 @@ internal fun EnvHeader(
     WaveHeader(background = bg, waveHeight = 22.dp) {
         Column(Modifier.statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 34.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Retour", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Retour", "Back"), tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -162,7 +163,7 @@ internal fun EnvHeader(
                 IconButton(onClick = onToggleFavorite) {
                     Icon(
                         if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                        contentDescription = if (favorite) "Retirer des favoris" else "Ajouter aux favoris",
+                        contentDescription = if (favorite) tr("Retirer des favoris", "Remove from favourites") else tr("Ajouter aux favoris", "Add to favourites"),
                         tint = Color.White,
                     )
                 }
@@ -214,7 +215,7 @@ class OndeViewModel(private val c: AppContainer, private val code: String) : Vie
                     freeFrom = from,
                     latest = h.getOrNull()?.lastOrNull() ?: it.latest,
                     loading = false,
-                    error = h.exceptionOrNull()?.let { e -> "Historique indisponible pour le moment (Hub'Eau : ${e.shortCause()})." },
+                    error = h.exceptionOrNull()?.let { e -> tr("Historique indisponible pour le moment (Hub'Eau : ${e.shortCause()}).", "History unavailable for now (Hub'Eau: ${e.shortCause()}).") },
                 )
             }
         }
@@ -234,7 +235,7 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
         EnvHeader(
             title = o?.libelle ?: code.trim(),
             subtitle = listOfNotNull(
-                "Observation ONDE (OFB)",
+                tr("Observation ONDE (OFB)", "ONDE observation (OFB)"),
                 o?.let { ob -> ob.commune?.let { FrenchFormat.placeName(it) + (ob.departement?.let { d -> " ($d)" } ?: "") } },
             ).joinToString(" · "),
             bg = bg,
@@ -245,11 +246,11 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
             if (o != null) {
                 OndePill(o)
                 Text(
-                    "Observé le ${o.day?.format(longDate) ?: o.date}" + (o.typeCampagne?.let { " · campagne $it" } ?: ""),
+                    tr("Observé le ${o.day?.format(longDate) ?: o.date}", "Observed on ${o.day?.format(longDate) ?: o.date}") + (o.typeCampagne?.let { tr(" · campagne $it", " · campaign $it") } ?: ""),
                     style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 6.dp),
                 )
             } else if (!s.loading) {
-                Text("Aucune observation publiée.", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                Text(tr("Aucune observation publiée.", "No published observation."), style = MaterialTheme.typography.bodyMedium, color = Color.White)
             }
         }
         if (s.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
@@ -257,20 +258,20 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
 
         s.freeFrom?.let { ff ->
             fr.hydroscope.app.feature.premium.PremiumHint(
-                "Version gratuite : observations depuis le ${FrenchDates.day(ff)} (2 ans) et dernière observation. Historique complet avec Premium.",
+                tr("Version gratuite : observations depuis le ${FrenchDates.day(ff)} (2 ans) et dernière observation. Historique complet avec Premium.", "Free version: observations since ${FrenchDates.day(ff)} (2 years) and the latest observation. Full history with Premium."),
                 fr.hydroscope.app.premium.LimitPrompt.HISTORY,
             )
         }
         val byYear = remember(s.history) { s.history.groupBy { it.day?.year ?: 0 }.filterKeys { it > 0 }.toSortedMap(compareByDescending { it }) }
         byYear.entries.firstOrNull()?.let { (year, list) ->
-            SectionCard("Observations $year", subtitle = "Une observation par campagne, de la plus ancienne à la plus récente") {
+            SectionCard(tr("Observations $year", "Observations $year"), subtitle = tr("Une observation par campagne, de la plus ancienne à la plus récente", "One observation per campaign, from oldest to most recent")) {
                 OndeTimeline(list)
                 OndeLegend(Modifier.padding(top = 8.dp))
             }
         }
         if (byYear.size > 1) {
-            SectionCard("Année par année", subtitle = "Nombre d'observations par modalité") {
-                TableRow(listOf("Année", "Obs.", "Faible", "Non vis.", "Assec"), header = true, weights = listOf(1f, 0.8f, 0.9f, 0.9f, 0.9f))
+            SectionCard(tr("Année par année", "Year by year"), subtitle = tr("Nombre d'observations par modalité", "Number of observations per category")) {
+                TableRow(listOf(tr("Année", "Year"), "Obs.", tr("Faible", "Weak"), tr("Non vis.", "Not vis."), tr("Assec", "Dry")), header = true, weights = listOf(1f, 0.8f, 0.9f, 0.9f, 0.9f))
                 HorizontalDivider()
                 byYear.forEach { (y, l) ->
                     TableRow(
@@ -285,31 +286,31 @@ fun OndeScreen(code: String, onBack: () -> Unit) {
                     )
                 }
                 Text(
-                    "Les campagnes usuelles ont lieu vers le 25 de chaque mois de mai à septembre ; des campagnes complémentaires " +
-                        "peuvent être décidées localement. Le nombre d'observations varie donc d'une année à l'autre.",
+                    tr("Les campagnes usuelles ont lieu vers le 25 de chaque mois de mai à septembre ; des campagnes complémentaires ", "Regular campaigns take place around the 25th of each month from May to September; additional campaigns ") +
+                        tr("peuvent être décidées localement. Le nombre d'observations varie donc d'une année à l'autre.", "may be decided locally. The number of observations therefore varies from year to year."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
                 )
             }
         }
         RestrictionsCard(o?.latitude, o?.longitude)
-        SectionCard("Comprendre") {
+        SectionCard(tr("Comprendre", "Understand")) {
             Text(
-                "L'Observatoire national des étiages (ONDE, Office français de la biodiversité) note visuellement, sur de petits cours d'eau, " +
-                    "si l'eau s'écoule, si l'écoulement est faible, si l'eau ne coule plus (flaques) ou si le lit est à sec (assec). " +
-                    "Ce n'est ni une mesure de débit ni une restriction d'usage de l'eau.",
+                tr("L'Observatoire national des étiages (ONDE, Office français de la biodiversité) note visuellement, sur de petits cours d'eau, ", "The National Low-Flow Observatory (ONDE, French Biodiversity Agency) visually records, on small rivers, ") +
+                    tr("si l'eau s'écoule, si l'écoulement est faible, si l'eau ne coule plus (flaques) ou si le lit est à sec (assec). ", "whether water is flowing, whether the flow is weak, whether water has stopped flowing (pools) or whether the bed is dry. ") +
+                    tr("Ce n'est ni une mesure de débit ni une restriction d'usage de l'eau.", "It is neither a flow measurement nor a water-use restriction."),
                 style = MaterialTheme.typography.bodySmall,
             )
             Row(Modifier.padding(top = 6.dp)) {
                 val lat = o?.latitude
                 val lon = o?.longitude
                 if (lat != null && lon != null) {
-                    TextButton(onClick = { openMap(ctx, lat, lon, o?.libelle ?: code) }) { Icon(Icons.Outlined.Map, null); Text("  Plans") }
+                    TextButton(onClick = { openMap(ctx, lat, lon, o?.libelle ?: code) }) { Icon(Icons.Outlined.Map, null); Text(tr("  Plans", "  Maps")) }
                 }
-                TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://onde.eaufrance.fr".toUri())) } }) { Text("Site ONDE") }
+                TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://onde.eaufrance.fr".toUri())) } }) { Text(tr("Site ONDE", "ONDE website")) }
             }
         }
         Text(
-            "Source : OFB, réseau ONDE, via Hub'Eau Écoulement des cours d'eau (station ${code.trim()}).",
+            tr("Source : OFB, réseau ONDE, via Hub'Eau Écoulement des cours d'eau (station ${code.trim()}).", "Source: OFB, ONDE network, via Hub'Eau River flow observations (station ${code.trim()})."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(20.dp).navigationBarsPadding(),
         )
@@ -381,7 +382,7 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
                 it.copy(
                     loading = false,
                     freeFrom = freeFrom,
-                    error = r.exceptionOrNull()?.let { e -> "Mesures indisponibles pour le moment (Hub'Eau Température : ${e.shortCause()})." },
+                    error = r.exceptionOrNull()?.let { e -> tr("Mesures indisponibles pour le moment (Hub'Eau Température : ${e.shortCause()}).", "Measurements unavailable for now (Hub'Eau Temperature: ${e.shortCause()}).") },
                 )
             }
         }
@@ -405,21 +406,21 @@ class TempViewModel(private val c: AppContainer, private val code: String) : Vie
             c.premium.prompt(fr.hydroscope.app.premium.LimitPrompt.HISTORY)
             return@launch
         }
-        _state.update { it.copy(fullProgress = "Téléchargement de toute la chronique…", fullError = null) }
+        _state.update { it.copy(fullProgress = tr("Téléchargement de toute la chronique…", "Downloading the whole record…"), fullError = null) }
         val r = c.temperature.fullSeries(code) { done, total ->
-            _state.update { it.copy(fullProgress = "Téléchargement de toute la chronique : $done / $total années…") }
+            _state.update { it.copy(fullProgress = tr("Téléchargement de toute la chronique : $done / $total années…", "Downloading the whole record: $done / $total years…")) }
         }
         r.onSuccess { show(it, full = true) }
         _state.update {
             it.copy(
                 fullProgress = null,
-                fullError = r.exceptionOrNull()?.let { e -> "Chronique complète indisponible pour le moment (${e.shortCause()}). La dernière année reste affichée." },
+                fullError = r.exceptionOrNull()?.let { e -> tr("Chronique complète indisponible pour le moment (${e.shortCause()}). La dernière année reste affichée.", "Full record unavailable for now (${e.shortCause()}). The last year remains displayed.") },
             )
         }
     }
 }
 
-private enum class TempRange(val label: String) { D30("30 j"), Y1("1 an"), ALL("Tout") }
+private enum class TempRange(val label: String) { D30(tr("30 j", "30 d")), Y1(tr("1 an", "1 year")), ALL(tr("Tout", "All")) }
 
 @Composable
 fun TemperatureScreen(code: String, onBack: () -> Unit) {
@@ -441,7 +442,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(bg).verticalScroll(rememberScrollState())) {
         EnvHeader(
             title = title,
-            subtitle = listOfNotNull("Température de l'eau", st?.coursEau, st?.departement?.let { "($it)" }).joinToString(" · "),
+            subtitle = listOfNotNull(tr("Température de l'eau", "Water temperature"), st?.coursEau, st?.departement?.let { "($it)" }).joinToString(" · "),
             bg = bg,
             onBack = onBack,
             favorite = favorite,
@@ -455,12 +456,12 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                 when {
                     last != null -> {
                         val age = Duration.between(last.time, now)
-                        "Dernière mesure publiée : ${FrenchDates.dateTime(last.time, Zones.PARIS)}" +
-                            if (age > Duration.ofDays(3)) " (il y a ${age.toDays()} jours : les données arrivent avec retard)" else ""
+                        tr("Dernière mesure publiée : ${FrenchDates.dateTime(last.time, Zones.PARIS)}", "Latest published measurement: ${FrenchDates.dateTime(last.time, Zones.PARIS)}") +
+                            if (age > Duration.ofDays(3)) tr(" (il y a ${age.toDays()} jours : les données arrivent avec retard)", " (${age.toDays()} days ago: data arrive late)") else ""
                     }
-                    s.loading -> "Recherche des mesures…"
-                    s.error != null -> "Mesures indisponibles pour le moment"
-                    else -> "Aucune mesure publiée depuis plus d'un an"
+                    s.loading -> tr("Recherche des mesures…", "Looking for measurements…")
+                    s.error != null -> tr("Mesures indisponibles pour le moment", "Measurements unavailable for now")
+                    else -> tr("Aucune mesure publiée depuis plus d'un an", "No measurement published for over a year")
                 },
                 style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp),
             )
@@ -497,7 +498,7 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
             s.fullError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EtatColors.Basses.readable(), modifier = Modifier.padding(horizontal = 20.dp)) }
             s.freeFrom?.let {
                 Text(
-                    "Version gratuite : la dernière année est affichée (depuis le ${FrenchDates.day(it)}). Toute la chronique avec Premium.",
+                    tr("Version gratuite : la dernière année est affichée (depuis le ${FrenchDates.day(it)}). Toute la chronique avec Premium.", "Free version: the last year is shown (since ${FrenchDates.day(it)}). The whole record with Premium."),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
@@ -524,10 +525,10 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                 height = 260.dp,
                 gapThreshold = if (range == TempRange.D30) 6 * 3600.0 else 3 * 86400.0,
                 highlightLast = true,
-                description = "Graphique de la température de l'eau",
+                description = tr("Graphique de la température de l'eau", "Water temperature chart"),
             )
             Text(
-                if (range == TempRange.D30) "Mesures brutes · toucher pour lire une valeur" else "Moyenne de chaque jour · toucher pour lire une valeur",
+                if (range == TempRange.D30) tr("Mesures brutes · toucher pour lire une valeur", "Raw measurements · tap to read a value") else tr("Moyenne de chaque jour · toucher pour lire une valeur", "Daily mean · tap to read a value"),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 20.dp),
             )
             OutlinedButton(
@@ -535,24 +536,24 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
                     scope.launch {
                         capture.share(
                             ctx, colors,
-                            title = "$title – température de l'eau",
+                            title = tr("$title – température de l'eau", "$title – water temperature"),
                             subtitle = "°C · ${range.label}" + (st?.coursEau?.let { " · $it" } ?: ""),
-                            source = "Source : Hub'Eau Température des cours d'eau (station $code). Consulté le ${FrenchDates.dateTime(now, Zones.PARIS)}.",
+                            source = tr("Source : Hub'Eau Température des cours d'eau (station $code). Consulté le ${FrenchDates.dateTime(now, Zones.PARIS)}.", "Source: Hub'Eau River temperature (station $code). Accessed on ${FrenchDates.dateTime(now, Zones.PARIS)}."),
                             fileName = "temperature_${code}_${range.name}.png",
                         )
                     }
                 },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            ) { Icon(Icons.Outlined.Image, null); Text("  Partager l'image") }
+            ) { Icon(Icons.Outlined.Image, null); Text(tr("  Partager l'image", "  Share image")) }
 
             if (s.unvalidated || s.excluded > 0) {
-                SectionCard("Mesures brutes", subtitle = "À lire avec prudence") {
+                SectionCard(tr("Mesures brutes", "Raw measurements"), subtitle = tr("À lire avec prudence", "Read with caution")) {
                     Text(
                         listOfNotNull(
-                            if (s.unvalidated) "Ces mesures sont publiées sans validation (« non qualifiées » par le producteur)." else null,
-                            if (s.excluded > 0) "${s.excluded} valeur(s) hors de 0 à 35 °C, impossibles pour une rivière, ont été écartées." else null,
-                            "Une journée où l'eau varierait de plus de 10 °C est jugée douteuse (sonde probablement hors de l'eau, " +
-                                "mesurant l'air) et exclue des résumés ci-dessous. HydroScope ne corrige aucune valeur.",
+                            if (s.unvalidated) tr("Ces mesures sont publiées sans validation (« non qualifiées » par le producteur).", "These measurements are published without validation (“not qualified” by the producer).") else null,
+                            if (s.excluded > 0) tr("${s.excluded} valeur(s) hors de 0 à 35 °C, impossibles pour une rivière, ont été écartées.", "${s.excluded} value(s) outside 0 to 35 °C, impossible for a river, were excluded.") else null,
+                            tr("Une journée où l'eau varierait de plus de 10 °C est jugée douteuse (sonde probablement hors de l'eau, ", "A day where the water varied by more than 10 °C is considered doubtful (probe probably out of the water, ") +
+                                tr("mesurant l'air) et exclue des résumés ci-dessous. HydroScope ne corrige aucune valeur.", "measuring air) and is excluded from the summaries below. HydroScope never corrects any value."),
                         ).joinToString(" "),
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -561,47 +562,47 @@ fun TemperatureScreen(code: String, onBack: () -> Unit) {
             val years = s.days.map { it.day.year }.distinct().sortedDescending().let { if (s.full) it else it.take(2) }
             years.forEach { y ->
                 TemperatureStats.yearSummary(s.days, y)?.let { sum ->
-                    SectionCard("Année $y", subtitle = "${sum.days} jours mesurés" + if (y == LocalDate.now().year) " (année en cours)" else "") {
-                        sum.max?.let { KeyValue("Température la plus haute", "${FrenchFormat.number(it.max, 1)} °C · ${FrenchDates.day(it.day)}") }
-                        sum.meanOfDailyMeans?.let { KeyValue("Moyenne des jours mesurés", "${FrenchFormat.number(it, 1)} °C") }
-                        KeyValue("Jours atteignant 20 °C", "${sum.daysMaxAtLeast20}")
-                        KeyValue("Jours atteignant 25 °C", "${sum.daysMaxAtLeast25}")
-                        if (sum.suspectDays > 0) KeyValue("Journées douteuses écartées", "${sum.suspectDays}", valueColor = EtatColors.Basses)
+                    SectionCard(tr("Année $y", "Year $y"), subtitle = tr("${sum.days} jours mesurés", "${sum.days} days measured") + if (y == LocalDate.now().year) tr(" (année en cours)", " (current year)") else "") {
+                        sum.max?.let { KeyValue(tr("Température la plus haute", "Highest temperature"), "${FrenchFormat.number(it.max, 1)} °C · ${FrenchDates.day(it.day)}") }
+                        sum.meanOfDailyMeans?.let { KeyValue(tr("Moyenne des jours mesurés", "Mean of measured days"), "${FrenchFormat.number(it, 1)} °C") }
+                        KeyValue(tr("Jours atteignant 20 °C", "Days reaching 20 °C"), "${sum.daysMaxAtLeast20}")
+                        KeyValue(tr("Jours atteignant 25 °C", "Days reaching 25 °C"), "${sum.daysMaxAtLeast25}")
+                        if (sum.suspectDays > 0) KeyValue(tr("Journées douteuses écartées", "Doubtful days excluded"), "${sum.suspectDays}", valueColor = EtatColors.Basses)
                     }
                 }
             }
             Text(
-                "Repères 20 °C et 25 °C : au-delà, l'eau devient défavorable aux espèces d'eau froide (truite notamment). " +
-                    "Ce sont des repères indicatifs, pas des seuils réglementaires.",
+                tr("Repères 20 °C et 25 °C : au-delà, l'eau devient défavorable aux espèces d'eau froide (truite notamment). ", "20 °C and 25 °C benchmarks: above them, the water becomes unfavourable for cold-water species (trout in particular). ") +
+                    tr("Ce sont des repères indicatifs, pas des seuils réglementaires.", "These are indicative benchmarks, not regulatory thresholds."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
             )
         } else if (!s.loading && s.error == null) {
             SectionCard(null) {
                 Text(
-                    "Aucune mesure publiée depuis plus d'un an pour cette station. Les données de température arrivent souvent avec plusieurs mois de retard.",
+                    tr("Aucune mesure publiée depuis plus d'un an pour cette station. Les données de température arrivent souvent avec plusieurs mois de retard.", "No measurement published for over a year for this station. Temperature data often arrive several months late."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
         if (st != null) {
-            SectionCard("La station") {
-                st.localisation?.let { KeyValue("Localisation", it) }
-                st.commune?.let { KeyValue("Commune", FrenchFormat.placeName(it) + (st.departement?.let { d -> " ($d)" } ?: "")) }
-                st.coursEau?.let { KeyValue("Cours d'eau", it) }
-                st.masseEau?.let { KeyValue("Masse d'eau", it) }
-                st.bassin?.let { KeyValue("Bassin", it) }
-                st.altitude?.let { KeyValue("Altitude", "${FrenchFormat.number(it, 0)} m") }
-                KeyValue("Code", st.code)
+            SectionCard(tr("La station", "The station")) {
+                st.localisation?.let { KeyValue(tr("Localisation", "Location"), it) }
+                st.commune?.let { KeyValue(tr("Commune", "Town"), FrenchFormat.placeName(it) + (st.departement?.let { d -> " ($d)" } ?: "")) }
+                st.coursEau?.let { KeyValue(tr("Cours d'eau", "River"), it) }
+                st.masseEau?.let { KeyValue(tr("Masse d'eau", "Water body"), it) }
+                st.bassin?.let { KeyValue(tr("Bassin", "Basin"), it) }
+                st.altitude?.let { KeyValue(tr("Altitude", "Altitude"), "${FrenchFormat.number(it, 0)} m") }
+                KeyValue(tr("Code", "Code"), st.code)
                 val lat = st.latitude
                 val lon = st.longitude
                 if (lat != null && lon != null) {
-                    TextButton(onClick = { openMap(ctx, lat, lon, title) }) { Icon(Icons.Outlined.Map, null); Text("  Plans") }
+                    TextButton(onClick = { openMap(ctx, lat, lon, title) }) { Icon(Icons.Outlined.Map, null); Text(tr("  Plans", "  Maps")) }
                 }
             }
         }
         Text(
-            "Source : Hub'Eau Température des cours d'eau (réseaux de mesure en continu, Naïades). Mesures brutes du producteur.",
+            tr("Source : Hub'Eau Température des cours d'eau (réseaux de mesure en continu, Naïades). Mesures brutes du producteur.", "Source: Hub'Eau River temperature (continuous monitoring networks, Naïades). Raw producer measurements."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(20.dp).navigationBarsPadding(),
         )
