@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">Observar, entender, anticipar.</string>
+    <string name="widget_stations_label">Mis estaciones HydroScope</string>
+    <string name="widget_stations_description">Caudal o nivel, tendencia y hora de medición de sus estaciones favoritas, además de la temperatura del agua que sigue.</string>
+</resources>

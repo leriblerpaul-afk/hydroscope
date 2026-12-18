@@ -46,7 +46,7 @@ object MorningSummary {
         val vig = when {
             vigilanceCounts == null -> null
             vigilanceCounts.values.sum() == 0 -> tr("Aucune vigilance crues en cours (Vigicrues).", "No flood warning in progress (Vigicrues).")
-            else -> tr("Vigilance crues (Vigicrues) : ", "Flood warning (Vigicrues): ") + listOf(4 to tr("rouge", "red"), 3 to "orange", 2 to tr("jaune", "yellow"))
+            else -> tr("Vigilance crues (Vigicrues) : ", "Flood warning (Vigicrues): ") + listOf(4 to tr("rouge", "red"), 3 to tr("orange", "orange"), 2 to tr("jaune", "yellow"))
                 .mapNotNull { (lvl, name) -> vigilanceCounts[lvl]?.takeIf { it > 0 }?.let { tr("{0} tronçon{1} en {2}", "{0} section{1} on {2}", it, (if (it > 1) "s" else ""), name) } }
                 .joinToString(", ") + "."
         }

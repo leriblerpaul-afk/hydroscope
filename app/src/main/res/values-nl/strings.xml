@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">Observeren, begrijpen, anticiperen.</string>
+    <string name="widget_stations_label">Mijn HydroScope-stations</string>
+    <string name="widget_stations_description">Debiet of waterstand, trend en meettijd van uw favoriete stations, plus de watertemperatuur die u volgt.</string>
+</resources>

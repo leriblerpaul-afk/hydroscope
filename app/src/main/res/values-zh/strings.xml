@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">观察、理解、预判。</string>
+    <string name="widget_stations_label">我的 HydroScope 站点</string>
+    <string name="widget_stations_description">收藏站点的流量或水位、趋势和测量时间，以及您关注的水温。</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">Beobachten, verstehen, vorhersehen.</string>
+    <string name="widget_stations_label">Meine HydroScope-Stationen</string>
+    <string name="widget_stations_description">Abfluss oder Wasserstand, Tendenz und Messzeit Ihrer Favoritenstationen sowie die Wassertemperatur, die Sie verfolgen.</string>
+</resources>

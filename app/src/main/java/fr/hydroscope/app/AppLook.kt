@@ -30,7 +30,7 @@ class AppLook(private val context: Context) {
         _language.value = lang
         // Android 13+ : même langue dans « Langues des applis » du système (et pour le widget).
         if (android.os.Build.VERSION.SDK_INT >= 33) runCatching {
-            context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales = android.os.LocaleList.forLanguageTags(lang.code)
+            context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales = android.os.LocaleList.forLanguageTags(if (lang == AppLanguage.ZH) "zh-Hans" else lang.code)
         }
     }
 

@@ -190,7 +190,7 @@ private fun Summary(s: BulletinUiState, moves: List<BulletinMove>, ondeObs: List
         lines += if (v.active.isEmpty()) {
             tr("Aucun tronçon surveillé par Vigicrues n'est en vigilance crues jaune, orange ou rouge.", "No section monitored by Vigicrues is under a yellow, orange or red flood warning.")
         } else {
-            tr("Vigilance crues : ", "Flood warning: ") + listOf(VigilanceLevel.RED to tr("rouge", "red"), VigilanceLevel.ORANGE to "orange", VigilanceLevel.YELLOW to tr("jaune", "yellow"))
+            tr("Vigilance crues : ", "Flood warning: ") + listOf(VigilanceLevel.RED to tr("rouge", "red"), VigilanceLevel.ORANGE to tr("orange", "orange"), VigilanceLevel.YELLOW to tr("jaune", "yellow"))
                 .mapNotNull { (l, n) -> byLevel[l]?.let { tr("{0} tronçon{1} en {2}", "{0} section{1} on {2}", it, (if (it > 1) "s" else ""), n) } }.joinToString(", ") + tr(" (France entière).", " (all of France).")
         }
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="slogan">راقب، افهم، توقّع.</string>
+    <string name="widget_stations_label">محطاتي في HydroScope</string>
+    <string name="widget_stations_description">التدفق أو المنسوب والاتجاه ووقت القياس لمحطاتك المفضلة، إضافة إلى حرارة المياه التي تتابعها.</string>
+</resources>
