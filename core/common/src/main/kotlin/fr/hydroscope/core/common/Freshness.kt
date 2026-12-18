@@ -7,6 +7,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import fr.hydroscope.core.model.i18n.Lang
+import fr.hydroscope.core.model.i18n.AppLanguage
 import fr.hydroscope.core.model.i18n.tr
 
 /** Ancienneté d'une mesure : une donnée ancienne n'est jamais présentée comme actuelle. */
@@ -42,7 +43,7 @@ object FrenchDates {
     val dateTimeFmt: DateTimeFormatter get() =
         when {
             Lang.isFrench -> DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH'h'mm", fr)
-            Lang.current == fr.hydroscope.core.model.i18n.AppLanguage.EN -> DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", Locale.UK)
+            Lang.current == AppLanguage.EN -> DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", Locale.UK)
             else -> DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Lang.locale)
         }
     val monthYearFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("LLLL yyyy", Lang.locale)
@@ -60,13 +61,13 @@ object FrenchDates {
 
     fun monthName(month: Int): String = when {
         Lang.isFrench -> months[month - 1]
-        Lang.current == fr.hydroscope.core.model.i18n.AppLanguage.EN -> monthsEn[month - 1]
+        Lang.current == AppLanguage.EN -> monthsEn[month - 1]
         else -> java.time.Month.of(month).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Lang.locale)
     }
 
     /** « de décembre », « d'août », « d'avril », « d'octobre ». */
     fun ofMonth(month: Int): String {
-        if (Lang.current == fr.hydroscope.core.model.i18n.AppLanguage.EN) return "of ${monthName(month)}"
+        if (Lang.current == AppLanguage.EN) return "of ${monthName(month)}"
         if (!Lang.isFrench) return monthName(month)
         val name = monthName(month)
         return if (name.first() in "aeiouy") "d'$name" else "de $name"
