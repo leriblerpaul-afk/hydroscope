@@ -95,7 +95,7 @@ data class FlowSituation(
 enum class FlowState(val label: String, val description: String) {
     BELOW_QMNA5(tr("sous QMNA5", "below QMNA5"), tr("Débit inférieur au débit mensuel sec de fréquence quinquennale (QMNA5).", "Flow below the 5-year dry monthly flow (QMNA5).")),
     LOW(tr("basses eaux", "low water"), tr("Débit dépassé plus de 75 % du temps.", "Flow exceeded more than 75% of the time.")),
-    NORMAL(tr("Débit compris entre les valeurs dépassées 75 % et 10 % du temps.", "Flow between the values exceeded 75% and 10% of the time.")),
+    NORMAL("normal", tr("Débit compris entre les valeurs dépassées 75 % et 10 % du temps.", "Flow between the values exceeded 75% and 10% of the time.")),
     HIGH(tr("hautes eaux", "high water"), tr("Débit dépassé moins de 10 % du temps.", "Flow exceeded less than 10% of the time.")),
     FLOOD(tr("> crue biennale", "> 2-year flood"), tr("Débit supérieur à la crue de période de retour 2 ans calculée.", "Flow above the calculated 2-year return period flood.")),
 }
