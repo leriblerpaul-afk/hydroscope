@@ -1,5 +1,6 @@
 package fr.hydroscope.app.feature.station
 
+import fr.hydroscope.core.model.i18n.tr
 import fr.hydroscope.app.feature.restrictions.RestrictionsCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,84 +34,84 @@ internal fun InfoTab(state: StationUiState, stats: StatsState) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         RestrictionsCard(st.location?.latitude, st.location?.longitude)
-        SectionCard("Station") {
-            KeyValue("Libellé", st.label)
-            st.riverLabel?.let { r -> KeyValue("Cours d'eau", FrenchFormat.placeName(r) + (st.riverCode?.let { " ($it)" } ?: "")) }
-            st.communeLabel?.let { c -> KeyValue("Commune", FrenchFormat.placeName(c) + (st.communeCode?.let { " ($it)" } ?: "")) }
-            st.departmentLabel?.let { d -> KeyValue("Département", FrenchFormat.placeName(d) + (st.departmentCode?.let { " ($it)" } ?: "")) }
-            st.regionLabel?.let { KeyValue("Région", FrenchFormat.placeName(it)) }
-            KeyValue("Code station (temps réel)", st.id.code)
-            KeyValue("Code site (données élaborées)", st.siteCode ?: FrenchFormat.MISSING)
+        SectionCard(tr("Station", "Station")) {
+            KeyValue(tr("Libellé", "Name"), st.label)
+            st.riverLabel?.let { r -> KeyValue(tr("Cours d'eau", "River"), FrenchFormat.placeName(r) + (st.riverCode?.let { " ($it)" } ?: "")) }
+            st.communeLabel?.let { c -> KeyValue(tr("Commune", "Town"), FrenchFormat.placeName(c) + (st.communeCode?.let { " ($it)" } ?: "")) }
+            st.departmentLabel?.let { d -> KeyValue(tr("Département", "Département"), FrenchFormat.placeName(d) + (st.departmentCode?.let { " ($it)" } ?: "")) }
+            st.regionLabel?.let { KeyValue(tr("Région", "Region"), FrenchFormat.placeName(it)) }
+            KeyValue(tr("Code station (temps réel)", "Station code (real time)"), st.id.code)
+            KeyValue(tr("Code site (données élaborées)", "Site code (processed data)"), st.siteCode ?: FrenchFormat.MISSING)
             val grandeurs = listOfNotNull(
-                "Hauteur".takeIf { state.height?.latest != null },
-                "Débit".takeIf { state.discharge?.latest != null || state.daily.isNotEmpty() },
+                tr("Hauteur", "Level").takeIf { state.height?.latest != null },
+                tr("Débit", "Flow").takeIf { state.discharge?.latest != null || state.daily.isNotEmpty() },
             )
-            if (grandeurs.isNotEmpty()) KeyValue("Grandeurs publiées", grandeurs.joinToString(" et "))
-            st.active?.let { KeyValue("En service", if (it) "Oui" else "Non") }
-            st.stationType?.let { KeyValue("Type de station", it) }
+            if (grandeurs.isNotEmpty()) KeyValue(tr("Grandeurs publiées", "Published quantities"), grandeurs.joinToString(tr(" et ", " and ")))
+            st.active?.let { KeyValue(tr("En service", "Active"), if (it) tr("Oui", "Yes") else tr("Non", "No")) }
+            st.stationType?.let { KeyValue(tr("Type de station", "Station type"), it) }
         }
-        SectionCard("Localisation") {
+        SectionCard(tr("Localisation", "Location")) {
             val loc = st.location
             if (loc != null) {
-                KeyValue("Latitude (WGS84)", FrenchFormat.number(loc.latitude, 5))
-                KeyValue("Longitude (WGS84)", FrenchFormat.number(loc.longitude, 5))
+                KeyValue(tr("Latitude (WGS84)", "Latitude (WGS84)"), FrenchFormat.number(loc.latitude, 5))
+                KeyValue(tr("Longitude (WGS84)", "Longitude (WGS84)"), FrenchFormat.number(loc.longitude, 5))
             }
-            st.altitudeM?.let { KeyValue("Altitude de référence", "${FrenchFormat.number(it, 1)} m") }
+            st.altitudeM?.let { KeyValue(tr("Altitude de référence", "Reference altitude"), "${FrenchFormat.number(it, 1)} m") }
             if (loc != null) {
                 Button(onClick = { openInMaps(context, state) }, modifier = Modifier.padding(top = 8.dp)) {
                     Icon(Icons.Outlined.Map, null)
-                    Text("  Ouvrir dans Maps")
+                    Text(tr("  Ouvrir dans Maps", "  Open in Maps"))
                 }
             } else {
-                Text("Coordonnées non publiées dans le référentiel.", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Coordonnées non publiées dans le référentiel.", "Coordinates not published in the directory."), style = MaterialTheme.typography.bodySmall)
             }
         }
-        SectionCard("Site hydrométrique") {
+        SectionCard(tr("Site hydrométrique", "Hydrometric site")) {
             if (site == null) {
                 Text(
-                    if (st.siteCode == null) "Aucun site hydrométrique associé à cette station." else "Informations du site indisponibles (connexion ?).",
+                    if (st.siteCode == null) tr("Aucun site hydrométrique associé à cette station.", "No hydrometric site linked to this station.") else tr("Informations du site indisponibles (connexion ?).", "Site information unavailable (connection?)."),
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else {
-                KeyValue("Libellé", site.label)
-                site.catchmentAreaKm2?.let { KeyValue("Surface du bassin versant", FrenchFormat.areaKm2(it)) }
-                site.hydroYearFirstMonth?.let { KeyValue("Début de l'année hydrologique", FrenchDates.monthName(it)) }
-                site.lowFlowYearFirstMonth?.let { KeyValue("Début de l'année d'étiage", FrenchDates.monthName(it)) }
-                (site.generalInfluenceComment ?: site.generalInfluenceCode?.toString())?.let { KeyValue("Influence générale", it) }
+                KeyValue(tr("Libellé", "Name"), site.label)
+                site.catchmentAreaKm2?.let { KeyValue(tr("Surface du bassin versant", "Catchment area"), FrenchFormat.areaKm2(it)) }
+                site.hydroYearFirstMonth?.let { KeyValue(tr("Début de l'année hydrologique", "Start of the hydrological year"), FrenchDates.monthName(it)) }
+                site.lowFlowYearFirstMonth?.let { KeyValue(tr("Début de l'année d'étiage", "Start of the low-flow year"), FrenchDates.monthName(it)) }
+                (site.generalInfluenceComment ?: site.generalInfluenceCode?.toString())?.let { KeyValue(tr("Influence générale", "General influence"), it) }
             }
         }
-        SectionCard("Période couverte") {
-            st.openedOn?.let { KeyValue("Ouverture de la station", FrenchDates.day(it)) }
-            st.closedOn?.let { KeyValue("Fermeture", FrenchDates.day(it)) }
+        SectionCard(tr("Période couverte", "Period covered")) {
+            st.openedOn?.let { KeyValue(tr("Ouverture de la station", "Station opened"), FrenchDates.day(it)) }
+            st.closedOn?.let { KeyValue(tr("Fermeture", "Closed"), FrenchDates.day(it)) }
             when (val s = stats.stats) {
                 is StationStats.Discharge -> {
                     val a = s.stats.firstDate
                     val b = s.stats.lastDate
-                    if (a != null && b != null) KeyValue("Débits journaliers (QmnJ)", "${FrenchDates.day(a)} → ${FrenchDates.day(b)}")
-                    KeyValue("Années complètes", s.stats.period.label)
+                    if (a != null && b != null) KeyValue(tr("Débits journaliers (QmnJ)", "Daily flows (QmnJ)"), "${FrenchDates.day(a)} → ${FrenchDates.day(b)}")
+                    KeyValue(tr("Années complètes", "Complete years"), s.stats.period.label)
                 }
                 is StationStats.Height -> {
                     val a = s.stats.firstDate
                     val b = s.stats.lastDate
-                    if (a != null && b != null) KeyValue("Hauteurs (HIXnJ)", "${FrenchDates.day(a)} → ${FrenchDates.day(b)}")
+                    if (a != null && b != null) KeyValue(tr("Hauteurs (HIXnJ)", "Levels (HIXnJ)"), "${FrenchDates.day(a)} → ${FrenchDates.day(b)}")
                 }
                 null -> Text(
-                    if (stats.loading != null) "Calcul en cours…" else "La période de données s'affiche une fois les statistiques calculées.",
+                    if (stats.loading != null) tr("Calcul en cours…", "Calculating…") else tr("La période de données s'affiche une fois les statistiques calculées.", "The data period appears once the statistics are calculated."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        SectionCard("Dernières mesures transmises") {
-            LastObs("Débit", state.latestDischargeObs, state)
-            LastObs("Hauteur", state.latestHeightObs, state)
+        SectionCard(tr("Dernières mesures transmises", "Latest transmitted measurements")) {
+            LastObs(tr("Débit", "Flow"), state.latestDischargeObs, state)
+            LastObs(tr("Hauteur", "Level"), state.latestHeightObs, state)
             if (state.latestDischargeObs == null && state.latestHeightObs == null) {
-                Text("Aucune mesure temps réel sur 30 jours.", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Aucune mesure temps réel sur 30 jours.", "No real-time measurement in 30 days."), style = MaterialTheme.typography.bodySmall)
             }
-            state.lastRealtimeSync?.let { KeyValue("Récupérées", FrenchDates.relative(it, state.now, state.zone)) }
+            state.lastRealtimeSync?.let { KeyValue(tr("Récupérées", "Retrieved"), FrenchDates.relative(it, state.now, state.zone)) }
         }
         st.comment?.takeIf { it.isNotBlank() }?.let {
-            SectionCard("Commentaire du producteur") { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            SectionCard(tr("Commentaire du producteur", "Producer's comment")) { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
         Disclaimer()
         SourcesNote(state)
@@ -128,7 +129,7 @@ private fun LastObs(label: String, o: Observation?, state: StationUiState) {
     val details = listOfNotNull(o.status?.label, o.qualification?.label, o.method?.label)
     if (details.isNotEmpty()) {
         Text(
-            details.joinToString(" · ") + " · valeur d'origine ${FrenchFormat.number(o.originalValue, 0)} ${o.originalUnit.symbol}",
+            details.joinToString(" · ") + tr(" · valeur d'origine ${FrenchFormat.number(o.originalValue, 0)} ${o.originalUnit.symbol}", " · original value ${FrenchFormat.number(o.originalValue, 0)} ${o.originalUnit.symbol}"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

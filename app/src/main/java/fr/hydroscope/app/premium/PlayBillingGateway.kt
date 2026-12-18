@@ -1,5 +1,6 @@
 package fr.hydroscope.app.premium
 
+import fr.hydroscope.core.model.i18n.tr
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -63,17 +64,17 @@ class PlayBillingGateway(
             when (result.responseCode) {
                 BillingResponseCode.OK -> {
                     if (purchases.orEmpty().any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
-                        _messages.tryEmit("Paiement en attente : Premium sera activé dès que Google Play l'aura confirmé.")
+                        _messages.tryEmit(tr("Paiement en attente : Premium sera activé dès que Google Play l'aura confirmé.", "Payment pending: Premium will be activated as soon as Google Play confirms it."))
                     }
                     refresh()
-                    if (_snapshot.value.state is SubscriptionState.Active) _messages.tryEmit("Merci ! HydroScope Premium est activé.")
+                    if (_snapshot.value.state is SubscriptionState.Active) _messages.tryEmit(tr("Merci ! HydroScope Premium est activé.", "Thank you! HydroScope Premium is activated."))
                 }
-                BillingResponseCode.USER_CANCELED -> _messages.tryEmit("Achat annulé. Rien n'a été facturé.")
+                BillingResponseCode.USER_CANCELED -> _messages.tryEmit(tr("Achat annulé. Rien n'a été facturé.", "Purchase cancelled. Nothing was charged."))
                 BillingResponseCode.ITEM_ALREADY_OWNED -> {
-                    _messages.tryEmit("Cet abonnement est déjà actif sur votre compte Google Play : il a été restauré.")
+                    _messages.tryEmit(tr("Cet abonnement est déjà actif sur votre compte Google Play : il a été restauré.", "This subscription is already active on your Google Play account: it has been restored."))
                     refresh()
                 }
-                else -> _messages.tryEmit("Achat non abouti : ${describe(result)}")
+                else -> _messages.tryEmit(tr("Achat non abouti : ${describe(result)}", "Purchase not completed: ${describe(result)}"))
             }
         }
     }
@@ -102,20 +103,20 @@ class PlayBillingGateway(
         // Jamais d'attente infinie : sans réponse en 20 s, l'état devient « Erreur » (cache de 7 jours).
         val done = withTimeoutOrNull(20_000) { doRefresh(); true }
         if (done == null) {
-            _snapshot.value = PlaySnapshot(SubscriptionState.Error("Google Play ne répond pas"), checkedAt = Instant.now())
-            if (_catalog.value is CatalogState.Loading) _catalog.value = CatalogState.Unavailable("Google Play ne répond pas.")
+            _snapshot.value = PlaySnapshot(SubscriptionState.Error(tr("Google Play ne répond pas", "Google Play is not responding")), checkedAt = Instant.now())
+            if (_catalog.value is CatalogState.Loading) _catalog.value = CatalogState.Unavailable(tr("Google Play ne répond pas.", "Google Play is not responding."))
         }
     }
 
     private suspend fun doRefresh() {
         val setup = runCatching { connect() }.getOrElse {
-            _snapshot.value = PlaySnapshot(SubscriptionState.Error(it.message ?: "Google Play indisponible"), checkedAt = Instant.now())
-            _catalog.value = CatalogState.Unavailable("Google Play indisponible sur cet appareil.")
+            _snapshot.value = PlaySnapshot(SubscriptionState.Error(it.message ?: tr("Google Play indisponible", "Google Play unavailable")), checkedAt = Instant.now())
+            _catalog.value = CatalogState.Unavailable(tr("Google Play indisponible sur cet appareil.", "Google Play unavailable on this device."))
             return
         }
         if (setup.responseCode != BillingResponseCode.OK) {
             _snapshot.value = PlaySnapshot(SubscriptionState.Error(describe(setup)), checkedAt = Instant.now())
-            _catalog.value = CatalogState.Unavailable("Google Play ne répond pas (${describe(setup)}).")
+            _catalog.value = CatalogState.Unavailable(tr("Google Play ne répond pas (${describe(setup)}).", "Google Play is not responding (${describe(setup)})."))
             return
         }
         queryPurchases()
@@ -188,8 +189,8 @@ class PlayBillingGateway(
         if (result.responseCode != BillingResponseCode.OK || product == null) {
             details = null
             _catalog.value = CatalogState.Unavailable(
-                if (result.responseCode != BillingResponseCode.OK) "Formules indisponibles (${describe(result)})."
-                else "Les formules ne sont pas encore proposées sur Google Play.",
+                if (result.responseCode != BillingResponseCode.OK) tr("Formules indisponibles (${describe(result)}).", "Plans unavailable (${describe(result)}).")
+                else tr("Les formules ne sont pas encore proposées sur Google Play.", "The plans are not yet offered on Google Play."),
             )
             return
         }
@@ -198,7 +199,7 @@ class PlayBillingGateway(
     }
 
     override suspend fun purchase(activity: Activity, option: PlanOption, currentPlan: String?): String? {
-        val product = details ?: return "Formules non chargées : vérifiez la connexion puis réessayez."
+        val product = details ?: return tr("Formules non chargées : vérifiez la connexion puis réessayez.", "Plans not loaded: check the connection and try again.")
         val owned = _snapshot.value.owned?.takeIf { !it.pending }
         val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(product)
@@ -223,7 +224,7 @@ class PlayBillingGateway(
             )
         }
         val r = withContext(Dispatchers.Main) { client.launchBillingFlow(activity, builder.build()) }
-        return if (r.responseCode == BillingResponseCode.OK) null else "Impossible d'ouvrir Google Play : ${describe(r)}"
+        return if (r.responseCode == BillingResponseCode.OK) null else tr("Impossible d'ouvrir Google Play : ${describe(r)}", "Unable to open Google Play: ${describe(r)}")
     }
 
     companion object {
@@ -254,13 +255,13 @@ class PlayBillingGateway(
         }
 
         fun describe(r: BillingResult): String = when (r.responseCode) {
-            BillingResponseCode.BILLING_UNAVAILABLE -> "Google Play Billing indisponible sur cet appareil ou ce compte"
-            BillingResponseCode.SERVICE_UNAVAILABLE, BillingResponseCode.NETWORK_ERROR -> "pas de connexion à Google Play"
-            BillingResponseCode.SERVICE_DISCONNECTED -> "service Google Play déconnecté"
-            BillingResponseCode.ITEM_UNAVAILABLE -> "formule indisponible"
-            BillingResponseCode.DEVELOPER_ERROR -> "configuration de l'application à vérifier"
-            BillingResponseCode.FEATURE_NOT_SUPPORTED -> "fonction non prise en charge par cette version de Google Play"
-            BillingResponseCode.ITEM_ALREADY_OWNED -> "abonnement déjà actif"
+            BillingResponseCode.BILLING_UNAVAILABLE -> tr("Google Play Billing indisponible sur cet appareil ou ce compte", "Google Play Billing unavailable on this device or account")
+            BillingResponseCode.SERVICE_UNAVAILABLE, BillingResponseCode.NETWORK_ERROR -> tr("pas de connexion à Google Play", "no connection to Google Play")
+            BillingResponseCode.SERVICE_DISCONNECTED -> tr("service Google Play déconnecté", "Google Play service disconnected")
+            BillingResponseCode.ITEM_UNAVAILABLE -> tr("formule indisponible", "plan unavailable")
+            BillingResponseCode.DEVELOPER_ERROR -> tr("configuration de l'application à vérifier", "app configuration to be checked")
+            BillingResponseCode.FEATURE_NOT_SUPPORTED -> tr("fonction non prise en charge par cette version de Google Play", "feature not supported by this version of Google Play")
+            BillingResponseCode.ITEM_ALREADY_OWNED -> tr("abonnement déjà actif", "subscription already active")
             else -> "code ${r.responseCode}" + (r.debugMessage.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "")
         }
     }
