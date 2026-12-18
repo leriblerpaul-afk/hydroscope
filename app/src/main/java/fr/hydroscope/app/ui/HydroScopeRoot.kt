@@ -90,6 +90,10 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
     val context = androidx.compose.ui.platform.LocalContext.current
     var onboarding by rememberSaveable { mutableStateOf(openStation == null && fr.hydroscope.app.feature.onboarding.Onboarding.shouldShow(context)) }
     var searchAfterOnboarding by remember { mutableStateOf(false) }
+    // Nouveautés : une fois après une mise à jour (pas à la première installation).
+    var whatsNew by rememberSaveable {
+        mutableStateOf(fr.hydroscope.app.feature.whatsnew.WhatsNew.shouldShow(context, freshInstall = onboarding))
+    }
     CompositionLocalProvider(LocalAppContainer provides container) {
         HydroScopeTheme(darkTheme = dark, dynamicColor = look.dynamicColor, motion = motion) {
             if (onboarding) {
@@ -109,6 +113,14 @@ fun HydroScopeRoot(container: AppContainer, openStation: String? = null, onStati
                     }
                 },
             )
+            if (!onboarding && whatsNew) {
+                fr.hydroscope.app.feature.whatsnew.WhatsNew.notesForCurrent()?.let { notes ->
+                    fr.hydroscope.app.feature.whatsnew.WhatsNewDialog(notes) {
+                        fr.hydroscope.app.feature.whatsnew.WhatsNew.markSeen(context)
+                        whatsNew = false
+                    }
+                }
+            }
         }
     }
 }

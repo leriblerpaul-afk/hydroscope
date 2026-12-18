@@ -1,6 +1,13 @@
 # Historique des versions
 
-## 1.0.1 (en préparation)
+## 1.1.0 (en préparation)
+
+- Application traduite en anglais. Choix de la langue dans Réglages (🇫🇷 Français par défaut,
+  🇬🇧 English), appliqué immédiatement aux écrans, notifications, widget et textes légaux.
+- Fenêtre « Nouveautés » affichée une fois après chaque mise à jour, en français ou en anglais.
+- Comprend la relecture juridique 1.0.1 ci-dessous.
+
+## 1.0.1 (intégrée à 1.1.0)
 
 Relecture juridique avant publication (16/12/2026).
 

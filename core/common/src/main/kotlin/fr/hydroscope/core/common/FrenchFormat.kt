@@ -1,6 +1,7 @@
 package fr.hydroscope.core.common
 
 import fr.hydroscope.core.model.Quantity
+import fr.hydroscope.core.model.i18n.Lang
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -21,8 +22,15 @@ object FrenchFormat {
         minusSign = '−'
     }
 
+    /** En anglais : point décimal et virgule pour les milliers. */
+    private val symbolsEn = DecimalFormatSymbols(Locale.UK).apply {
+        groupingSeparator = ','
+        decimalSeparator = '.'
+        minusSign = '−'
+    }
+
     private fun pattern(decimals: Int): DecimalFormat =
-        DecimalFormat(if (decimals == 0) "#,##0" else "#,##0." + "0".repeat(decimals), symbols)
+        DecimalFormat(if (decimals == 0) "#,##0" else "#,##0." + "0".repeat(decimals), if (Lang.isEnglish) symbolsEn else symbols)
 
     fun number(value: Double, decimals: Int): String = pattern(decimals).format(value)
 

@@ -6,14 +6,18 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import fr.hydroscope.core.model.i18n.Lang
+import fr.hydroscope.core.model.i18n.tr
 
 /** Ancienneté d'une mesure : une donnée ancienne n'est jamais présentée comme actuelle. */
-enum class Freshness(val label: String) {
-    CURRENT("Mesure récente"),
-    RECENT("Mesure de plus de 2 h"),
-    OLD("Mesure ancienne"),
-    VERY_OLD("Mesure très ancienne"),
+enum class Freshness(private val fr: String, private val en: String) {
+    CURRENT("Mesure récente", "Recent reading"),
+    RECENT("Mesure de plus de 2 h", "Reading over 2 h old"),
+    OLD("Mesure ancienne", "Old reading"),
+    VERY_OLD("Mesure très ancienne", "Very old reading"),
     ;
+
+    val label: String get() = tr(fr, en)
 
     companion object {
         fun of(observedAt: Instant, now: Instant): Freshness {
@@ -34,18 +38,26 @@ object FrenchDates {
     val dayFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", fr)
     val dayShortFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM", fr)
     val hourFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("HH'h'mm", fr)
-    val dateTimeFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH'h'mm", fr)
-    val monthYearFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", fr)
+    val dateTimeFmt: DateTimeFormatter get() =
+        if (Lang.isEnglish) DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", Locale.UK) else DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH'h'mm", fr)
+    val monthYearFmt: DateTimeFormatter get() = DateTimeFormatter.ofPattern("MMMM yyyy", if (Lang.isEnglish) Locale.UK else fr)
+    private val hourEnFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.UK)
 
     private val months = listOf(
         "janvier", "février", "mars", "avril", "mai", "juin",
         "juillet", "août", "septembre", "octobre", "novembre", "décembre",
     )
 
-    fun monthName(month: Int): String = months[month - 1]
+    private val monthsEn = listOf(
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    )
+
+    fun monthName(month: Int): String = if (Lang.isEnglish) monthsEn[month - 1] else months[month - 1]
 
     /** « de décembre », « d'août », « d'avril », « d'octobre ». */
     fun ofMonth(month: Int): String {
+        if (Lang.isEnglish) return "of ${monthName(month)}"
         val name = monthName(month)
         return if (name.first() in "aeiouy") "d'$name" else "de $name"
     }
@@ -57,6 +69,16 @@ object FrenchDates {
         val d = Duration.between(t, now).seconds
         val z = t.atZone(zone)
         val today = now.atZone(zone).toLocalDate()
+        if (Lang.isEnglish) return when {
+            d < 0 -> "on ${z.format(dayShortFmt)} at ${z.format(hourEnFmt)}"
+            d < 60 -> "just now"
+            d < 3600 -> "${d / 60} min ago"
+            d < 6 * 3600 -> "${d / 3600} h ${"%02d".format((d % 3600) / 60)} ago"
+            z.toLocalDate() == today -> "today at ${z.format(hourEnFmt)}"
+            z.toLocalDate() == today.minusDays(1) -> "yesterday at ${z.format(hourEnFmt)}"
+            z.year == today.year -> "on ${z.format(dayShortFmt)} at ${z.format(hourEnFmt)}"
+            else -> "on ${z.format(dayFmt)}"
+        }
         return when {
             d < 0 -> "le ${z.format(dayShortFmt)} à ${z.format(hourFmt)}"
             d < 60 -> "à l'instant"
@@ -75,7 +97,7 @@ object FrenchDates {
         return when {
             minutes < 60 -> "$minutes min"
             minutes < 48 * 60 -> "${minutes / 60} h"
-            else -> "${minutes / (24 * 60)} jours"
+            else -> "${minutes / (24 * 60)} ${tr("jours", "days")}"
         }
     }
 

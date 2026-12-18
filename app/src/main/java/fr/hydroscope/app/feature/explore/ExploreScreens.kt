@@ -251,6 +251,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             fr.hydroscope.app.feature.premium.SubscriptionStatusCard(onOpenPremium = onOpenPremium, onManageActive = onManageActive)
+            LanguageCard(container.look)
             HydroCard {
                 Text("Niveau de lecture", style = MaterialTheme.typography.titleMedium)
                 Column(Modifier.selectableGroup()) {
@@ -312,6 +313,19 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
                         "HydroScope n'utilise pas votre position.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageCard(look: fr.hydroscope.app.AppLook) {
+    val current by look.language.collectAsStateWithLifecycle()
+    HydroCard {
+        Text("Langue / Language", style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.selectableGroup()) {
+            fr.hydroscope.core.model.i18n.AppLanguage.entries.forEach { lang ->
+                ChoiceRow("${lang.flag}  ${lang.label}", null, current == lang) { look.setLanguage(lang) }
             }
         }
     }

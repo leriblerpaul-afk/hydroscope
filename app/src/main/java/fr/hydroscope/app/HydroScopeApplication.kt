@@ -28,6 +28,8 @@ open class HydroScopeApplication : Application(), RepositoryProvider {
         // Ne jamais empêcher l'application de démarrer si la planification échoue
         // (WorkManager peut ne pas être encore initialisé, notamment sous Robolectric).
         appScope.launch { runCatching { ReferentialSyncWorker.schedule(this@HydroScopeApplication) } }
+        // Langue choisie dans Réglages : appliquée avant tout texte (notifications, widget, écrans).
+        runCatching { container.look.language }
         runCatching { Notifier.createChannels(this) }
         // Restauration automatique de l'abonnement au démarrage (et à chaque retour au premier plan).
         runCatching { container.premium.refresh(force = true) }
