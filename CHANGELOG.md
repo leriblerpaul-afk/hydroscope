@@ -14,7 +14,7 @@
 - Android 13 et plus : la langue de l'appli se règle aussi dans les paramètres système
   (« Langues des applis »).
 - Les traductions ne sont chargées que pour la langue choisie : pas de ralentissement ; l'appli
-  grossit d'environ 0,4 Mo.
+  grossit d’environ 0,5 Mo.
 - Fenêtre « Nouveautés » affichée une fois après chaque mise à jour.
 - Comprend la relecture juridique 1.0.1 ci-dessous.
 
