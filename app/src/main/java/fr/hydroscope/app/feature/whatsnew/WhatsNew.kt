@@ -67,7 +67,8 @@ object WhatsNew {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_SEEN, BuildConfig.VERSION_CODE).apply()
     }
 
-    fun notesForCurrent(): ReleaseNotes? = history.firstOrNull { it.version == BuildConfig.VERSION_NAME }
+    // Sans suffixe de variante (« 1.1.0-perso », « 1.1.0-debug » → « 1.1.0 »).
+    fun notesForCurrent(): ReleaseNotes? = history.firstOrNull { it.version == BuildConfig.VERSION_NAME.substringBefore('-') }
 }
 
 @Composable
