@@ -1,6 +1,15 @@
 # Historique des versions
 
-## 1.1.0 (en préparation)
+## 1.1.1 (en préparation)
+
+- Accueil : bandeau « Une nouvelle version de HydroScope est disponible » avec un bouton « Mettre à
+  jour », quand Google Play propose une version plus récente (appli installée depuis Google Play).
+- Alertes et Explorer › Réglages : la carte « Alertes appli fermée » est toujours visible, avec la
+  marche à suivre par marque de téléphone dépliée d'office quand l'économie d'énergie limite l'appli.
+- Carte : message clair quand l'adresse du fond de carte IGN (data.geopf.fr) est introuvable depuis
+  le téléphone (connexion, « DNS privé » ou bloqueur de publicités), au lieu du message technique.
+
+## 1.1.0 (18/12/2026, test fermé)
 
 - Application disponible en 12 langues : français, anglais, allemand, espagnol, italien, portugais,
   néerlandais, polonais, coréen, japonais, chinois simplifié et arabe (écriture de droite à gauche,

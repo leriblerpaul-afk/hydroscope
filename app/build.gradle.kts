@@ -125,6 +125,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.billing)
     implementation(libs.play.review)
+    implementation(libs.play.app.update)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

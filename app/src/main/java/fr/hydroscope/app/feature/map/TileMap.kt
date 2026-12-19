@@ -236,7 +236,11 @@ object IgnTiles {
                     }
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    lastError = e.javaClass.simpleName + (e.message?.let { ": $it" } ?: "")
+                    lastError = if (e is java.net.UnknownHostException) {
+                        tr("adresse data.geopf.fr introuvable depuis ce téléphone : connexion, « DNS privé » ou bloqueur de publicités", "data.geopf.fr address not found from this phone: connection, “Private DNS” or ad blocker")
+                    } else {
+                        e.javaClass.simpleName + (e.message?.let { ": $it" } ?: "")
+                    }
                     fail(key)
                 }
             }

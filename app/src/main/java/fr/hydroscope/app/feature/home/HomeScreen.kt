@@ -222,6 +222,7 @@ fun HomeScreen(
     }
     Column(Modifier.fillMaxSize().background(bg)) {
         HomeHeader(bg, state, onSearch, vm::refresh, onOpenBulletin)
+        fr.hydroscope.app.feature.update.UpdateBanner()
         SwipeTabs(
             titles = listOf(tr("Débits", "Flows"), tr("Nappes", "Groundwater"), tr("Températures", "Temperatures"), tr("Assecs", "Dry beds"), tr("Qualité", "Quality")),
             selected = tab,

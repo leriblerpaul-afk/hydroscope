@@ -38,7 +38,7 @@ private val HOUR: DateTimeFormatter = DateTimeFormatter.ofPattern(if (!fr.hydros
  * arrière-plan, et liste des derniers contrôles effectués (appli ouverte ou fermée).
  */
 @Composable
-fun BackgroundCard() {
+fun BackgroundCard(showHistory: Boolean = true) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -53,8 +53,9 @@ fun BackgroundCard() {
     val bucket = BackgroundCheck.standbyLabel(ctx)
     val runs = BackgroundCheck.history(ctx)
     val closedRuns = runs.count { !it.appVisible }
-    var showHelp by remember { mutableStateOf(false) }
     val ok = exempt && !restricted
+    // Marche à suivre dépliée d'office quand le téléphone limite l'appli.
+    var showHelp by remember(ok) { mutableStateOf(!ok) }
     val err = MaterialTheme.colorScheme.error
 
     SectionCard(tr("Alertes appli fermée", "Alerts with the app closed"), subtitle = tr("Le téléphone vérifie vos seuils environ toutes les 15 min", "The phone checks your thresholds about every 15 min")) {
@@ -83,22 +84,24 @@ fun BackgroundCard() {
             }
         }
 
-        Text(tr("Derniers contrôles", "Latest checks"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
-        if (runs.isEmpty()) {
-            Text(tr("Aucun contrôle enregistré depuis cette version.", "No check recorded since this version."), style = MaterialTheme.typography.bodySmall)
-        } else {
-            runs.take(6).forEach { r ->
-                Text(
-                    "• " + HOUR.format(Instant.ofEpochSecond(r.epochSec).atZone(ZoneId.of("Europe/Paris"))) +
-                        if (r.appVisible) tr(" · appli ouverte", " · app open") else tr(" · appli fermée", " · app closed"),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (runs.size >= 3 && closedRuns == 0) {
-                Text(
-                    tr("Aucun contrôle n'a eu lieu appli fermée : le téléphone les bloque. Voir les réglages ci-dessus.", "No check took place with the app closed: the phone blocks them. See the settings above."),
-                    color = err, style = MaterialTheme.typography.bodySmall,
-                )
+        if (showHistory) {
+            Text(tr("Derniers contrôles", "Latest checks"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+            if (runs.isEmpty()) {
+                Text(tr("Aucun contrôle enregistré depuis cette version.", "No check recorded since this version."), style = MaterialTheme.typography.bodySmall)
+            } else {
+                runs.take(6).forEach { r ->
+                    Text(
+                        "• " + HOUR.format(Instant.ofEpochSecond(r.epochSec).atZone(ZoneId.of("Europe/Paris"))) +
+                            if (r.appVisible) tr(" · appli ouverte", " · app open") else tr(" · appli fermée", " · app closed"),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (runs.size >= 3 && closedRuns == 0) {
+                    Text(
+                        tr("Aucun contrôle n'a eu lieu appli fermée : le téléphone les bloque. Voir les réglages ci-dessus.", "No check took place with the app closed: the phone blocks them. See the settings above."),
+                        color = err, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
         TextButton(onClick = { showHelp = !showHelp }) { Text(if (showHelp) tr("Masquer l'aide par marque", "Hide help by brand") else tr("Aide par marque de téléphone", "Help by phone brand")) }
