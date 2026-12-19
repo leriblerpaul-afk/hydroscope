@@ -142,7 +142,9 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
                 }
             }
         }
-        item(key = "arriere-plan") { BackgroundCard(showHistory = rules.any { it.enabled }) }
+        if (rules.any { it.enabled }) {
+            item(key = "arriere-plan") { BackgroundCard() }
+        }
         item(key = "title") {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
                 Text(tr("Mes alertes", "My alerts"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
@@ -173,6 +175,10 @@ fun AlertsScreen(onOpenStation: (String) -> Unit, onSearch: () -> Unit, onManage
                 onToggle = { on -> scope.launch { if (!on || container.premium.guardAlertEnable()) container.alerts.setEnabled(r.id, on) } },
                 onDelete = { scope.launch { container.alerts.remove(r.id) } },
             )
+        }
+        // Sans alerte active : la marche à suivre « économie d'énergie » reste visible, en bas de liste.
+        if (rules.none { it.enabled }) {
+            item(key = "arriere-plan-bas") { BackgroundCard(showHistory = false) }
         }
         item(key = "about") {
             SectionCard(tr("Comment ça marche", "How it works")) {
