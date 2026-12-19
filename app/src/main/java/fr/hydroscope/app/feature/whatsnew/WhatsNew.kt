@@ -32,6 +32,19 @@ object WhatsNew {
 
     val history = listOf(
         ReleaseNotes(
+            version = "1.1.1",
+            itemsFr = listOf(
+                "Un bandeau sur l'accueil prévient quand une nouvelle version est disponible sur Google Play.",
+                "Alertes et Réglages : la marche à suivre pour que l'économie d'énergie du téléphone ne bloque pas les alertes est affichée directement.",
+                "Carte : message plus clair quand le fond de carte IGN est bloqué par le téléphone ou le réseau.",
+            ),
+            itemsEn = listOf(
+                "A banner on the Home screen tells you when a new version is available on Google Play.",
+                "Alerts and Settings: the steps to stop the phone's battery saving from blocking alerts are now shown directly.",
+                "Map: clearer message when the IGN base map is blocked by the phone or the network.",
+            ),
+        ),
+        ReleaseNotes(
             version = "1.1.0",
             itemsFr = listOf(
                 "L'application parle désormais 12 langues (anglais, allemand, espagnol, italien, portugais, néerlandais, polonais, coréen, japonais, chinois, arabe…) : choisissez-la dans Explorer › Réglages. Au premier lancement, la langue du téléphone est reprise.",

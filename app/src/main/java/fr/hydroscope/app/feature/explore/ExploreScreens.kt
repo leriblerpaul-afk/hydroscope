@@ -275,6 +275,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPremium: () -> Unit = {}, onManageA
             }
             AppearanceCard(container.look)
             MorningSummaryCard()
+            fr.hydroscope.app.feature.alerts.BackgroundCard(showHistory = false)
             HydroCard {
                 Text(tr("Référentiel des stations", "Station directory"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(Spacing.xs))
