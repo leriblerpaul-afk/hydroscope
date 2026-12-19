@@ -101,4 +101,15 @@ class VigicruesParsersTest {
         assertEquals(6.0, s[0].west, 0.0); assertEquals(6.4, s[0].east, 0.0)
         assertEquals(47.0, s[0].south, 0.0); assertEquals(47.3, s[0].north, 0.0)
     }
+
+    /** Libellé en casse mixte (« LbEntCru », format constaté le 19/12/2026) : le nom du tronçon est lu. */
+    @Test fun vigilanceLabelCaseInsensitive() {
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{"CdEntCru":"VT10","LbEntCru":"Thouet amont","NivInfViCr":2},"geometry":null},
+            {"type":"Feature","properties":{"CdEntCru":"CO3","NivInfViCr":2},"geometry":null}]}""",
+        )
+        val v = VigicruesParsers.vigilance(root, java.time.Instant.EPOCH)
+        assertEquals(listOf("Thouet amont", "CO3"), v.map { it.sectionLabel })
+    }
 }
