@@ -198,7 +198,9 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (!onboardingOpen) NavigationBar {
+            if (!onboardingOpen) androidx.compose.foundation.layout.Column {
+            OfflineBanner()
+            NavigationBar {
                 topLevels.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = index == currentTab,
@@ -225,6 +227,7 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
                         label = { Text(item.label) },
                     )
                 }
+            }
             }
         },
     ) { padding ->
@@ -271,7 +274,17 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
                     onBack = { nav.popBackStack() },
                 )
             }
-            composable<StationRoute> { entry ->
+            // Fiche station : elle « s'ouvre » depuis la liste (léger zoom et fondu) et s'y referme.
+            composable<StationRoute>(
+                enterTransition = {
+                    if (motion) fadeIn(tween(240)) + androidx.compose.animation.scaleIn(tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), initialScale = 0.92f)
+                    else EnterTransition.None
+                },
+                popExitTransition = {
+                    if (motion) fadeOut(tween(180)) + androidx.compose.animation.scaleOut(tween(220), targetScale = 0.92f)
+                    else ExitTransition.None
+                },
+            ) { entry ->
                 StationScreen(
                     stationId = entry.toRoute<StationRoute>().stationId,
                     readingMode = readingMode,

@@ -60,6 +60,7 @@ import fr.hydroscope.core.model.StationId
 private val TABS = listOf(tr("Direct", "Live"), tr("Historique", "History"), tr("Statistiques", "Statistics"), tr("Analyses", "Analyses"), tr("Infos", "Info"))
 private const val ANALYSES_TAB = 3
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun StationScreen(
     stationId: String,
@@ -114,18 +115,25 @@ fun StationScreen(
             onToggleReadingMode = onToggleReadingMode,
             onRefresh = vm::refresh,
         )
-        if (expert) {
-            SwipeTabs(TABS, tab, { tab = it }, bg) { page ->
-                when (page) {
-                    0 -> DirectTab(vm, state, ref, onOpenStation)
-                    1 -> HistoryTab(vm, state)
-                    2 -> StatsTab(vm, state, flowState)
-                    ANALYSES_TAB -> AnalysesTab(vm)
-                    else -> InfoTab(state, stats)
+        // Tirer vers le bas pour actualiser (en plus du bouton de l'en-tête).
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = vm::refresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            if (expert) {
+                SwipeTabs(TABS, tab, { tab = it }, bg) { page ->
+                    when (page) {
+                        0 -> DirectTab(vm, state, ref, onOpenStation)
+                        1 -> HistoryTab(vm, state)
+                        2 -> StatsTab(vm, state, flowState)
+                        ANALYSES_TAB -> AnalysesTab(vm)
+                        else -> InfoTab(state, stats)
+                    }
                 }
+            } else {
+                PublicStationPage(vm, state, stats, ref, flowState, onOpenStation)
             }
-        } else {
-            PublicStationPage(vm, state, stats, ref, flowState, onOpenStation)
         }
     }
 }

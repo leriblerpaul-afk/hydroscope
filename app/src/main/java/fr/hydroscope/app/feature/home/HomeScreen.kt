@@ -197,6 +197,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenStation: (String) -> Unit,
@@ -232,7 +233,11 @@ fun HomeScreen(
             background = bg,
         ) { page ->
             when (page) {
-                0 -> FlowsTab(state, onOpenStation, onSearch, footer, onOpenSection)
+                0 -> androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                    isRefreshing = state.refreshingFavorites || (state.vigilanceLoading && state.vigilanceAcquiredAt != null),
+                    onRefresh = vm::refresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) { FlowsTab(state, onOpenStation, onSearch, footer, onOpenSection) }
                 1 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
                     item {
                         MyNappes(
@@ -320,6 +325,9 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
                 if (state.refreshingFavorites) LinearProgressIndicator(Modifier.fillMaxWidth().padding(end = 12.dp, top = 4.dp))
                 state.favoritesError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
+        }
+        if (!state.favoritesLoaded) {
+            item(key = "fantomes") { fr.hydroscope.core.designsystem.SkeletonCards(2, Modifier.padding(horizontal = 16.dp)) }
         }
         if (state.favoritesLoaded && state.favorites.isEmpty()) {
             item {
@@ -423,7 +431,8 @@ private fun VigilanceCard(state: HomeState, onOpenSection: (String) -> Unit) {
         when {
             state.vigilanceLoading && acquired == null -> {
                 Text(tr("Récupération de la carte de vigilance Vigicrues…", "Retrieving the Vigicrues warning map…"), style = MaterialTheme.typography.bodyMedium)
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.sm))
+                fr.hydroscope.core.designsystem.SkeletonBlock(Modifier.padding(top = Spacing.sm), widthFraction = 0.8f)
+                fr.hydroscope.core.designsystem.SkeletonBlock(Modifier.padding(top = Spacing.xs), widthFraction = 0.6f)
             }
             acquired == null -> Text(
                 state.vigilanceError ?: tr("Vigilance indisponible pour le moment.", "Warning unavailable for now."),
