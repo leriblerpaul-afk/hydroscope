@@ -116,13 +116,9 @@ fun StationScreen(
             onRefresh = vm::refresh,
         )
         // Tirer vers le bas pour actualiser (en plus du bouton de l'en-tête).
-        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-            isRefreshing = state.refreshing,
-            onRefresh = vm::refresh,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            if (expert) {
-                SwipeTabs(TABS, tab, { tab = it }, bg) { page ->
+        if (expert) {
+            SwipeTabs(TABS, tab, { tab = it }, bg) { page ->
+                PullToRefresh(state.refreshing, vm::refresh) {
                     when (page) {
                         0 -> DirectTab(vm, state, ref, onOpenStation)
                         1 -> HistoryTab(vm, state)
@@ -131,11 +127,21 @@ fun StationScreen(
                         else -> InfoTab(state, stats)
                     }
                 }
-            } else {
-                PublicStationPage(vm, state, stats, ref, flowState, onOpenStation)
             }
+        } else {
+            PullToRefresh(state.refreshing, vm::refresh) { PublicStationPage(vm, state, stats, ref, flowState, onOpenStation) }
         }
     }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PullToRefresh(refreshing: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+    ) { content() }
 }
 
 @Composable
