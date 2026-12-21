@@ -147,11 +147,15 @@ object VigicruesParsers {
             val code = p.str("CdEntCru") ?: return@mapNotNull null
             val level = VigilanceLevel.fromCode(p.int("NivInfViCr")) ?: return@mapNotNull null
             val lines = lines(o["geometry"] as? JsonObject)
-            if (lines.isEmpty()) null else VigilanceShape(code, p.str("lbentcru").orEmpty(), level, lines)
+            if (lines.isEmpty()) null else VigilanceShape(code, (p.strCi("lbentcru")?.takeIf { it.isNotBlank() } ?: code), level, lines)
         }.distinctBy { it.sectionCode }
     }
 
     private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull
+
+    /** Propriété lue sans tenir compte de la casse (« lbentcru » puis « LbEntCru » constaté le 19/12/2026). */
+    private fun JsonObject.strCi(k: String): String? =
+        str(k) ?: entries.firstOrNull { it.key.equals(k, ignoreCase = true) }?.let { (it.value as? JsonPrimitive)?.contentOrNull }
     private fun JsonObject.num(k: String): Double? = (this[k] as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() }
     private fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.let { it.intOrNull ?: it.contentOrNull?.toIntOrNull() }
 
@@ -191,9 +195,9 @@ object VigicruesParsers {
             val level = VigilanceLevel.fromCode(p.int("NivInfViCr")) ?: return@mapNotNull null
             OfficialVigilance(
                 sectionCode = code,
-                sectionLabel = p.str("lbentcru").orEmpty(),
+                sectionLabel = (p.strCi("lbentcru")?.takeIf { it.isNotBlank() } ?: code),
                 level = level,
-                updatedAt = p.str("dhmentcru")?.let { s ->
+                updatedAt = p.strCi("dhmentcru")?.let { s ->
                     runCatching {
                         LocalDateTime.parse(s, DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss.SSS"))
                             .atZone(ZoneId.of("Europe/Paris")).toInstant()
