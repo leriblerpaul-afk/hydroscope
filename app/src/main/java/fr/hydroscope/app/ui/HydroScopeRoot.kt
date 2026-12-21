@@ -245,6 +245,14 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
                     onOpenQuality = { nav.navigate(QualityRoute(it)) },
                     onSearch = { nav.navigate(SearchRoute()) },
                     onOpenBulletin = { nav.navigate(BulletinRoute) },
+                    onOpenSection = { code ->
+                        fr.hydroscope.app.feature.map.MapFocus.section.value = code
+                        nav.navigate(MapRoute) {
+                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                 )
             }
             composable<SearchRoute> { entry ->

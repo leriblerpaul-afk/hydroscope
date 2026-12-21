@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
@@ -205,6 +206,7 @@ fun HomeScreen(
     onOpenQuality: (String) -> Unit,
     onSearch: () -> Unit,
     onOpenBulletin: () -> Unit = {},
+    onOpenSection: (String) -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val vm: HomeViewModel = viewModel { HomeViewModel(container) }
@@ -230,7 +232,7 @@ fun HomeScreen(
             background = bg,
         ) { page ->
             when (page) {
-                0 -> FlowsTab(state, onOpenStation, onSearch, footer)
+                0 -> FlowsTab(state, onOpenStation, onSearch, footer, onOpenSection)
                 1 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.lg)) {
                     item {
                         MyNappes(
@@ -275,7 +277,7 @@ fun HomeScreen(
 
 /** Onglet « Débits » : vigilance, stations suivies rangées par cours d'eau, widget. */
 @Composable
-private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch: () -> Unit, footer: @Composable () -> Unit) {
+private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch: () -> Unit, footer: @Composable () -> Unit, onOpenSection: (String) -> Unit = {}) {
     // Dossiers de favoris (ouverts à tous).
     val labsFolders = true
     val container = fr.hydroscope.app.ui.LocalAppContainer.current
@@ -305,7 +307,7 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.lg),
     ) {
-        item { Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { VigilanceCard(state) } }
+        item { Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { VigilanceCard(state, onOpenSection) } }
         item {
             Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -324,7 +326,13 @@ private fun FlowsTab(state: HomeState, onOpenStation: (String) -> Unit, onSearch
                 EmptyState(
                     title = tr("Aucune station suivie", "No station followed"),
                     message = tr("Recherchez une rivière, une commune ou un code de station, ou trouvez-la sur la carte, puis touchez l'étoile pour la retrouver ici.", "Search for a river, a town or a station code, or find it on the map, then tap the star to find it here."),
-                    action = { Button(onClick = onSearch) { Text(tr("Rechercher une station", "Search for a station")) } },
+                    action = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Button(onClick = onSearch) { Text(tr("Rechercher une station", "Search for a station")) }
+                            Spacer(Modifier.height(Spacing.xs))
+                            NearbyStationsButton(onOpenStation)
+                        }
+                    },
                 )
             }
         }
@@ -405,7 +413,7 @@ private fun HomeHeader(bg: Color, state: HomeState, onSearch: () -> Unit, onRefr
 }
 
 @Composable
-private fun VigilanceCard(state: HomeState) {
+private fun VigilanceCard(state: HomeState, onOpenSection: (String) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     HydroCard {
         Text(tr("Vigilance crues officielle", "Official flood warning"), style = MaterialTheme.typography.titleMedium)
@@ -440,12 +448,27 @@ private fun VigilanceCard(state: HomeState) {
                 Spacer(Modifier.height(Spacing.sm))
                 val shown = if (expanded) list else list.take(6)
                 shown.forEach { v ->
-                    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable(onClickLabel = tr("Voir sur la carte", "See on the map")) { onOpenSection(v.sectionCode) }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         VigilancePill(v.level)
                         Spacer(Modifier.width(Spacing.sm))
-                        Text(v.sectionLabel, style = MaterialTheme.typography.bodyMedium)
+                        Text(v.sectionLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Icon(
+                            Icons.Outlined.Map, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
+                Text(
+                    tr("Touchez un tronçon pour le voir sur la carte.", "Tap a section to see it on the map."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (list.size > 6) {
                     TextButton(onClick = { expanded = !expanded }) {
                         Text(if (expanded) tr("Réduire", "Collapse") else tr("Voir les {0} tronçons", "See the {0} sections", list.size))

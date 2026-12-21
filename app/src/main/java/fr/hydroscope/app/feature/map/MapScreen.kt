@@ -418,6 +418,24 @@ fun MapScreen(
     var showRivers by rememberSaveable { mutableStateOf(false) }
     var sectionCode by rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(showVigilance) { if (showVigilance) vm.loadVigilance() }
+    // Tronçon demandé depuis l'accueil : calque vigilance affiché, tronçon souligné et cadré.
+    val focusRequest by MapFocus.section.collectAsStateWithLifecycle()
+    var pendingFocus by rememberSaveable { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(focusRequest) {
+        val code = focusRequest ?: return@LaunchedEffect
+        MapFocus.section.value = null
+        showVigilance = true
+        selectedId = null
+        pendingFocus = code
+    }
+    androidx.compose.runtime.LaunchedEffect(pendingFocus, ui.vigilance, mapState.size) {
+        val code = pendingFocus ?: return@LaunchedEffect
+        val shape = ui.vigilance.firstOrNull { it.sectionCode == code } ?: return@LaunchedEffect
+        if (mapState.size.width == 0) return@LaunchedEffect
+        sectionCode = code
+        mapState.fit(shape.west, shape.south, shape.east, shape.north, padPx = 48f)
+        pendingFocus = null
+    }
     val selectedSection = if (showVigilance) ui.vigilance.firstOrNull { it.sectionCode == sectionCode } else null
     val selected = if (data == MapData.RIVIERES) ui.pins.firstOrNull { it.id.toString() == selectedId } else null
     val selectedPiezo = if (data == MapData.NAPPES) ui.piezos.firstOrNull { it.bssId == selectedId } else null

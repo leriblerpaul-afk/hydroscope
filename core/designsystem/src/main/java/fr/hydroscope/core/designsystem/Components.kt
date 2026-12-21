@@ -84,8 +84,10 @@ fun seasonalIcon(c: SeasonalClass): ImageVector = when (c) {
 }
 
 @Composable
-fun SeasonalPill(c: SeasonalClass?, modifier: Modifier = Modifier) {
-    if (c == null) {
+fun SeasonalPill(c: SeasonalClass?, modifier: Modifier = Modifier, loading: Boolean = false) {
+    if (c == null && loading) {
+        StatePill(tr("Saison : calcul en cours…", "Season: computing…"), SeasonalColors.Unknown, Icons.Outlined.Info, modifier, tr("Situation saisonnière en cours de calcul", "Seasonal situation being computed"))
+    } else if (c == null) {
         StatePill(tr("Saison : non calculée", "Season: not computed"), SeasonalColors.Unknown, Icons.Outlined.Info, modifier, tr("Situation saisonnière non calculée", "Seasonal situation not computed"))
     } else {
         StatePill(c.label, SeasonalColors.of(c), seasonalIcon(c), modifier, tr("Situation saisonnière : {0}", "Seasonal situation: {0}", c.label))
