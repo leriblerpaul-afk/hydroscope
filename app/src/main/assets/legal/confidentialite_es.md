@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Versión del 16 de diciembre de 2026, aplicable a HydroScope 1.0. Esta traducción al español se ofrece solo a título informativo; en caso de discrepancia, prevalece la versión francesa.
+Versión del 21 de diciembre de 2026, aplicable a HydroScope 1.1.2. Esta traducción al español se ofrece solo a título informativo; en caso de discrepancia, prevalece la versión francesa.
 
 ## Editor y contacto
 
@@ -10,7 +10,7 @@ Versión del 16 de diciembre de 2026, aplicable a HydroScope 1.0. Esta traducci�
 
 ## En resumen
 
-HydroScope no pide ninguna cuenta, no muestra publicidad, no usa ningún identificador publicitario ni ninguna herramienta de medición de audiencia y no accede a su ubicación. Sus favoritos, alertas y ajustes permanecen en su teléfono.
+HydroScope no pide ninguna cuenta, no muestra publicidad, no usa ningún identificador publicitario ni ninguna herramienta de medición de audiencia y solo accede a su ubicación si toca «Estaciones cerca de mí» (cálculo en el teléfono, no se envía nada). Sus favoritos, alertas y ajustes permanecen en su teléfono.
 
 ## Datos guardados en su teléfono
 
@@ -50,7 +50,7 @@ El permiso de notificaciones solo se solicita cuando crea una alerta o activa el
 
 ## Ubicación
 
-HydroScope no usa su ubicación y no solicita ningún permiso de ubicación.
+Solo el botón «Estaciones cerca de mí» (inicio, cuando no sigue ninguna estación) usa su ubicación aproximada. El permiso solo se solicita al primer toque y puede rechazarlo: la búsqueda y el mapa siguen disponibles. La ubicación solo sirve para ordenar, en el teléfono, las estaciones del directorio ya guardado; no se conserva ni se envía al editor, a Hub'Eau ni a ningún otro servicio. Puede retirar este permiso en cualquier momento en los ajustes de Android de la aplicación.
 
 ## Bases jurídicas
 

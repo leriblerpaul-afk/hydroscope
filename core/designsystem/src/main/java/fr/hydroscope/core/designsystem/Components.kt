@@ -31,7 +31,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,8 +83,10 @@ fun seasonalIcon(c: SeasonalClass): ImageVector = when (c) {
 }
 
 @Composable
-fun SeasonalPill(c: SeasonalClass?, modifier: Modifier = Modifier) {
-    if (c == null) {
+fun SeasonalPill(c: SeasonalClass?, modifier: Modifier = Modifier, loading: Boolean = false) {
+    if (c == null && loading) {
+        StatePill(tr("Saison : calcul en cours…", "Season: computing…"), SeasonalColors.Unknown, Icons.Outlined.Info, modifier, tr("Situation saisonnière en cours de calcul", "Seasonal situation being computed"))
+    } else if (c == null) {
         StatePill(tr("Saison : non calculée", "Season: not computed"), SeasonalColors.Unknown, Icons.Outlined.Info, modifier, tr("Situation saisonnière non calculée", "Seasonal situation not computed"))
     } else {
         StatePill(c.label, SeasonalColors.of(c), seasonalIcon(c), modifier, tr("Situation saisonnière : {0}", "Seasonal situation: {0}", c.label))
@@ -191,10 +192,11 @@ fun TermWithDefinition(term: String, definition: String, modifier: Modifier = Mo
 
 @Composable
 fun LoadingState(message: String, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
-        CircularProgressIndicator()
-        Spacer(Modifier.padding(Spacing.sm))
-        Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    // Cartes fantômes animées plutôt qu'une roue : l'écran prend déjà sa forme pendant le chargement.
+    Column(modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.padding(Spacing.xs))
+        SkeletonCards(3)
     }
 }
 

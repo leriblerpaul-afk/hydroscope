@@ -143,7 +143,7 @@ private fun NowCard(state: StationUiState, stats: StatsState, flowState: FlowSta
             val a = state.discharge.seasonal
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Pour la saison", "For the season"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                SeasonalPill((a as? SeasonalAssessment.Available)?.seasonalClass)
+                SeasonalPill((a as? SeasonalAssessment.Available)?.seasonalClass, loading = state.dailyLoading)
             }
             when (a) {
                 is SeasonalAssessment.Available -> {

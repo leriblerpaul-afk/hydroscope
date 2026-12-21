@@ -244,7 +244,7 @@ private fun SeasonalCard(state: StationUiState) {
     SectionCard(tr("Situation saisonnière", "Seasonal situation"), subtitle = tr("Indicateur HydroScope, pas une vigilance officielle", "HydroScope indicator, not an official warning")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TermWithDefinition(tr("Percentile saisonnier", "Seasonal percentile"), Glossary.terms.getValue(fr.hydroscope.core.model.i18n.tr("Situation saisonnière", "Seasonal situation")), Modifier.weight(1f))
-            SeasonalPill((a as? SeasonalAssessment.Available)?.seasonalClass)
+            SeasonalPill((a as? SeasonalAssessment.Available)?.seasonalClass, loading = state.dailyLoading && state.daily.isEmpty())
         }
         when (a) {
             is SeasonalAssessment.Available -> {

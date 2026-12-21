@@ -198,7 +198,9 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (!onboardingOpen) NavigationBar {
+            if (!onboardingOpen) androidx.compose.foundation.layout.Column {
+            OfflineBanner()
+            NavigationBar {
                 topLevels.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = index == currentTab,
@@ -226,6 +228,7 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
                     )
                 }
             }
+            }
         },
     ) { padding ->
         val motion = LocalMotion.current
@@ -245,6 +248,14 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
                     onOpenQuality = { nav.navigate(QualityRoute(it)) },
                     onSearch = { nav.navigate(SearchRoute()) },
                     onOpenBulletin = { nav.navigate(BulletinRoute) },
+                    onOpenSection = { code ->
+                        fr.hydroscope.app.feature.map.MapFocus.section.value = code
+                        nav.navigate(MapRoute) {
+                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                 )
             }
             composable<SearchRoute> { entry ->
@@ -263,7 +274,17 @@ private fun AppNavigation(openSearch: Boolean = false, openStation: String?, onS
                     onBack = { nav.popBackStack() },
                 )
             }
-            composable<StationRoute> { entry ->
+            // Fiche station : elle « s'ouvre » depuis la liste (léger zoom et fondu) et s'y referme.
+            composable<StationRoute>(
+                enterTransition = {
+                    if (motion) fadeIn(tween(240)) + androidx.compose.animation.scaleIn(tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), initialScale = 0.92f)
+                    else EnterTransition.None
+                },
+                popExitTransition = {
+                    if (motion) fadeOut(tween(180)) + androidx.compose.animation.scaleOut(tween(220), targetScale = 0.92f)
+                    else ExitTransition.None
+                },
+            ) { entry ->
                 StationScreen(
                     stationId = entry.toRoute<StationRoute>().stationId,
                     readingMode = readingMode,

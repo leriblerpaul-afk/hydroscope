@@ -52,7 +52,11 @@ conçue pour les enfants). Pas d'attrait particulier pour les enfants.
 - `INTERNET`, `ACCESS_NETWORK_STATE` : données publiques.
 - `POST_NOTIFICATIONS` : alertes de seuil, demandée à la création d'une alerte.
 - `com.android.vending.BILLING` : ajoutée par Google Play Billing.
-- Aucune permission de localisation, de contacts, de stockage, d'appareil photo ni de micro.
+- `ACCESS_COARSE_LOCATION` (depuis 1.1.2) : position approximative, demandée seulement à l'appui sur
+  « Stations près de moi » ; utilisée sur l'appareil pour trier les stations, jamais conservée ni
+  transmise. Sécurité des données : rien à déclarer comme « collecté » (traitement uniquement sur
+  l'appareil), la réponse « Aucune donnée collectée » reste valable.
+- Aucune permission de contacts, de stockage, d'appareil photo ni de micro.
 - Aucune tâche de premier plan (« foreground service ») : les alertes utilisent WorkManager.
 
 ## Fonctions financières

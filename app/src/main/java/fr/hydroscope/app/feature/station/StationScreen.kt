@@ -60,6 +60,7 @@ import fr.hydroscope.core.model.StationId
 private val TABS = listOf(tr("Direct", "Live"), tr("Historique", "History"), tr("Statistiques", "Statistics"), tr("Analyses", "Analyses"), tr("Infos", "Info"))
 private const val ANALYSES_TAB = 3
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun StationScreen(
     stationId: String,
@@ -114,20 +115,33 @@ fun StationScreen(
             onToggleReadingMode = onToggleReadingMode,
             onRefresh = vm::refresh,
         )
+        // Tirer vers le bas pour actualiser (en plus du bouton de l'en-tête).
         if (expert) {
             SwipeTabs(TABS, tab, { tab = it }, bg) { page ->
-                when (page) {
-                    0 -> DirectTab(vm, state, ref, onOpenStation)
-                    1 -> HistoryTab(vm, state)
-                    2 -> StatsTab(vm, state, flowState)
-                    ANALYSES_TAB -> AnalysesTab(vm)
-                    else -> InfoTab(state, stats)
+                PullToRefresh(state.refreshing, vm::refresh) {
+                    when (page) {
+                        0 -> DirectTab(vm, state, ref, onOpenStation)
+                        1 -> HistoryTab(vm, state)
+                        2 -> StatsTab(vm, state, flowState)
+                        ANALYSES_TAB -> AnalysesTab(vm)
+                        else -> InfoTab(state, stats)
+                    }
                 }
             }
         } else {
-            PublicStationPage(vm, state, stats, ref, flowState, onOpenStation)
+            PullToRefresh(state.refreshing, vm::refresh) { PublicStationPage(vm, state, stats, ref, flowState, onOpenStation) }
         }
     }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PullToRefresh(refreshing: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+    ) { content() }
 }
 
 @Composable
