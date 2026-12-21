@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-Fassung vom 16. Dezember 2026, gültig für HydroScope 1.0. Diese deutsche Übersetzung dient nur der Information; bei Abweichungen ist die französische Fassung maßgeblich.
+Fassung vom 21. Dezember 2026, gültig für HydroScope 1.1.2. Diese deutsche Übersetzung dient nur der Information; bei Abweichungen ist die französische Fassung maßgeblich.
 
 ## Herausgeber und Kontakt
 
@@ -10,7 +10,7 @@ Fassung vom 16. Dezember 2026, gültig für HydroScope 1.0. Diese deutsche Über
 
 ## Kurz gesagt
 
-HydroScope verlangt kein Konto, zeigt keine Werbung, verwendet keine Werbe-ID und kein Reichweitenmessungs-Tool und greift nicht auf Ihren Standort zu. Ihre Favoriten, Alarme und Einstellungen bleiben auf Ihrem Telefon.
+HydroScope verlangt kein Konto, zeigt keine Werbung, verwendet keine Werbe-ID und kein Reichweitenmessungs-Tool und greift nur auf Ihren Standort zu, wenn Sie „Stationen in meiner Nähe“ antippen (Berechnung auf dem Telefon, nichts wird gesendet). Ihre Favoriten, Alarme und Einstellungen bleiben auf Ihrem Telefon.
 
 ## Auf Ihrem Telefon gespeicherte Daten
 
@@ -50,7 +50,7 @@ Die Berechtigung für Benachrichtigungen wird nur angefragt, wenn Sie einen Alar
 
 ## Standort
 
-HydroScope verwendet Ihren Standort nicht und fordert keine Standortberechtigung an.
+Nur die Schaltfläche „Stationen in meiner Nähe“ (Startseite, wenn keine Station verfolgt wird) verwendet Ihren ungefähren Standort. Die Berechtigung wird erst beim ersten Antippen angefragt und Sie können sie ablehnen: Suche und Karte bleiben verfügbar. Der Standort dient nur dazu, auf dem Telefon die bereits gespeicherten Stationen zu sortieren; er wird weder gespeichert noch an den Herausgeber, Hub'Eau oder einen anderen Dienst gesendet. Sie können diese Berechtigung jederzeit in den Android-Einstellungen der App entziehen.
 
 ## Rechtsgrundlagen
 

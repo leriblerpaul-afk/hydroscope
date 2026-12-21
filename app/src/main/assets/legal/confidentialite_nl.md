@@ -1,6 +1,6 @@
 # Privacybeleid
 
-Versie van 16 december 2026, van toepassing op HydroScope 1.0. Deze Nederlandse vertaling is alleen ter informatie; bij verschillen heeft de Franse versie voorrang.
+Versie van 21 december 2026, van toepassing op HydroScope 1.1.2. Deze Nederlandse vertaling is alleen ter informatie; bij verschillen heeft de Franse versie voorrang.
 
 ## Uitgever en contact
 
@@ -10,7 +10,7 @@ Versie van 16 december 2026, van toepassing op HydroScope 1.0. Deze Nederlandse 
 
 ## In het kort
 
-HydroScope vraagt geen account, toont geen reclame, gebruikt geen advertentie-ID of tool voor bezoekersmeting en heeft geen toegang tot uw locatie. Uw favorieten, meldingen en instellingen blijven op uw telefoon.
+HydroScope vraagt geen account, toont geen reclame, gebruikt geen advertentie-ID of tool voor bezoekersmeting en gebruikt uw locatie alleen als u op „Stations bij mij in de buurt” tikt (berekend op de telefoon, er wordt niets verzonden). Uw favorieten, meldingen en instellingen blijven op uw telefoon.
 
 ## Gegevens op uw telefoon
 
@@ -50,7 +50,7 @@ Toestemming voor meldingen wordt alleen gevraagd wanneer u een melding aanmaakt 
 
 ## Locatie
 
-HydroScope gebruikt uw locatie niet en vraagt geen locatietoestemming.
+Alleen de knop „Stations bij mij in de buurt” (startscherm, als u geen station volgt) gebruikt uw geschatte locatie. De toestemming wordt pas bij de eerste tik gevraagd en u kunt weigeren: zoeken en de kaart blijven beschikbaar. De locatie dient alleen om op de telefoon de al opgeslagen stations te sorteren; ze wordt niet bewaard en niet verzonden naar de uitgever, Hub'Eau of een andere dienst. U kunt deze toestemming altijd intrekken in de Android-instellingen van de app.
 
 ## Rechtsgronden
 

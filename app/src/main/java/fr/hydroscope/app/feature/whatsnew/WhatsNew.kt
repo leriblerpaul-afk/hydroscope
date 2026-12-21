@@ -32,6 +32,21 @@ object WhatsNew {
 
     val history = listOf(
         ReleaseNotes(
+            version = "1.1.2",
+            itemsFr = listOf(
+                "Accueil : les tronçons en vigilance Vigicrues sont nommés ; touchez-en un pour le voir sur la carte.",
+                "Nouveau bouton « Stations près de moi » quand aucune station n'est suivie (position utilisée sur le téléphone seulement).",
+                "Tirez l'écran vers le bas pour actualiser l'accueil ou une fiche station.",
+                "Chargements plus doux, ouverture des fiches animée et bandeau « Hors connexion » quand le réseau manque.",
+            ),
+            itemsEn = listOf(
+                "Home: Vigicrues warning sections are named; tap one to see it on the map.",
+                "New “Stations near me” button when no station is followed (location used on the phone only).",
+                "Pull the screen down to refresh the Home screen or a station page.",
+                "Smoother loading, animated station pages and an “Offline” banner when there is no network.",
+            ),
+        ),
+        ReleaseNotes(
             version = "1.1.1",
             itemsFr = listOf(
                 "Un bandeau sur l'accueil prévient quand une nouvelle version est disponible sur Google Play.",

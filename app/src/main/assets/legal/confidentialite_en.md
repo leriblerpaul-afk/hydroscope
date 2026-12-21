@@ -1,6 +1,6 @@
 # Privacy policy
 
-Version of 16 December 2026, applicable to HydroScope 1.0. This English translation is provided for convenience; in case of discrepancy, the French version prevails.
+Version of 21 December 2026, applicable to HydroScope 1.1.2. This English translation is provided for convenience; in case of discrepancy, the French version prevails.
 
 ## Publisher and contact
 
@@ -10,7 +10,7 @@ Version of 16 December 2026, applicable to HydroScope 1.0. This English translat
 
 ## In short
 
-HydroScope asks for no account, shows no ads, uses no advertising identifier, no audience measurement tool and does not access your location. Your favourites, alerts and settings stay on your phone.
+HydroScope asks for no account, shows no ads, uses no advertising identifier, no audience measurement tool and only accesses your location if you tap “Stations near me” (computed on the phone, nothing is sent). Your favourites, alerts and settings stay on your phone.
 
 ## Data stored on your phone
 
@@ -50,7 +50,7 @@ Notification permission is only requested when you create an alert or turn on th
 
 ## Location
 
-HydroScope does not use your location and does not request any location permission.
+Only the “Stations near me” button (Home screen, when no station is followed) uses your approximate location. The permission is requested only on the first tap and you can refuse it: search and the map remain available. The location is used only to sort, on the phone, the stations of the directory already saved; it is neither kept nor sent to the publisher, Hub'Eau or any other service. You can withdraw this permission at any time in the app's Android settings.
 
 ## Legal bases
 

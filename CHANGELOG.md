@@ -1,6 +1,17 @@
 # Historique des versions
 
-## 1.1.1 (en préparation)
+## 1.1.2 (en préparation)
+
+- Accueil : noms des tronçons Vigicrues en vigilance (champ `LbEntCru`, lu quelle que soit la
+  casse) ; un appui ouvre la carte avec la vigilance affichée et le tronçon cadré.
+- Accueil vide : bouton « Stations près de moi » (position approximative, demandée à l'appui,
+  calcul sur le téléphone à partir du référentiel enregistré, jamais envoyée).
+- Fiche station : « Saison : calcul en cours… » pendant le chargement de l'historique.
+- Cartes fantômes animées pendant les chargements ; « tirer pour actualiser » sur l'accueil et
+  les fiches station ; ouverture des fiches par léger zoom ; bandeau « Hors connexion ».
+- Code : écran Carte découpé (MapViewModel.kt, MapClusters.kt).
+
+## 1.1.1 (19/12/2026)
 
 - Accueil : bandeau « Une nouvelle version de HydroScope est disponible » avec un bouton « Mettre à
   jour », quand Google Play propose une version plus récente (appli installée depuis Google Play).

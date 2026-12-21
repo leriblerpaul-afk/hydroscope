@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-Version du 16 décembre 2026, applicable à HydroScope 1.0.
+Version du 21 décembre 2026, applicable à HydroScope 1.1.2.
 
 ## Éditeur et contact
 
@@ -10,7 +10,7 @@ Version du 16 décembre 2026, applicable à HydroScope 1.0.
 
 ## En résumé
 
-HydroScope ne demande aucun compte, n'affiche aucune publicité, n'utilise aucun identifiant publicitaire, aucun outil de mesure d'audience et n'accède pas à votre position. Vos favoris, alertes et réglages restent sur votre téléphone.
+HydroScope ne demande aucun compte, n'affiche aucune publicité, n'utilise aucun identifiant publicitaire, aucun outil de mesure d'audience et n'accède à votre position que si vous touchez « Stations près de moi » (calcul sur le téléphone, rien n'est envoyé). Vos favoris, alertes et réglages restent sur votre téléphone.
 
 ## Données conservées sur votre téléphone
 
@@ -50,7 +50,7 @@ La permission de notification n'est demandée qu'à la création d'une alerte ou
 
 ## Localisation
 
-HydroScope n'utilise pas votre position et ne demande aucune permission de localisation.
+Seul le bouton « Stations près de moi » (accueil, quand aucune station n'est suivie) utilise votre position approximative. La permission n'est demandée qu'au premier appui et vous pouvez la refuser : la recherche et la carte restent disponibles. La position sert uniquement à trier, sur le téléphone, les stations du référentiel déjà enregistré ; elle n'est ni conservée, ni envoyée à l'éditeur, à Hub'Eau ou à un autre service. Vous pouvez retirer cette permission à tout moment dans les paramètres Android de l'application.
 
 ## Bases légales
 
