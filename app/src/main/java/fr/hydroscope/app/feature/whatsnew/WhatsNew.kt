@@ -32,6 +32,15 @@ object WhatsNew {
 
     val history = listOf(
         ReleaseNotes(
+            version = "1.1.3",
+            itemsFr = listOf(
+                "Fiche station : les mesures en direct s'affichent de nouveau pour les stations que vous n'aviez jamais ouvertes.",
+            ),
+            itemsEn = listOf(
+                "Station page: live measurements are shown again for stations you had never opened before.",
+            ),
+        ),
+        ReleaseNotes(
             version = "1.1.2",
             itemsFr = listOf(
                 "Accueil : les tronçons en vigilance Vigicrues sont nommés ; touchez-en un pour le voir sur la carte.",
