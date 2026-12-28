@@ -16,6 +16,8 @@ aucune clé secrète dans l'APK ; aucune dépense engagée automatiquement). Pro
 
 ## Hub'Eau (constaté en CI le 10/12/2026)
 - Référentiel : ≈ 6 570 stations. `observations_tr` ≈ 10 min de pas, 30 jours, tri décroissant.
+- `observations_tr` refuse (HTTP 400) un `date_debut_obs` antérieur à 30 jours à la réception (constaté le
+  28/12/2026, api_version 2.1.0) : toujours passer par `HubEauHydrometryApi.realtimeSince` (marge d'une heure).
 - `obs_elab` par code site renvoie aussi les lignes des stations (code_station non nul) :
   `HubEauMappers.preferSiteLevel` garde la valeur du site.
 - H en mm, Q en l/s. Statut 16 = validée ; qualification 8 = incorrecte (exclue des statistiques).

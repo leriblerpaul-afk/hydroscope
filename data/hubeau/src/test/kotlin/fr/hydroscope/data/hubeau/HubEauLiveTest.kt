@@ -52,4 +52,12 @@ class HubEauLiveTest {
         notice("obs_elab QmnJ U2634010 sur 1 an : ${el.size} lignes, ${kept.size} jours retenus (niveau site), dernière=${kept.lastOrNull()?.dateObsElab}")
         assertTrue(kept.size in 200..370)
     }
+
+    /** Première consultation d'une station : la profondeur maximale demandée doit être acceptée. */
+    @Test fun firstRealtimeRequestIsAccepted() = runBlocking {
+        val since = HubEauHydrometryApi.realtimeSince(Instant.now(), latest = null)
+        val tr = api.observationsTr(listOf("P326431001"), Quantity.HEIGHT, since)
+        notice("observations_tr H P326431001 depuis $since : ${tr.size} valeurs, plus ancienne=${tr.lastOrNull()?.dateObs}")
+        assertTrue(tr.isNotEmpty())
+    }
 }

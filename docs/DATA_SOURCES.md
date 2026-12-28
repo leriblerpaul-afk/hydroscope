@@ -18,6 +18,7 @@ avant publication sur Google Play.
     département, région, coordonnées WGS84, en_service, dates d'ouverture et de fermeture…).
   - `referentiel/sites` : sites (surface_bv, premier_mois_annee_hydro_site, influence…).
   - `observations_tr` : mesures temps réel, environ 30 jours, tri décroissant, pagination par `next`.
+    Une date de début de plus de 30 jours est refusée (HTTP 400) : l'application demande 30 jours moins 1 h.
     H en **mm**, Q en **l/s** (convertis en m et m³/s, valeur d'origine conservée).
   - `obs_elab` : données élaborées par **site** (`QmnJ` débit moyen journalier, `QmM`, `QIXnJ`…),
     tri croissant, `size` ≤ 20000, 206 + `next` si pagination.

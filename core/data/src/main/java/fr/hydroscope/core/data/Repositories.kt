@@ -129,11 +129,6 @@ class ObservationRepository(
     private val provider = DataProvider.HUBEAU_HYDROMETRIE
 
     companion object {
-        /** Hub'Eau ne conserve qu'environ un mois de données temps réel. */
-        val REALTIME_DEPTH: Duration = Duration.ofDays(30)
-
-        /** Recouvrement à chaque actualisation pour intégrer les corrections du producteur. */
-        val REALTIME_OVERLAP: Duration = Duration.ofHours(6)
         const val DAILY_OVERLAP_DAYS = 90L
     }
 
@@ -141,8 +136,7 @@ class ObservationRepository(
     suspend fun refreshRealtime(stationCode: String, quantity: Quantity): Result<Int> = runCatching {
         val now = clock()
         val latest = db.observations().latestTime(provider.id, stationCode, quantity.name, Aggregation.INSTANTANEOUS.name)
-        val floor = now.minus(REALTIME_DEPTH)
-        val since = latest?.let { Instant.ofEpochSecond(it).minus(REALTIME_OVERLAP) }?.takeIf { it > floor } ?: floor
+        val since = HubEauHydrometryApi.realtimeSince(now, latest?.let { Instant.ofEpochSecond(it) })
         val dtos = api.observationsTr(listOf(stationCode), quantity, since)
         val obs = dtos.mapNotNull { HubEauMappers.observationTr(it, quantity, stationCode, now) }
         obs.chunked(2000).forEach { chunk -> db.observations().upsertAll(chunk.map { it.toEntity() }) }
