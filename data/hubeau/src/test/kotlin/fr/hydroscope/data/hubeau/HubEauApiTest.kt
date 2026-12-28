@@ -15,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
@@ -74,6 +75,28 @@ class HubEauApiTest {
         assertEquals(Aggregation.INSTANTANEOUS, obs[0].aggregation)
         assertEquals("Brute", obs[0].status!!.label)
         assertEquals(0, obs[0].continuity!!.code)
+    }
+
+    /**
+     * Constaté le 28/12/2026 : Hub'Eau refuse (HTTP 400, « date can't be < 30 day from now ») une date
+     * de début antérieure à 30 jours À LA RÉCEPTION de la requête. Demander exactement 30 jours échoue
+     * donc toujours : c'était le cas de toute station consultée pour la première fois.
+     */
+    @Test fun firstRealtimeRequestStaysInsideThirtyDays() {
+        val now = Instant.parse("2026-12-28T12:18:00Z")
+        val limitOnArrival = now.plus(Duration.ofMinutes(10)).minus(Duration.ofDays(30)) // requête lente ou horloge en retard
+        val never = HubEauHydrometryApi.realtimeSince(now, latest = null)
+        assertTrue("$never est refusé par Hub'Eau", never > limitOnArrival)
+        assertTrue("profondeur inutilement réduite", never < now.minus(Duration.ofDays(29)))
+        // Ancienne station revue après plus d'un mois, ou dernière mesure juste à la limite : même borne.
+        assertEquals(never, HubEauHydrometryApi.realtimeSince(now, latest = now.minus(Duration.ofDays(45))))
+        assertEquals(never, HubEauHydrometryApi.realtimeSince(now, latest = now.minus(Duration.ofDays(30))))
+    }
+
+    @Test fun laterRealtimeRequestsAreIncremental() {
+        val now = Instant.parse("2026-12-28T12:18:00Z")
+        val latest = now.minus(Duration.ofDays(2))
+        assertEquals(latest.minus(Duration.ofHours(6)), HubEauHydrometryApi.realtimeSince(now, latest))
     }
 
     @Test fun elaboratedDailyMeans() = runBlocking {

@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.1.3 (en préparation)
+
+- Fiche station : les mesures en direct s'affichent de nouveau pour une station jamais consultée.
+  Hub'Eau refuse une demande de plus de 30 jours, même de quelques secondes ; l'application
+  demandait exactement 30 jours. Elle demande maintenant 30 jours moins une heure.
+
 ## 1.1.2 (en préparation)
 
 - Accueil : noms des tronçons Vigicrues en vigilance (champ `LbEntCru`, lu quelle que soit la

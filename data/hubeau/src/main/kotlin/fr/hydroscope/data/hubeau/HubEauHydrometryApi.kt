@@ -8,6 +8,7 @@ import fr.hydroscope.core.network.JsonHttp
 import fr.hydroscope.core.network.buildUrl
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -34,6 +35,24 @@ class HubEauHydrometryApi(
 
         /** Garde-fou contre une pagination qui ne se terminerait pas. */
         const val MAX_PAGES = 200
+
+        /**
+         * Profondeur demandée à observations_tr : 30 jours moins une marge d'une heure. Constaté le
+         * 28/12/2026 (api_version 2.1.0) : une date de début antérieure à 30 jours au moment où Hub'Eau
+         * REÇOIT la requête est refusée (HTTP 400, « date can't be < 30 day from now »). Demander
+         * exactement 30 jours échoue donc toujours ; la marge couvre aussi les nouvelles tentatives
+         * et un téléphone dont l'horloge retarde.
+         */
+        val REALTIME_DEPTH: Duration = Duration.ofDays(30).minusHours(1)
+
+        /** Recouvrement à chaque actualisation pour intégrer les corrections du producteur. */
+        val REALTIME_OVERLAP: Duration = Duration.ofHours(6)
+
+        /** Début de la période à demander à observations_tr, selon la dernière mesure déjà enregistrée. */
+        fun realtimeSince(now: Instant, latest: Instant?): Instant {
+            val floor = now.minus(REALTIME_DEPTH)
+            return latest?.minus(REALTIME_OVERLAP)?.takeIf { it > floor } ?: floor
+        }
 
         val STATION_FIELDS = listOf(
             "code_station", "libelle_station", "code_site", "libelle_site", "type_station",
