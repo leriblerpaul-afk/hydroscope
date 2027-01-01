@@ -57,6 +57,17 @@ class LookTest {
         it.config.getOrNull(SemanticsActions.OnClick)?.label == l
     }
 
+    /** Liste verticale de l'accueil (les onglets que l'on glisse sont, eux, une liste horizontale). */
+    private val homeList = androidx.compose.ui.test.hasScrollToNodeAction() and
+        androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)
+
+    /**
+     * Amène à l'écran un titre de groupe. Liste paresseuse : les jours de crue, la carte « Vigilance crues »
+     * (jusqu'à 6 tronçons) s'allonge au chargement et pousse les groupes hors de l'écran, où ils n'existent plus.
+     */
+    private fun reveal(label: String) =
+        runCatching { rule.onAllNodes(homeList).onFirst().performScrollToNode(clickLabel(label)) }.isSuccess
+
     @Test fun lookAndLayout() {
         waitFor("Mes stations")
         val c = (org.robolectric.RuntimeEnvironment.getApplication() as HydroScopeApplication).container
@@ -68,13 +79,16 @@ class LookTest {
             (loue + doubs).onEach { c.favorites.add(it.id) }
         }
         assumeTrue("Référentiel Hub'Eau indisponible pendant le test", added.isNotEmpty())
-        rule.waitUntil(120_000) { rule.onAllNodes(clickLabel("Replier")).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(120_000) { reveal("Replier") }
         Thread.sleep(1_000)
         shot("M1_accueil_groupes")
         // Replie le premier groupe : ses cartes disparaissent, le titre reste.
-        rule.onAllNodes(clickLabel("Replier")).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitUntil(30_000) {
+            reveal("Replier") &&
+                runCatching { rule.onAllNodes(clickLabel("Replier")).onFirst().performSemanticsAction(SemanticsActions.OnClick) }.isSuccess
+        }
         rule.waitForIdle()
-        assertTrue("Groupe non replié", rule.onAllNodes(clickLabel("Déplier")).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("Groupe non replié", reveal("Déplier"))
         shot("M2_accueil_groupe_replie")
         rule.onAllNodes(clickLabel("Déplier")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
