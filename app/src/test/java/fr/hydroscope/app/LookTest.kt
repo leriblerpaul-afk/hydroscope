@@ -62,11 +62,17 @@ class LookTest {
         androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)
 
     /**
-     * Amène à l'écran un titre de groupe. Liste paresseuse : les jours de crue, la carte « Vigilance crues »
-     * (jusqu'à 6 tronçons) s'allonge au chargement et pousse les groupes hors de l'écran, où ils n'existent plus.
+     * Amène à l'écran un élément de l'accueil. Liste paresseuse : hors de l'écran, il n'existe pas. Or la position
+     * de la liste est retenue d'un écran à l'autre, et les jours de crue la carte « Vigilance crues » (jusqu'à
+     * 6 tronçons) s'allonge au chargement et pousse la suite vers le bas.
      */
-    private fun reveal(label: String) =
-        runCatching { rule.onAllNodes(homeList).onFirst().performScrollToNode(clickLabel(label)) }.isSuccess
+    private fun reveal(m: androidx.compose.ui.test.SemanticsMatcher) =
+        runCatching { rule.onAllNodes(homeList).onFirst().performScrollToNode(m) }.isSuccess
+
+    /** Amène l'élément à l'écran et le touche, une seule fois ; réessaie si la liste a bougé entre les deux. */
+    private fun revealAndClick(m: androidx.compose.ui.test.SemanticsMatcher, ms: Long = 30_000) = rule.waitUntil(ms) {
+        reveal(m) && runCatching { rule.onAllNodes(m).onFirst().performSemanticsAction(SemanticsActions.OnClick) }.isSuccess
+    }
 
     @Test fun lookAndLayout() {
         waitFor("Mes stations")
@@ -79,18 +85,15 @@ class LookTest {
             (loue + doubs).onEach { c.favorites.add(it.id) }
         }
         assumeTrue("Référentiel Hub'Eau indisponible pendant le test", added.isNotEmpty())
-        rule.waitUntil(120_000) { reveal("Replier") }
+        rule.waitUntil(120_000) { reveal(clickLabel("Replier")) }
         Thread.sleep(1_000)
         shot("M1_accueil_groupes")
         // Replie le premier groupe : ses cartes disparaissent, le titre reste.
-        rule.waitUntil(30_000) {
-            reveal("Replier") &&
-                runCatching { rule.onAllNodes(clickLabel("Replier")).onFirst().performSemanticsAction(SemanticsActions.OnClick) }.isSuccess
-        }
+        revealAndClick(clickLabel("Replier"))
         rule.waitForIdle()
-        assertTrue("Groupe non replié", reveal("Déplier"))
+        assertTrue("Groupe non replié", reveal(clickLabel("Déplier")))
         shot("M2_accueil_groupe_replie")
-        rule.onAllNodes(clickLabel("Déplier")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        revealAndClick(clickLabel("Déplier"))
         rule.waitForIdle()
 
         // Réglages : carte « Apparence ».
@@ -150,10 +153,10 @@ class LookTest {
         rule.activity.onBackPressedDispatcher.onBackPressed()
         rule.waitForIdle()
         rule.onAllNodesWithText("Accueil").onFirst().performClick()
-        waitFor("Mes stations")
-        val first = added.first()
-        rule.onAllNodesWithText(first.label, substring = true).fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let {
-            rule.onAllNodesWithText(first.label, substring = true).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitUntil(30_000) { reveal(androidx.compose.ui.test.hasText("Mes stations", substring = true)) }
+        val card = androidx.compose.ui.test.hasText(added.first().label, substring = true) and androidx.compose.ui.test.hasClickAction()
+        if (reveal(card)) {
+            revealAndClick(card)
             if (runCatching { waitFor("En ce moment", 120_000) }.isSuccess) {
                 Thread.sleep(1_500)
                 shot("M5_station_animee")
