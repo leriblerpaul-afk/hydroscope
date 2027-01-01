@@ -1,6 +1,12 @@
 # Historique des versions
 
-## 1.1.3 (en préparation)
+## 1.1.4 (en préparation)
+
+- Premium : le changement de formule (mensuel ↔ annuel) n'affiche plus d'erreur Google Play. Entre deux
+  formules du même abonnement, Google n'accepte que `CHARGE_FULL_PRICE` et `WITHOUT_PRORATION` ;
+  l'application demandait `WITH_TIME_PRORATION` et `DEFERRED`.
+
+## 1.1.3 (28/12/2026)
 
 - Fiche station : les mesures en direct s'affichent de nouveau pour une station jamais consultée.
   Hub'Eau refuse une demande de plus de 30 jours, même de quelques secondes ; l'application

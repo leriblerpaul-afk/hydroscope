@@ -28,6 +28,11 @@ aucune clé secrète dans l'APK ; aucune dépense engagée automatiquement). Pro
 - `TronEntVigiCru.json?CdEntVigiCru=RS41&TypEntVigiCru=8` liste les stations du tronçon.
 - `station.json` U263401001 : station de prévision, 3 crues historiques. `previsions.json` vide hors crue.
 
+## Google Play Billing (constaté le 01/01/2027)
+- Changer de formule dans le même abonnement (`monthly` ↔ `yearly`) : seuls `CHARGE_FULL_PRICE` et
+  `WITHOUT_PRORATION` sont acceptés ; tout autre mode affiche « Une erreur s'est produite de notre côté ».
+- Play Console, « Définir les prix » : montant hors taxes. 0,83 € → 0,99 € TTC ; 4,16 € → 4,99 € TTC (France).
+
 ## Organisation
 Voir docs/ARCHITECTURE.md. Calculs en Kotlin pur testés (`core/hydrology`), UI dans `app/feature/*`.
 

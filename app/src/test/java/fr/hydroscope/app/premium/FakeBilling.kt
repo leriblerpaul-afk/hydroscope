@@ -29,7 +29,7 @@ class FakeBillingGateway : BillingGateway {
         snapshot.value = snapshot.value.copy(checkedAt = Instant.now())
     }
 
-    override suspend fun purchase(activity: Activity, option: PlanOption, currentPlan: String?): String? {
+    override suspend fun purchase(activity: Activity, option: PlanOption): String? {
         purchases++
         snapshot.value = PlaySnapshot(
             SubscriptionState.Active(null, autoRenewing = true, purchasedAt = Instant.now()),
