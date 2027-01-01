@@ -198,7 +198,7 @@ class PlayBillingGateway(
         _catalog.value = CatalogState.Ready(plansOf(product))
     }
 
-    override suspend fun purchase(activity: Activity, option: PlanOption, currentPlan: String?): String? {
+    override suspend fun purchase(activity: Activity, option: PlanOption): String? {
         val product = details ?: return tr("Formules non chargées : vérifiez la connexion puis réessayez.", "Plans not loaded: check the connection and try again.")
         val owned = _snapshot.value.owned?.takeIf { !it.pending }
         val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -208,18 +208,12 @@ class PlayBillingGateway(
         val builder = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(productParams))
         if (owned != null) {
             // Changement de formule : mécanisme officiel, l'ancien abonnement est remplacé (jamais deux
-            // abonnements). Passage à l'annuel immédiat avec crédit du temps restant ; passage au
-            // mensuel à l'échéance de la période annuelle payée. Google Play affiche les conditions exactes.
-            val mode = if (option.plan == PremiumOffer.PLAN_MONTHLY && currentPlan == PremiumOffer.PLAN_YEARLY) {
-                BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.DEFERRED
-            } else {
-                BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITH_TIME_PRORATION
-            }
+            // abonnements). Google Play affiche les conditions exactes avant validation.
             @Suppress("DEPRECATION")
             builder.setSubscriptionUpdateParams(
                 BillingFlowParams.SubscriptionUpdateParams.newBuilder()
                     .setOldPurchaseToken(owned.purchaseToken)
-                    .setSubscriptionReplacementMode(mode)
+                    .setSubscriptionReplacementMode(replacementMode(option.plan, owned.suspended))
                     .build(),
             )
         }
@@ -229,6 +223,19 @@ class PlayBillingGateway(
 
     companion object {
         private const val TAG = "HydroScopeBilling"
+
+        /**
+         * Entre deux formules du même abonnement, Google Play n'accepte que CHARGE_FULL_PRICE et
+         * WITHOUT_PRORATION ; tout autre mode fait échouer l'achat avec une erreur affichée à l'utilisateur.
+         * Annuel : payé tout de suite, le temps restant déjà payé est ajouté. Mensuel : rien à payer
+         * maintenant, facturé à la fin de la période en cours. Abonnement suspendu : payé tout de suite.
+         */
+        fun replacementMode(targetPlan: String, suspended: Boolean): Int =
+            if (targetPlan == PremiumOffer.PLAN_MONTHLY && !suspended) {
+                BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.WITHOUT_PRORATION
+            } else {
+                BillingFlowParams.SubscriptionUpdateParams.ReplacementMode.CHARGE_FULL_PRICE
+            }
 
         fun plansOf(product: ProductDetails): List<PlanOption> {
             val offers = product.subscriptionOfferDetails.orEmpty()

@@ -37,7 +37,7 @@ documentée par Google au 11/12/2026 (exigence Google Play : version 8 ou plus r
 | Restauration | `queryPurchasesAsync(SUBS)` au démarrage, à chaque retour au premier plan (au plus une fois par minute), après un achat, et par le bouton « Restaurer mes achats » |
 | Abonnement suspendu | `includeSuspendedSubscriptions(true)` : état « suspendu », aucun droit |
 | Expiration, remboursement, révocation | l'abonnement n'est plus renvoyé par Google Play : retour à la version gratuite à la vérification suivante |
-| Changement de formule | `SubscriptionUpdateParams` avec l'ancien jeton : annuel immédiat avec crédit du temps restant (`WITH_TIME_PRORATION`), mensuel à l'échéance (`DEFERRED`). Google Play affiche prix, date d'effet et traitement de la période payée avant validation |
+| Changement de formule | `SubscriptionUpdateParams` avec l'ancien jeton : annuel payé tout de suite, temps restant ajouté (`CHARGE_FULL_PRICE`) ; mensuel facturé à la fin de la période payée (`WITHOUT_PRORATION`). Ce sont les deux seuls modes acceptés par Google entre formules d'un même abonnement. Google Play affiche prix, date d'effet et traitement de la période payée avant validation |
 | Annulation par l'utilisateur, erreurs | messages clairs, rien n'est facturé ni débloqué |
 | Signature | si la clé publique de licence est fournie (`PLAY_LICENSE_KEY`), chaque achat est vérifié (RSA-SHA1) ; un achat mal signé est ignoré |
 

@@ -32,6 +32,15 @@ object WhatsNew {
 
     val history = listOf(
         ReleaseNotes(
+            version = "1.1.4",
+            itemsFr = listOf(
+                "Premium : vous pouvez passer de l'offre mensuelle à l'offre annuelle, et inversement, sans message d'erreur.",
+            ),
+            itemsEn = listOf(
+                "Premium: you can switch between the monthly and yearly plans without an error message.",
+            ),
+        ),
+        ReleaseNotes(
             version = "1.1.3",
             itemsFr = listOf(
                 "Fiche station : les mesures en direct s'affichent de nouveau pour les stations que vous n'aviez jamais ouvertes.",

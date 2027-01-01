@@ -57,8 +57,8 @@ interface BillingGateway {
     suspend fun refresh()
 
     /**
-     * Ouvre la fenêtre d'achat Google Play. [currentPlan] : formule actuelle connue, pour un changement
-     * de formule. Renvoie un message d'erreur si la fenêtre n'a pas pu s'ouvrir, sinon null.
+     * Ouvre la fenêtre d'achat Google Play (souscription, ou changement de formule si un abonnement est
+     * en cours). Renvoie un message d'erreur si la fenêtre n'a pas pu s'ouvrir, sinon null.
      */
-    suspend fun purchase(activity: Activity, option: PlanOption, currentPlan: String?): String?
+    suspend fun purchase(activity: Activity, option: PlanOption): String?
 }

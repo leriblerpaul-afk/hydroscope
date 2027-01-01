@@ -196,7 +196,7 @@ class PremiumManager(
 
     suspend fun purchase(activity: Activity, option: PlanOption): String? {
         edit { it.copy(launchedPlan = option.plan) }
-        return gateway.purchase(activity, option, (entitlement.value.state as? SubscriptionState.Active)?.plan)
+        return gateway.purchase(activity, option)
     }
 
     /** Page Google Play de gestion de l'abonnement (résiliation, moyen de paiement). */
